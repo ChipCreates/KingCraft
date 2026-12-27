@@ -922,8 +922,8 @@ mod tests {
                 chess_opponent::StyleId::Endgame,
                 chess_opponent::StyleId::Trickster,
             ] {
-                let a = bot_move_history_styled(fen, &hist, LevelId::Steady, 42, style).unwrap();
-                let b = bot_move_history_styled(fen, &hist, LevelId::Steady, 42, style).unwrap();
+                let a = bot_move_history_styled(fen, &hist, LevelId::ClubIntermediate, 42, style).unwrap();
+                let b = bot_move_history_styled(fen, &hist, LevelId::ClubIntermediate, 42, style).unwrap();
                 assert_eq!(a.san, b.san);
                 assert_eq!(a.chosen_score_cp, b.chosen_score_cp);
                 let uci = format!(
@@ -933,7 +933,7 @@ mod tests {
                     a.mv.promotion.clone().unwrap_or_default()
                 );
                 assert!(legal.contains(&uci), "{fen} style {style:?} illegal {uci}");
-                assert!(a.eval_drop_cp <= 20, "steady cap exceeded");
+                assert!(a.eval_drop_cp <= 50, "club-intermediate cap exceeded");
             }
             let planned = bot_move_with_plan_history_styled(
                 fen,
