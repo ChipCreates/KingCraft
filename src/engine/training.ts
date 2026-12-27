@@ -243,6 +243,93 @@ export function addMistakes(profile: TrainingProfile, cards: MistakeCard[]): Tra
   return next;
 }
 
+export interface RepertoireEntry {
+  fen: string;
+  san: string;
+  opening: string;
+}
+
+/** Save a repertoire move and make it due for drilling immediately. */
+export function addRepertoireMove(
+  profile: TrainingProfile,
+  fen: string,
+  san: string,
+  opening: string
+): TrainingProfile {
+  const already = profile.repertoire[fen]?.san === san;
+  const next: TrainingProfile = {
+    ...profile,
+    repertoire: { ...profile.repertoire, [fen]: { fen, san, opening } },
+  };
+  if (already && profile.srs.some((e) => e.kind === 'repertoire' && e.id === fen)) {
+    return next;
+  }
+  return {
+    ...next,
+    srs: [
+      ...next.srs.filter((e) => !(e.kind === 'repertoire' && e.id === fen)),
+      {
+        id: fen,
+        kind: 'repertoire' as const,
+        stageIndex: 0,
+        nextDueIso: new Date().toISOString(),
+        streak: 0,
+        passes: 0,
+        misses: 0,
+      },
+    ],
+  };
+}
+
+export function removeRepertoireMove(profile: TrainingProfile, fen: string): TrainingProfile {
+  const repertoire = { ...profile.repertoire };
+  delete repertoire[fen];
+  return {
+    ...profile,
+    repertoire,
+    srs: profile.srs.filter((e) => !(e.kind === 'repertoire' && e.id === fen)),
+  };
+}
+
+/**
+ * Drill queue: repertoire positions that are due now (never drilled counts as
+ * due), most overdue first. Positions saved before drills existed have no SRS
+ * entry and surface here automatically.
+ */
+export function repertoireDrillQueue(profile: TrainingProfile): RepertoireEntry[] {
+  const now = Date.now();
+  return Object.values(profile.repertoire)
+    .map((entry) => {
+      const srs = profile.srs.find((e) => e.kind === 'repertoire' && e.id === entry.fen);
+      return { entry, dueMs: srs ? Date.parse(srs.nextDueIso) : 0 };
+    })
+    .filter(({ dueMs }) => dueMs <= now)
+    .sort((a, b) => a.dueMs - b.dueMs)
+    .map(({ entry }) => entry);
+}
+
+export function repertoireNextDueIso(profile: TrainingProfile, fen: string): string | null {
+  return (
+    profile.srs.find((e) => e.kind === 'repertoire' && e.id === fen)?.nextDueIso ?? null
+  );
+}
+
+/** Record a drill result: 1/3/7/21-day SRS cycle, miss resets to tomorrow. */
+export function recordRepertoireResult(
+  profile: TrainingProfile,
+  fen: string,
+  correct: boolean
+): TrainingProfile {
+  const withActivity: TrainingProfile = {
+    ...profile,
+    activity: [
+      ...profile.activity.slice(-499),
+      { dateIso: new Date().toISOString(), kind: 'repertoire', correct },
+    ],
+  };
+  return scheduleSrs(withActivity, fen, 'repertoire', correct);
+}
+
 export interface ProgressSummary {
   gamesPlayed: number;
   wins: number;
