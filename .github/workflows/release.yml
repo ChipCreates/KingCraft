@@ -69,9 +69,9 @@ jobs:
           tool: wasm-pack
       - run: npm ci --legacy-peer-deps
       - name: Build Android APK (debug-signed until release keystore secrets are set)
-        env:
-          NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
         run: |
+          export NDK_HOME="$ANDROID_SDK_ROOT/ndk/26.1.10909125"
+          export ANDROID_NDK_HOME="$NDK_HOME"
           npx --yes @tauri-apps/cli@^2 android init
           npx --yes @tauri-apps/cli@^2 android build --apk --debug
       - uses: actions/upload-artifact@v4
