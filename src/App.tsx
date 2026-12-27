@@ -141,15 +141,12 @@ function AppShell() {
             onClick={() => handleSelectTab('play')}
             className="flex items-center gap-2.5 lg:gap-3 text-left group cursor-pointer"
           >
-            <div className="w-9 h-9 lg:w-11 lg:h-11 rounded-lg bg-[#E5B84B]/15 border border-[#E5B84B]/50 flex items-center justify-center shrink-0">
-              <svg
-                className="w-5 h-5 lg:w-7 lg:h-7 text-[#E5B84B]"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2h14v2H5v-2z" />
-              </svg>
+            <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-lg bg-[#000B1D] border border-[#E5B84B]/55 overflow-hidden flex items-center justify-center shrink-0">
+              <img
+                src="/assets/aistudio/1798371216409_88484468.jpg"
+                alt="KingCraft"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div className="flex flex-col">
               <span className="font-display text-[26px] lg:text-[34px] leading-none text-[#F2F5FA] tracking-tight">
