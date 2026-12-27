@@ -127,14 +127,13 @@ Tauri 2 (`src-tauri/`).
 ## Build from source
 
 ```sh
-npm install --legacy-peer-deps   # esbuild/vite peer conflict; see below
+npm install
 npm run build:wasm               # Rust -> src/wasm-pkg (needs wasm-pack)
 npm run build                    # -> dist/
 npm run preview
 ```
 
 Known install wart: a clean `npm install` fails on an esbuild/vite
-peer-dependency conflict; `--legacy-peer-deps` works.
 
 ## Verify
 

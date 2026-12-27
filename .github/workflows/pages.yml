@@ -28,7 +28,7 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-pack
-      - run: npm ci --legacy-peer-deps
+      - run: npm ci
       - run: npm run build:wasm
       - run: npm run build
         env:

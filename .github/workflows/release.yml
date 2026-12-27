@@ -35,7 +35,7 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-pack
-      - run: npm ci --legacy-peer-deps
+      - run: npm ci
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -67,7 +67,7 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-pack
-      - run: npm ci --legacy-peer-deps
+      - run: npm ci
       - name: Build Android APK (debug-signed until release keystore secrets are set)
         run: |
           export NDK_HOME="$ANDROID_SDK_ROOT/ndk/26.1.10909125"
@@ -92,7 +92,7 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-pack
-      - run: npm ci --legacy-peer-deps
+      - run: npm ci
       - run: npm run build:wasm && npm run build
       - run: cd dist && zip -r ../kingcraft-web-pwa.zip .
       - uses: actions/upload-artifact@v4
