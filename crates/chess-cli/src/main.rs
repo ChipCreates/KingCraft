@@ -426,6 +426,14 @@ fn cmd_self_play(args: &[String]) -> Result<(), String> {
                 draws += 1;
                 ("1/2-1/2", "Insufficient material")
             }
+            GameStatus::Draw(DrawReason::FivefoldRepetition) => {
+                draws += 1;
+                ("1/2-1/2", "Fivefold repetition")
+            }
+            GameStatus::Draw(DrawReason::SeventyFiveMoveRule) => {
+                draws += 1;
+                ("1/2-1/2", "75-move rule")
+            }
             GameStatus::Ongoing => {
                 draws += 1;
                 ("1/2-1/2", "Max plies reached")

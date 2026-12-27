@@ -304,6 +304,12 @@ impl SearchContext {
         }
         self.nodes += 1;
 
+        // Draw scoring: automatic draws (fivefold / 75-move / dead position)
+        // are terminal 0. Claimable draws (threefold / 50-move) also score 0
+        // inside search: the side to move can claim, so a node that is losing
+        // for them is worth at least a draw, and standard repetition scoring
+        // keeps the engine from avoiding/assuming claims incorrectly at root
+        // (root claim decisions are handled by game orchestration).
         if ply > 0
             && (pos.halfmove_clock >= 100
                 || pos.is_threefold_repetition()

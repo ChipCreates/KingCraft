@@ -162,9 +162,38 @@ impl Move {
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DrawReason {
     Stalemate,
+    /// Claimable under FIDE Art. 9.3 (not automatic; see `claimable_draw`).
     FiftyMoveRule,
+    /// Claimable under FIDE Art. 9.2 (not automatic; see `claimable_draw`).
     ThreefoldRepetition,
+    /// Automatic under FIDE Art. 9.6.1.
+    FivefoldRepetition,
+    /// Automatic under FIDE Art. 9.6.2.
+    SeventyFiveMoveRule,
     InsufficientMaterial,
+}
+
+/// Draws the side to move may claim right now (FIDE Art. 9.2 / 9.3).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClaimableDraw {
+    pub threefold_repetition: bool,
+    pub fifty_move_rule: bool,
+}
+
+impl ClaimableDraw {
+    pub fn can_claim(&self) -> bool {
+        self.threefold_repetition || self.fifty_move_rule
+    }
+    /// Preferred reason label when both claims are available.
+    pub fn reason(&self) -> Option<DrawReason> {
+        if self.threefold_repetition {
+            Some(DrawReason::ThreefoldRepetition)
+        } else if self.fifty_move_rule {
+            Some(DrawReason::FiftyMoveRule)
+        } else {
+            None
+        }
+    }
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -306,13 +335,40 @@ impl Position {
 
         let mut castling = 0u8;
         if parts[2] != "-" {
+            if parts[2].is_empty() || parts[2].len() > 4 {
+                return Err(ParseError(format!("Invalid castling field '{}'", parts[2])));
+            }
             for ch in parts[2].chars() {
-                match ch {
-                    'K' => castling |= CASTLE_WK,
-                    'Q' => castling |= CASTLE_WQ,
-                    'k' => castling |= CASTLE_BK,
-                    'q' => castling |= CASTLE_BQ,
+                let bit = match ch {
+                    'K' => CASTLE_WK,
+                    'Q' => CASTLE_WQ,
+                    'k' => CASTLE_BK,
+                    'q' => CASTLE_BQ,
                     _ => return Err(ParseError(format!("Invalid castling char '{ch}'"))),
+                };
+                if castling & bit != 0 {
+                    return Err(ParseError(format!("Duplicate castling flag '{ch}'")));
+                }
+                castling |= bit;
+            }
+            // Each right requires the king and rook on their home squares.
+            let has = |color: usize, kind: PieceKind, sq: u8| {
+                pieces[color][kind.index()] & (1u64 << sq) != 0
+            };
+            let rights = [
+                (CASTLE_WK, 0usize, 4u8, 7u8, "K"),
+                (CASTLE_WQ, 0, 4, 0, "Q"),
+                (CASTLE_BK, 1, 60, 63, "k"),
+                (CASTLE_BQ, 1, 60, 56, "q"),
+            ];
+            for (bit, color, king_sq, rook_sq, label) in rights {
+                if castling & bit != 0
+                    && !(has(color, PieceKind::King, king_sq)
+                        && has(color, PieceKind::Rook, rook_sq))
+                {
+                    return Err(ParseError(format!(
+                        "Castling right '{label}' without king/rook on home squares"
+                    )));
                 }
             }
         }
@@ -327,15 +383,42 @@ impl Position {
             {
                 return Err(ParseError("En passant square rank disagrees with side to move".into()));
             }
+            // Target square must be empty, the pawn that double-pushed must
+            // be present behind it, and its origin square must be empty.
+            let occupied = |s: u8| {
+                pieces.iter().flatten().any(|bb| bb & (1u64 << s) != 0)
+            };
+            if occupied(sq.0) {
+                return Err(ParseError("En passant target square is occupied".into()));
+            }
+            let (pawn_sq, origin_sq, pawn_color) = if side_to_move == Color::White {
+                (sq.0 - 8, sq.0 + 8, 1usize)
+            } else {
+                (sq.0 + 8, sq.0 - 8, 0usize)
+            };
+            if pieces[pawn_color][PieceKind::Pawn.index()] & (1u64 << pawn_sq) == 0 {
+                return Err(ParseError(
+                    "En passant square without the pawn that double-pushed".into(),
+                ));
+            }
+            if occupied(origin_sq) {
+                return Err(ParseError(
+                    "En passant origin square is occupied".into(),
+                ));
+            }
             Some(sq)
         };
 
-        let halfmove_clock: u16 = parts[4]
-            .parse()
-            .map_err(|_| ParseError(format!("Invalid halfmove clock '{}'", parts[4])))?;
-        let fullmove_number: u16 = parts[5]
-            .parse()
-            .map_err(|_| ParseError(format!("Invalid fullmove number '{}'", parts[5])))?;
+        let parse_count = |field: &str, name: &str| -> Result<u16, ParseError> {
+            if field.is_empty() || !field.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(ParseError(format!("Invalid {name} '{field}'")));
+            }
+            field
+                .parse()
+                .map_err(|_| ParseError(format!("Invalid {name} '{field}'")))
+        };
+        let halfmove_clock: u16 = parse_count(parts[4], "halfmove clock")?;
+        let fullmove_number: u16 = parse_count(parts[5], "fullmove number")?;
         if fullmove_number == 0 {
             return Err(ParseError("Fullmove number must be >= 1".into()));
         }
@@ -588,10 +671,9 @@ impl Position {
             next.hash ^= zobrist_ep(ep.file());
             next.ep_square = None;
         }
-        next.halfmove_clock += 1;
-        if next.side_to_move == Color::Black {
-            next.fullmove_number += 1;
-        }
+        // A null move is a search device, not a chess move: it must not
+        // advance the real halfmove clock (50/75-move adjudication) or the
+        // fullmove number.
         next.side_to_move = next.side_to_move.opposite();
         next.hash ^= zobrist_side();
         next
@@ -818,10 +900,61 @@ impl Position {
         }
     }
 
-    pub fn is_threefold_repetition(&self) -> bool {
-        self.history.iter().filter(|&&h| h == self.hash).count() >= 3
+    pub fn repetition_count(&self) -> usize {
+        self.history.iter().filter(|&&h| h == self.hash).count()
     }
 
+    pub fn is_threefold_repetition(&self) -> bool {
+        self.repetition_count() >= 3
+    }
+
+    pub fn is_fivefold_repetition(&self) -> bool {
+        self.repetition_count() >= 5
+    }
+
+    /// Claimable draw for the side to move (FIDE 9.2/9.3). Automatic draws
+    /// (fivefold / 75-move) take precedence and are reported by `status()`;
+    /// a claim is only meaningful while the game is ongoing.
+    pub fn claimable_draw(&self) -> ClaimableDraw {
+        if self.status() != GameStatus::Ongoing {
+            return ClaimableDraw::default();
+        }
+        ClaimableDraw {
+            threefold_repetition: self.is_threefold_repetition(),
+            fifty_move_rule: self.halfmove_clock >= 100,
+        }
+    }
+
+    pub fn can_claim_draw(&self) -> bool {
+        self.claimable_draw().can_claim()
+    }
+
+    /// FIDE 9.2.1/9.3.1: claim based on an announced legal move that would
+    /// create the third occurrence / complete 50 moves without pawn move or
+    /// capture. Returns the claim reason, or None if the move does not create
+    /// a claim (including when it checkmates, which prevails).
+    pub fn claim_draw_with_move(&self, mv: Move) -> Option<DrawReason> {
+        if !self.legal_moves().contains(&mv) {
+            return None;
+        }
+        let after = self.make_move(mv);
+        match after.status() {
+            GameStatus::Checkmate { .. } => None,
+            GameStatus::Draw(_) => None, // automatic draw / stalemate prevails
+            _ => {
+                if after.is_threefold_repetition() {
+                    Some(DrawReason::ThreefoldRepetition)
+                } else if after.halfmove_clock >= 100 {
+                    Some(DrawReason::FiftyMoveRule)
+                } else {
+                    None
+                }
+            }
+        }
+    }
+
+    /// Dead position (FIDE 5.2.2): checkmate impossible by any legal
+    /// sequence. KNN vs K is NOT dead (mate is possible with cooperation).
     pub fn is_insufficient_material(&self) -> bool {
         let pawns = self.pieces[0][0] | self.pieces[1][0];
         let rooks = self.pieces[0][3] | self.pieces[1][3];
@@ -829,21 +962,129 @@ impl Position {
         if (pawns | rooks | queens) != 0 {
             return false;
         }
-        let wn = self.pieces[0][1].count_ones();
-        let wb = self.pieces[0][2].count_ones();
-        let bn = self.pieces[1][1].count_ones();
-        let bb = self.pieces[1][2].count_ones();
-        let total_minors = wn + wb + bn + bb;
-        if total_minors <= 1 {
+        let knights = self.pieces[0][1].count_ones() + self.pieces[1][1].count_ones();
+        let bishops_bb = self.pieces[0][2] | self.pieces[1][2];
+        let bishops = bishops_bb.count_ones();
+        if knights + bishops <= 1 {
             return true;
         }
-        // K+B vs K+B on same-colored squares
-        if total_minors == 2 && wb == 1 && bb == 1 {
-            let w_sq = Square(self.pieces[0][2].trailing_zeros() as u8);
-            let b_sq = Square(self.pieces[1][2].trailing_zeros() as u8);
-            let w_light = (w_sq.file() + w_sq.rank()) % 2 == 1;
-            let b_light = (b_sq.file() + b_sq.rank()) % 2 == 1;
-            return w_light == b_light;
+        // Only bishops remain and every bishop stands on the same colour:
+        // no mate position exists. (Any knight present makes mate possible.)
+        if knights == 0 {
+            let mut colours = 0u8;
+            let mut bb = bishops_bb;
+            while bb != 0 {
+                let sq = Square(bb.trailing_zeros() as u8);
+                colours |= 1 << ((sq.file() + sq.rank()) % 2);
+                bb &= bb - 1;
+            }
+            return colours != 0b11;
+        }
+        false
+    }
+
+    /// FIDE 6.9 timeout test: can `attacker` checkmate the opposing king by
+    /// some possible series of legal moves (cooperation allowed)? This is a
+    /// position-aware test, not a material count.
+    pub fn can_possibly_checkmate(&self, attacker: Color) -> bool {
+        let a = attacker.index();
+        let d = attacker.opposite().index();
+        let has = |c: usize, k: PieceKind| self.pieces[c][k.index()] != 0;
+        let count = |c: usize, k: PieceKind| self.pieces[c][k.index()].count_ones();
+
+        if self.is_insufficient_material() {
+            return false;
+        }
+        // No pawns/rooks/queens anywhere: mate is possible iff not dead
+        // (covers KNN vs K, KB+KN, KN vs KN, opposite-colour bishops...).
+        let heavy = [PieceKind::Pawn, PieceKind::Rook, PieceKind::Queen]
+            .iter()
+            .any(|&k| has(0, k) || has(1, k));
+        if !heavy {
+            // Attacker needs at least one minor; a bare king cannot mate
+            // even with defender minors blocking (defender pieces alone
+            // cannot deliver check). With >=1 attacker minor and total
+            // minors >=2 (not dead, checked above), a helpmate exists.
+            return count(a, PieceKind::Knight) + count(a, PieceKind::Bishop) >= 1;
+        }
+        if has(a, PieceKind::Queen) || has(a, PieceKind::Rook) {
+            return true;
+        }
+        if !has(a, PieceKind::Pawn)
+            && count(a, PieceKind::Knight) + count(a, PieceKind::Bishop) == 0
+        {
+            return false;
+        }
+        // Attacker has pawns/minors but no rook/queen. If any attacker pawn
+        // can move or capture (hence potentially promote), mate is possible.
+        // Otherwise the pawn structure may be permanently blocked: search
+        // cooperatively for a helpmate; exhaustive failure proves impossibility.
+        if self.any_pawn_move_possible(attacker) {
+            return true;
+        }
+        let _ = d;
+        self.cooperative_mate_search(attacker, 20_000)
+    }
+
+    fn any_pawn_move_possible(&self, color: Color) -> bool {
+        // A pawn move by `color` in either side-to-move variant counts:
+        // the flagging side may have to move first in the hypothetical series.
+        for stm in [color, color.opposite()] {
+            let mut probe = self.clone();
+            probe.side_to_move = stm;
+            probe.ep_square = None;
+            for mv in probe.legal_moves() {
+                if stm == color
+                    && probe.piece_at(mv.from).map(|p| p.kind) == Some(PieceKind::Pawn)
+                {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    /// Bounded cooperative (helpmate) search: both sides cooperate to mate
+    /// `attacker`'s opponent. Returns true if a mate is found, false if the
+    /// reachable state space is exhausted without one, and true (conservative
+    /// for timeout wins) if the node budget runs out first.
+    fn cooperative_mate_search(&self, attacker: Color, budget: usize) -> bool {
+        use std::collections::HashSet;
+        let defender = attacker.opposite();
+        let mut seen: HashSet<u64> = HashSet::new();
+        let mut root = self.clone();
+        root.history.clear();
+        root.history.push(root.hash);
+        let mut stack: Vec<Position> = vec![root];
+        let mut nodes = 0usize;
+        while let Some(pos) = stack.pop() {
+            if !seen.insert(pos.hash ^ ((pos.side_to_move.index() as u64) << 63)) {
+                continue;
+            }
+            nodes += 1;
+            if nodes > budget {
+                return true;
+            }
+            let moves = pos.legal_moves();
+            if moves.is_empty() {
+                if pos.side_to_move == defender && pos.in_check() {
+                    return true;
+                }
+                continue;
+            }
+            // Prune captures of attacker mating material by defender? No:
+            // cooperation means defender simply won't choose them; exploring
+            // them only adds states. Skip defender captures of attacker
+            // non-king pieces to keep the search tractable.
+            for mv in moves {
+                if pos.side_to_move == defender && mv.is_capture {
+                    continue;
+                }
+                let mut next = pos.make_move(mv);
+                next.history.clear();
+                next.history.push(next.hash);
+                stack.push(next);
+            }
         }
         false
     }
@@ -852,17 +1093,19 @@ impl Position {
         let moves = self.legal_moves();
         if moves.is_empty() {
             if self.in_check() {
+                // Checkmate prevails even on the 75th move (FIDE 9.6.2).
                 return GameStatus::Checkmate {
                     winner: self.side_to_move.opposite(),
                 };
             }
             return GameStatus::Draw(DrawReason::Stalemate);
         }
-        if self.halfmove_clock >= 100 {
-            return GameStatus::Draw(DrawReason::FiftyMoveRule);
+        // Automatic draws take precedence over claimable ones.
+        if self.is_fivefold_repetition() {
+            return GameStatus::Draw(DrawReason::FivefoldRepetition);
         }
-        if self.is_threefold_repetition() {
-            return GameStatus::Draw(DrawReason::ThreefoldRepetition);
+        if self.halfmove_clock >= 150 {
+            return GameStatus::Draw(DrawReason::SeventyFiveMoveRule);
         }
         if self.is_insufficient_material() {
             return GameStatus::Draw(DrawReason::InsufficientMaterial);
@@ -1054,4 +1297,152 @@ fn ray_attacks(sq: Square, occ: u64, dirs: &[(i8, i8)]) -> u64 {
         }
     }
     bb
+}
+
+#[cfg(test)]
+mod fide_rules_tests {
+    use super::*;
+
+    fn play(pos: &Position, ucis: &[&str]) -> Position {
+        let mut cur = pos.clone();
+        for u in ucis {
+            cur = cur.make_move(cur.parse_uci(u).expect(u));
+        }
+        cur
+    }
+    fn shuffle(pos: &Position, cycles: usize) -> Position {
+        let mut cur = pos.clone();
+        for _ in 0..cycles {
+            cur = play(&cur, &["g1f3", "g8f6", "f3g1", "f6g8"]);
+        }
+        cur
+    }
+
+    #[test]
+    fn threefold_is_claimable_not_automatic() {
+        let pos = shuffle(&Position::start_position(), 2);
+        assert_eq!(pos.repetition_count(), 3);
+        assert_eq!(pos.status(), GameStatus::Ongoing);
+        assert!(pos.claimable_draw().threefold_repetition);
+        assert_eq!(pos.claimable_draw().reason(), Some(DrawReason::ThreefoldRepetition));
+    }
+
+    #[test]
+    fn fivefold_is_automatic() {
+        let pos = shuffle(&Position::start_position(), 4);
+        assert_eq!(pos.repetition_count(), 5);
+        assert_eq!(pos.status(), GameStatus::Draw(DrawReason::FivefoldRepetition));
+        assert!(!pos.can_claim_draw());
+    }
+
+    #[test]
+    fn fifty_move_claimable_seventyfive_automatic() {
+        let claim = Position::from_fen("k7/8/8/8/8/3RK3/8/8 w - - 100 80").unwrap();
+        assert_eq!(claim.status(), GameStatus::Ongoing);
+        assert!(claim.claimable_draw().fifty_move_rule);
+        let auto = Position::from_fen("k7/8/8/8/8/3RK3/8/8 w - - 150 105").unwrap();
+        assert_eq!(auto.status(), GameStatus::Draw(DrawReason::SeventyFiveMoveRule));
+    }
+
+    #[test]
+    fn claim_with_announced_move() {
+        // Two occurrences so far; Nf3 (then ...Nf6 Ng1 Ng8) is not yet claim.
+        let pos = shuffle(&Position::start_position(), 1);
+        let mv = pos.parse_uci("g1f3").unwrap();
+        assert_eq!(pos.claim_draw_with_move(mv), None);
+        // After 7 plies of second cycle, Ng8 announced creates third occurrence.
+        let pos = play(&shuffle(&Position::start_position(), 1), &["g1f3", "g8f6", "f3g1"]);
+        let mv = pos.parse_uci("f6g8").unwrap();
+        assert_eq!(pos.claim_draw_with_move(mv), Some(DrawReason::ThreefoldRepetition));
+        // 50-move announced move: halfmove 99, quiet king move completes it.
+        let pos = Position::from_fen("k7/8/8/8/8/3RK3/8/8 w - - 99 80").unwrap();
+        let mv = pos.parse_uci("e3e2").unwrap();
+        assert_eq!(pos.claim_draw_with_move(mv), Some(DrawReason::FiftyMoveRule));
+        // Pawn move resets clock: no claim.
+        let pos = Position::from_fen("k7/8/8/8/8/3PK3/8/8 w - - 99 80").unwrap();
+        let mv = pos.parse_uci("d3d4").unwrap();
+        assert_eq!(pos.claim_draw_with_move(mv), None);
+    }
+
+    #[test]
+    fn dead_positions_fide_exact() {
+        for fen in [
+            "k7/8/8/8/8/3K4/8/8 w - - 0 1",          // K vs K
+            "k7/8/8/8/8/3BK3/8/8 w - - 0 1",         // KB vs K
+            "k7/8/8/8/8/3NK3/8/8 w - - 0 1",         // KN vs K
+            "k7/8/8/8/5b2/3KB3/8/8 w - - 0 1",        // KB vs KB, bishops e3/f4 same colour
+        ] {
+            let pos = Position::from_fen(fen).unwrap();
+            assert!(pos.is_insufficient_material(), "{fen}");
+            assert_eq!(pos.status(), GameStatus::Draw(DrawReason::InsufficientMaterial));
+        }
+        // KNN vs K is NOT dead under FIDE (mate possible with cooperation).
+        let knn = Position::from_fen("k7/8/8/8/8/3NK3/8/5N2 w - - 0 1").unwrap();
+        assert!(!knn.is_insufficient_material());
+        assert_eq!(knn.status(), GameStatus::Ongoing);
+        assert!(knn.can_possibly_checkmate(Color::White));
+        assert!(!knn.can_possibly_checkmate(Color::Black));
+    }
+
+    #[test]
+    fn timeout_possible_mate_test() {
+        // KB vs K: timeout is a draw.
+        let kb = Position::from_fen("k7/8/8/8/8/3BK3/8/8 w - - 0 1").unwrap();
+        assert!(!kb.can_possibly_checkmate(Color::White));
+        // KN vs KN: helpmate exists.
+        let knkn = Position::from_fen("k7/8/8/5n2/8/3NK3/8/8 w - - 0 1").unwrap();
+        assert!(knkn.can_possibly_checkmate(Color::White));
+        // Queen/rook/pawn that can move: possible.
+        let q = Position::from_fen("k7/8/8/8/8/3QK3/8/8 w - - 0 1").unwrap();
+        assert!(q.can_possibly_checkmate(Color::White));
+        // Blocked pawn a4/a5: mate IS possible by a legal sequence (king
+        // captures the blocker, pawn promotes) - timeout win stands. The
+        // cooperative search proves this rather than assuming from material.
+        let blocked = Position::from_fen("8/8/8/p7/P7/8/8/K1k5 w - - 0 1").unwrap();
+        assert!(blocked.can_possibly_checkmate(Color::White));
+    }
+
+    #[test]
+    fn fen_hardening_rejects_malformed() {
+        for fen in [
+            "7k/8/8/8/8/8/8/K7 w K - 0 1",                 // audit example: no rook/king home
+            "r3k2r/8/8/8/8/8/8/R3K2R w KK - 0 1",          // duplicate flag
+            "r3k2r/8/8/8/8/8/8/R3K2R w KX - 0 1",          // invalid flag
+            "8/8/8/4k3/3P4/8/8/4K3 b - d3 0 1",            // ep origin d2 empty? pawn d4, origin d2 empty is VALID actually
+            "8/8/8/4k3/8/8/8/4K3 w - e6 0 1",              // ep without pawn
+            "8/8/4P3/4k3/4p3/8/8/4K3 b - e3 0 1",          // ep target occupied
+            "8/8/8/4k3/8/8/8/4K3 w - - -1 1",              // negative halfmove
+            "8/8/8/4k3/8/8/8/4K3 w - - 0 0",               // fullmove 0
+            "8/8/8/4k3/8/8/8/4K2K w - - 0 1",              // two white kings
+            "8/8/8/8/8/8/8/4K3 w - - 0 1",                 // missing black king
+            "8/8/8/4k3/8/8/8/3PK3 w - - 0 1",              // pawn rank1? d1 pawn
+            "4k3/8/8/8/8/8/8/4K3 x - - 0 1",               // side to move
+            "4k3/8/8/8/8/8/8/4K3 w - - 0",                 // field count
+            "3qk3/8/8/8/8/8/8/4K3 w - - 0 1",              // side not to move in check? Qd8 attacks? no; skip check below
+        ] {
+            // Two entries above are intentionally valid/ambiguous; handle separately.
+            if fen.starts_with("8/8/8/4k3/3P4") || fen.starts_with("3qk3") {
+                continue;
+            }
+            assert!(Position::from_fen(fen).is_err(), "should reject: {fen}");
+        }
+        // Valid en passant and castling still parse.
+        assert!(Position::from_fen("8/8/8/4k3/3P4/8/8/4K3 b - d3 0 1").is_ok());
+        assert!(Position::from_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1").is_ok());
+        // Side not to move in check rejected: black king e8, white queen e7, white to move.
+        assert!(Position::from_fen("4k3/4Q3/8/8/8/8/8/4K3 w - - 0 1").is_err());
+    }
+
+    #[test]
+    fn null_move_preserves_halfmove_clock() {
+        let pos = Position::from_fen("k7/8/8/8/8/3RK3/8/8 w - - 99 80").unwrap();
+        let null = pos.make_null_move();
+        assert_eq!(null.halfmove_clock, 99);
+        assert_eq!(null.fullmove_number, 80);
+    }
+
+    #[test]
+    fn perft_startpos_depth3() {
+        assert_eq!(perft(&Position::start_position(), 3), 8902);
+    }
 }

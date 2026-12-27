@@ -33,6 +33,9 @@ pub struct GameSnapshotDto {
     pub status: String,
     pub winner: Option<String>,
     pub draw_reason: Option<String>,
+    /// FIDE claimable draw for side to move (threefold / 50-move).
+    pub can_claim_draw: bool,
+    pub claim_reason: Option<String>,
     pub legal_moves: Vec<LegalMoveDto>,
     pub eval: EvalBreakdown,
 }
@@ -239,12 +242,15 @@ fn snapshot(pos: &Position) -> GameSnapshotDto {
                     DrawReason::FiftyMoveRule => "fifty-move-rule",
                     DrawReason::ThreefoldRepetition => "threefold-repetition",
                     DrawReason::InsufficientMaterial => "insufficient-material",
+                    DrawReason::FivefoldRepetition => "fivefold-repetition",
+                    DrawReason::SeventyFiveMoveRule => "seventy-five-move-rule",
                 }
                 .into(),
             ),
         ),
     };
 
+    let claim = pos.claimable_draw();
     GameSnapshotDto {
         fen: pos.to_fen(),
         side_to_move: if pos.side_to_move == chess_core::Color::White { "w" } else { "b" }.into(),
@@ -252,6 +258,15 @@ fn snapshot(pos: &Position) -> GameSnapshotDto {
         status,
         winner,
         draw_reason,
+        can_claim_draw: claim.can_claim(),
+        claim_reason: claim.reason().map(|r| {
+            match r {
+                DrawReason::ThreefoldRepetition => "threefold-repetition",
+                DrawReason::FiftyMoveRule => "fifty-move-rule",
+                _ => "claimable",
+            }
+            .to_string()
+        }),
         legal_moves,
         eval: evaluate(pos),
     }
