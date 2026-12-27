@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   BookOpen,
   GraduationCap,
@@ -16,15 +16,33 @@ import {
   Target,
   Terminal,
 } from 'lucide-react';
-import { AnalysisView } from './components/AnalysisView';
-import { CliRunnerView } from './components/CliRunnerView';
-import { EngineLabView } from './components/EngineLabView';
-import { HistoricGamesView } from './components/HistoricGamesView';
 import { PlayBoardView } from './components/PlayBoardView';
-import { RustSourceView } from './components/RustSourceView';
-import { SettingsView } from './components/SettingsDrawer';
-import { TrainView } from './components/TrainView';
-import { TutorView } from './components/TutorView';
+
+// Non-play views are code-split so first paint only ships the board.
+const HistoricGamesView = lazy(() =>
+  import('./components/HistoricGamesView').then((m) => ({ default: m.HistoricGamesView }))
+);
+const TutorView = lazy(() =>
+  import('./components/TutorView').then((m) => ({ default: m.TutorView }))
+);
+const TrainView = lazy(() =>
+  import('./components/TrainView').then((m) => ({ default: m.TrainView }))
+);
+const EngineLabView = lazy(() =>
+  import('./components/EngineLabView').then((m) => ({ default: m.EngineLabView }))
+);
+const AnalysisView = lazy(() =>
+  import('./components/AnalysisView').then((m) => ({ default: m.AnalysisView }))
+);
+const CliRunnerView = lazy(() =>
+  import('./components/CliRunnerView').then((m) => ({ default: m.CliRunnerView }))
+);
+const RustSourceView = lazy(() =>
+  import('./components/RustSourceView').then((m) => ({ default: m.RustSourceView }))
+);
+const SettingsView = lazy(() =>
+  import('./components/SettingsDrawer').then((m) => ({ default: m.SettingsView }))
+);
 import { SettingsProvider } from './engine/settings';
 
 type Tab = 'play' | 'historic' | 'tutor' | 'train' | 'lab' | 'settings';
@@ -266,6 +284,7 @@ function AppShell() {
 
       {/* Main Content Stage */}
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-2.5 sm:px-4 lg:px-6 pt-3 pb-20 lg:py-4">
+        <Suspense fallback={<div className="py-16 text-center text-sm text-[#B4C0D4]">Loading…</div>}>
         {activeTab === 'play' && (
           <PlayBoardView
             mobileHistoryOpen={mobileHistoryOpen}
@@ -336,6 +355,7 @@ function AppShell() {
             onProfileImported={() => setProfileVersion((v) => v + 1)}
           />
         )}
+        </Suspense>
       </main>
 
       {/* Desktop Footer Bar */}

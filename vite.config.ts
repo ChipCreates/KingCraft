@@ -34,6 +34,14 @@ export default defineConfig(() => {
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: (id: string) =>
+            id.includes('node_modules/react') ? 'vendor' : undefined,
+        },
+      },
+    },
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {

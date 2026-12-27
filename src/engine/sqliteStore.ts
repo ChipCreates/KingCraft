@@ -3,7 +3,7 @@
 // stays fully offline; if sql.js fails to load, callers fall back to the
 // plain IndexedDB store in storageDb.ts.
 
-import initSqlJs, { Database } from 'sql.js';
+import type { Database } from 'sql.js';
 import type { SavedGameRecord } from './storage';
 import { idbLoadSavedGames } from './storageDb';
 import type { PlanGuessRecord } from './tutorStore';
@@ -99,6 +99,7 @@ function schedulePersist(db: Database): void {
 
 async function initDb(): Promise<Database | null> {
   try {
+    const { default: initSqlJs } = await import('sql.js');
     const SQL = await initSqlJs({ locateFile: () => `${import.meta.env.BASE_URL}sql-wasm.wasm` });
     const blob = await loadBlob();
     const db = blob ? new SQL.Database(blob) : new SQL.Database();
