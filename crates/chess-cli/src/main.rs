@@ -18,6 +18,7 @@ use chess_opponent::{
     choose_level_move, choose_planned_move, level_config, LevelId, PlanState,
     MAX_PLAN_EVAL_SACRIFICE_CP,
 };
+mod elo_anchor;
 use chess_tutor::{audit_lesson, load_core_curriculum, parse_lesson_pack_json};
 
 struct PerftCase {
@@ -69,6 +70,7 @@ fn main() -> ExitCode {
         "self-play" => cmd_self_play(&args[1..]),
         "plan-self-play" => cmd_plan_self_play(&args[1..]),
         "gauntlet" => cmd_gauntlet(&args[1..]),
+        "elo-anchor" => elo_anchor::cmd_elo_anchor(&args[1..]),
         "check" => cmd_check(&args[1..]),
         "check-lessons" => cmd_check_lessons(&args[1..]),
         other => Err(format!("Unknown subcommand '{other}'. Run with --help.")),
@@ -95,6 +97,7 @@ USAGE:
   chess-cli self-play [--games <N>] [--depth <D>] [--nodes <N>] [--seed <S>] [--max-plies <P>] [--pgn-out <PATH>]
   chess-cli plan-self-play [--level <novice|casual|club-beginner|club-intermediate|steady|advanced|master>] [--games <N>] [--max-plies <P>] [--seed <S>]
   chess-cli gauntlet [--games <N>] [--max-plies <P>] [--seed <S>]
+  chess-cli elo-anchor --stockfish <LOCAL_BIN> [--games <N>] [--chain-games <N>] [--threads <N>] [--movetime-ms <N>] [--seed <S>]
   chess-cli check --fen <FEN> [--depth <D>] [--nodes <N>] [--seed <S>] [--stockfish <LOCAL_BIN>]
   chess-cli check-lessons [--pack <JSON_PATH>] [--margin-cp <N>] [--seed <S>]
 

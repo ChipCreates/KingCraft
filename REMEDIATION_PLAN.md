@@ -91,7 +91,7 @@ The audit is substantially correct:
 - [x] Cooperative cancellation for long searches (abort/cancelAll terminates and recreates worker; SharedArrayBuffer unavailable without COOP/COEP on GitHub Pages). Android WASM benchmark done on ONN 7in tablet (MT8786): Master 5.32s, Advanced 2.13s, Steady 1.13s, hint 0.24s, all runtime wasm; perf tuning 2026-12-27: bot delay floor 450->180ms, Play/Historic keep-alive+memo (tab return Play 89-111ms -> 69-92ms, Historic 271-347ms -> 184-224ms), release APK 8.7MB, cold start ~330ms.
 - [x] Tauri restrictive CSP compatible with local WASM (self-only, wasm-unsafe-eval, worker blob, Tauri ipc; no remote origins; headless CSP-header smoke clean).
 - [x] Resolve npm peer-dependency conflict (esbuild ^0.28 aligns vite); `--legacy-peer-deps` removed from workflows/README; clean npm ci verified.
-- [ ] External Elo anchoring gauntlet; until then label tiers as approximate
+- [x] External Elo anchoring gauntlet (2026-12-27, Stockfish 19 UCI_Elo; labels corrected, see docs/elo-anchoring.md)
       difficulty estimates.
 
 ## Principles
@@ -174,7 +174,7 @@ endgame, mate-in-1, promotion, castling, en passant history x 5 styles
 (`golden_parity_positions_legal_deterministic_honest` in chess-wasm tests,
 runs in CI quality gate via `cargo test --workspace`).
 
-Still open in v0.3.0: Elo anchoring. Android benchmark done (ONN tablet, see above); TS fallback retired (see above).
+Elo anchoring done 2026-12-27 (docs/elo-anchoring.md). Android benchmark done (ONN tablet, see above); TS fallback retired (see above).
 
 ## v0.2.0 status (2026-12-27, Chip directed proceed)
 

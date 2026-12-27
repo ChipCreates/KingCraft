@@ -42,7 +42,7 @@ pub const LEVELS: &[LevelConfig] = &[
     LevelConfig {
         id: LevelId::Novice,
         name: "Novice",
-        estimated_elo: 600,
+        estimated_elo: 650,
         description: "Develops pieces and captures undefended material, but often overlooks multi-move tactics.",
         max_depth: 2,
         max_nodes: 2_500,
@@ -55,7 +55,7 @@ pub const LEVELS: &[LevelConfig] = &[
     LevelConfig {
         id: LevelId::Casual,
         name: "Casual",
-        estimated_elo: 850,
+        estimated_elo: 1000,
         description: "Spots immediate captures and mate-in-one, with occasional positional inaccuracies.",
         max_depth: 3,
         max_nodes: 6_000,
@@ -68,7 +68,7 @@ pub const LEVELS: &[LevelConfig] = &[
     LevelConfig {
         id: LevelId::ClubBeginner,
         name: "Club Beginner",
-        estimated_elo: 1100,
+        estimated_elo: 1400,
         description: "Plays principled openings and guards against basic forks while leaving room for steady plans.",
         max_depth: 4,
         max_nodes: 15_000,
@@ -81,7 +81,7 @@ pub const LEVELS: &[LevelConfig] = &[
     LevelConfig {
         id: LevelId::ClubIntermediate,
         name: "Club Intermediate",
-        estimated_elo: 1350,
+        estimated_elo: 1650,
         description: "Calculates short tactical sequences cleanly and punishes hanging pieces consistently.",
         max_depth: 5,
         max_nodes: 40_000,
@@ -94,7 +94,7 @@ pub const LEVELS: &[LevelConfig] = &[
     LevelConfig {
         id: LevelId::Steady,
         name: "Steady",
-        estimated_elo: 1600,
+        estimated_elo: 1850,
         description: "Solid tournament play with classical opening theory, clean tactics, and reliable endgame technique.",
         max_depth: 6,
         max_nodes: 100_000,
@@ -107,7 +107,7 @@ pub const LEVELS: &[LevelConfig] = &[
     LevelConfig {
         id: LevelId::Advanced,
         name: "Advanced",
-        estimated_elo: 1850,
+        estimated_elo: 2050,
         description: "Deep PVS + LMR calculation with sharp positional awareness, opening repertoire variety, and precise conversions.",
         max_depth: 8,
         max_nodes: 250_000,
@@ -120,7 +120,7 @@ pub const LEVELS: &[LevelConfig] = &[
     LevelConfig {
         id: LevelId::Master,
         name: "Master",
-        estimated_elo: 2100,
+        estimated_elo: 2450,
         description: "Full-strength clean-room calculation with zero intentional eval drop, full opening book depth, and ruthless endgame mop-up.",
         max_depth: 10,
         max_nodes: 600_000,

@@ -117,7 +117,7 @@ export const LEVELS: LevelConfig[] = [
   {
     id: 'novice',
     name: 'Novice',
-    estimatedElo: 600,
+    estimatedElo: 650,
     description:
       'Develops pieces and captures undefended material, but often overlooks multi-move tactics.',
     maxDepth: 2,
@@ -131,7 +131,7 @@ export const LEVELS: LevelConfig[] = [
   {
     id: 'casual',
     name: 'Casual',
-    estimatedElo: 850,
+    estimatedElo: 1000,
     description:
       'Spots immediate captures and mate-in-one, with occasional positional inaccuracies.',
     maxDepth: 3,
@@ -145,7 +145,7 @@ export const LEVELS: LevelConfig[] = [
   {
     id: 'club-beginner',
     name: 'Club Beginner',
-    estimatedElo: 1100,
+    estimatedElo: 1400,
     description:
       'Plays principled openings and guards against basic forks while leaving room for steady plans.',
     maxDepth: 4,
@@ -159,7 +159,7 @@ export const LEVELS: LevelConfig[] = [
   {
     id: 'club-intermediate',
     name: 'Club Intermediate',
-    estimatedElo: 1350,
+    estimatedElo: 1650,
     description:
       'Calculates short tactical sequences cleanly and punishes hanging pieces consistently.',
     maxDepth: 5,
@@ -173,7 +173,7 @@ export const LEVELS: LevelConfig[] = [
   {
     id: 'steady',
     name: 'Steady',
-    estimatedElo: 1600,
+    estimatedElo: 1850,
     description:
       'Solid tournament play with classical opening theory, clean tactics, and reliable endgame technique.',
     maxDepth: 6,
@@ -187,7 +187,7 @@ export const LEVELS: LevelConfig[] = [
   {
     id: 'advanced',
     name: 'Advanced',
-    estimatedElo: 1850,
+    estimatedElo: 2050,
     description:
       'Deep PVS + LMR calculation with sharp positional awareness, opening repertoire variety, and precise conversions.',
     maxDepth: 8,
@@ -201,7 +201,7 @@ export const LEVELS: LevelConfig[] = [
   {
     id: 'master',
     name: 'Master',
-    estimatedElo: 2100,
+    estimatedElo: 2450,
     description:
       'Full-strength clean-room calculation with zero intentional eval drop, full opening book depth, and ruthless endgame mop-up.',
     maxDepth: 10,
