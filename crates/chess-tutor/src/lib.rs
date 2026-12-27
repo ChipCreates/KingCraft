@@ -19,8 +19,8 @@ pub use schema::{
     strip_san_suffix, AttemptOutcome, BranchNode, Lesson, LessonPack, LessonSession, LessonStage,
 };
 
-/// Embedded Phase 4 core curriculum JSON pack (4 original CC BY-SA 4.0 lessons, 1 per stage).
-pub const CORE_CURRICULUM_JSON: &str = include_str!("../../../lessons/curriculum-v1.json");
+/// Embedded core curriculum JSON pack (32 original CC BY-SA 4.0 lessons, 8 per stage).
+pub const CORE_CURRICULUM_JSON: &str = include_str!("../../../lessons/curriculum-v2.json");
 
 pub fn load_core_curriculum() -> Result<LessonPack, String> {
     parse_lesson_pack_json(CORE_CURRICULUM_JSON)
@@ -153,6 +153,7 @@ fn audit_branch_level(
                 max_depth: 3,
                 max_nodes: 15_000,
                 tt_entries: 16_384,
+                root_window_margin: Some(margin_cp + 40),
             },
             seed,
         );

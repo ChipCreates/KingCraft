@@ -446,6 +446,36 @@ export function makeMove(pos: Position, mv: Move): Position {
   };
 }
 
+/** Plays a null (pass) move for Null-Move Pruning inside search. */
+export function makeNullMove(pos: Position): Position {
+  let hash = pos.hash ^ ZOBRIST_SIDE;
+  if (pos.epSquare !== null) {
+    hash ^= ZOBRIST_EP[sqFile(pos.epSquare)];
+  }
+  return {
+    board: pos.board,
+    sideToMove: oppositeColor(pos.sideToMove),
+    castling: pos.castling,
+    epSquare: null,
+    halfmoveClock: pos.halfmoveClock + 1,
+    fullmoveNumber: pos.sideToMove === 'b' ? pos.fullmoveNumber + 1 : pos.fullmoveNumber,
+    hash,
+    history: pos.history,
+  };
+}
+
+/** True when `color` owns at least one non-pawn, non-king piece (N, B, R, or Q). */
+export function hasNonPawnMaterial(pos: Position, color: Color): boolean {
+  const board = pos.board;
+  for (let sq = 0; sq < 64; sq++) {
+    const p = board[sq];
+    if (p && p.color === color && p.kind !== 'p' && p.kind !== 'k') {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function legalMoves(pos: Position): Move[] {
   const pseudo: Move[] = [];
   const us = pos.sideToMove;
@@ -586,7 +616,134 @@ export function legalMoves(pos: Position): Move[] {
 }
 
 export function legalCaptures(pos: Position): Move[] {
-  return legalMoves(pos).filter((m) => m.isCapture || m.promotion !== undefined);
+  const pseudo: Move[] = [];
+  const us = pos.sideToMove;
+  const them = oppositeColor(us);
+
+  for (let sq = 0; sq < 64; sq++) {
+    const p = pos.board[sq];
+    if (!p || p.color !== us) continue;
+    const sf = sqFile(sq);
+    const sr = sqRank(sq);
+
+    if (p.kind === 'p') {
+      const dir = us === 'w' ? 1 : -1;
+      const promoRank = us === 'w' ? 7 : 0;
+      const r1 = sr + dir;
+      if (r1 >= 0 && r1 < 8) {
+        if (r1 === promoRank) {
+          const oneSq = r1 * 8 + sf;
+          if (!pos.board[oneSq]) {
+            for (const promo of ['q', 'r', 'b', 'n'] as const) {
+              pseudo.push({ from: sq, to: oneSq, promotion: promo, isCapture: false, isEnPassant: false, isCastle: false });
+            }
+          }
+        }
+        for (const df of [-1, 1]) {
+          const cf = sf + df;
+          if (cf < 0 || cf > 7) continue;
+          const capSq = r1 * 8 + cf;
+          const target = pos.board[capSq];
+          if (target && target.color === them) {
+            if (r1 === promoRank) {
+              for (const promo of ['q', 'r', 'b', 'n'] as const) {
+                pseudo.push({ from: sq, to: capSq, promotion: promo, isCapture: true, isEnPassant: false, isCastle: false });
+              }
+            } else {
+              pseudo.push({ from: sq, to: capSq, isCapture: true, isEnPassant: false, isCastle: false });
+            }
+          } else if (pos.epSquare === capSq) {
+            pseudo.push({ from: sq, to: capSq, isCapture: true, isEnPassant: true, isCastle: false });
+          }
+        }
+      }
+    } else if (p.kind === 'n') {
+      for (const [df, dr] of KNIGHT_DELTAS) {
+        const f = sf + df;
+        const r = sr + dr;
+        if (f < 0 || f > 7 || r < 0 || r > 7) continue;
+        const to = r * 8 + f;
+        const target = pos.board[to];
+        if (target && target.color === them) {
+          pseudo.push({ from: sq, to, isCapture: true, isEnPassant: false, isCastle: false });
+        }
+      }
+    } else if (p.kind === 'k') {
+      for (const [df, dr] of KING_DELTAS) {
+        const f = sf + df;
+        const r = sr + dr;
+        if (f < 0 || f > 7 || r < 0 || r > 7) continue;
+        const to = r * 8 + f;
+        const target = pos.board[to];
+        if (target && target.color === them) {
+          pseudo.push({ from: sq, to, isCapture: true, isEnPassant: false, isCastle: false });
+        }
+      }
+    } else {
+      const dirs =
+        p.kind === 'b'
+          ? DIAG_DIRS
+          : p.kind === 'r'
+            ? ORTHO_DIRS
+            : [...DIAG_DIRS, ...ORTHO_DIRS];
+      for (const [df, dr] of dirs) {
+        let f = sf + df;
+        let r = sr + dr;
+        while (f >= 0 && f < 8 && r >= 0 && r < 8) {
+          const to = r * 8 + f;
+          const target = pos.board[to];
+          if (target) {
+            if (target.color === them) {
+              pseudo.push({ from: sq, to, isCapture: true, isEnPassant: false, isCastle: false });
+            }
+            break;
+          }
+          f += df;
+          r += dr;
+        }
+      }
+    }
+  }
+
+  return pseudo.filter((mv) => !isKingAttacked(makeMove(pos, mv), us));
+}
+
+export function parseUciMove(pos: Position, uci: string): Move | null {
+  const s = uci.trim().toLowerCase();
+  if (s.length !== 4 && s.length !== 5) return null;
+  const from = fromAlgebraic(s.slice(0, 2));
+  const to = fromAlgebraic(s.slice(2, 4));
+  if (from === null || to === null) return null;
+  const promo = s.length === 5 ? (s[4] as 'q' | 'r' | 'b' | 'n') : undefined;
+  for (const mv of legalMoves(pos)) {
+    if (mv.from === from && mv.to === to && (mv.promotion ?? undefined) === promo) {
+      return mv;
+    }
+  }
+  return null;
+}
+
+/**
+ * Rebuilds a `Position` from `startFen` + UCI move history so Zobrist repetition
+ * tracking (`pos.history`) is preserved accurately across Web Worker boundaries.
+ */
+export function positionFromMoveHistory(
+  startFen: string,
+  uciMoves?: string[]
+): { ok: true; position: Position } | { ok: false; error: string } {
+  const parsed = parseFen(startFen);
+  if (!parsed.ok) return parsed;
+  if (!uciMoves || uciMoves.length === 0) return parsed;
+
+  let cur = parsed.position;
+  for (let i = 0; i < uciMoves.length; i++) {
+    const mv = parseUciMove(cur, uciMoves[i]);
+    if (!mv) {
+      return { ok: false, error: `Illegal UCI move '${uciMoves[i]}' at ply ${i + 1}` };
+    }
+    cur = makeMove(cur, mv);
+  }
+  return { ok: true, position: cur };
 }
 
 export function isThreefoldRepetition(pos: Position): boolean {
@@ -624,6 +781,20 @@ export function isInsufficientMaterial(pos: Position): boolean {
     return wLight === bLight;
   }
   return false;
+}
+
+/** FIDE timeout helper: returns true if `color` still has material that can theoretically force or construct mate. */
+export function hasMatingMaterial(pos: Position, color: Color): boolean {
+  let bishops = 0;
+  let knights = 0;
+  for (let sq = 0; sq < 64; sq++) {
+    const p = pos.board[sq];
+    if (!p || p.color !== color || p.kind === 'k') continue;
+    if (p.kind === 'p' || p.kind === 'r' || p.kind === 'q') return true;
+    if (p.kind === 'b') bishops++;
+    if (p.kind === 'n') knights++;
+  }
+  return bishops + knights >= 2;
 }
 
 export function gameStatus(pos: Position): GameStatus {

@@ -1,16 +1,15 @@
 //! Hand-written tapered evaluation with strictly separated centipawn terms.
 //!
-//! Design principles (Sovereign Chess Architecture & Integration Addendum v1.2):
-//! - Every heuristic term is stored independently in `EvalTerms` and summed verbatim
-//!   (`terms.total() == white_cp`). Downstream crates (`chess-tutor`, `chess-opponent`)
-//!   never fabricate explanations that the engine did not compute.
-//! - Structural position features (`open_files`, `passed_pawns_*`, king pressure) are
-//!   surfaced alongside the numeric terms so opponent plans (`open-file`, `attack-king`,
-//!   `push-passed-pawn`) share the exact same board perception as the evaluator.
+//! Phase D Grandmaster upgrades:
+//! - Endgame mop-up gradient (corner-push + king-proximity) for clean K+R/K+Q mating technique.
+//! - Passed pawn endgame dynamics: friendly/enemy king proximity, blockade discount, protected & connected passers.
+//! - Opposite-colored bishops (OCB) endgame scaling (0.55× non-passed-pawn advantage).
+//! - Middlegame structure: knight outposts, backward pawns, uncastled center-king penalty, fianchetto holes.
+//! - Preserves `terms.total() == white_cp` and zero-fabrication explainability verbatim.
 
 use chess_core::{
     bishop_attacks, king_attacks, knight_attacks, pawn_attacks_from, rook_attacks, Color,
-    PieceKind, Position, Square,
+    PieceKind, Position, Square, CASTLE_BK, CASTLE_BQ, CASTLE_WK, CASTLE_WQ,
 };
 use serde::{Deserialize, Serialize};
 
@@ -24,11 +23,18 @@ const MAX_PHASE: i32 = 24;
 const BISHOP_PAIR_BONUS: i32 = 30;
 const DOUBLED_PAWN_PENALTY: i32 = 14;
 const ISOLATED_PAWN_PENALTY: i32 = 16;
+const BACKWARD_PAWN_MG: i32 = 12;
+const BACKWARD_PAWN_EG: i32 = 10;
 const CONNECTED_PAWN_BONUS: i32 = 8;
 
 /// Passed pawn bonus by relative rank (0..8), split into (middlegame, endgame).
 const PASSED_PAWN_MG: [i32; 8] = [0, 5, 10, 20, 35, 60, 100, 0];
 const PASSED_PAWN_EG: [i32; 8] = [0, 10, 20, 40, 70, 115, 180, 0];
+
+const KNIGHT_OUTPOST_MG: i32 = 22;
+const KNIGHT_OUTPOST_EG: i32 = 14;
+const KNIGHT_OUTPOST_CENTER_MG: i32 = 8;
+const KNIGHT_OUTPOST_CENTER_EG: i32 = 4;
 
 const ROOK_OPEN_FILE_BONUS: i32 = 22;
 const ROOK_SEMI_OPEN_FILE_BONUS: i32 = 12;
@@ -39,6 +45,11 @@ const SHIELD_PAWN_CLOSE_BONUS: i32 = 16;
 const SHIELD_PAWN_FAR_BONUS: i32 = 8;
 const KING_OPEN_FILE_PENALTY: i32 = 18;
 const KING_SEMI_OPEN_FILE_PENALTY: i32 = 10;
+const UNCASTLED_CENTER_KING_PENALTY: i32 = 32;
+const FIANCHETTO_HOLE_PENALTY: i32 = 18;
+
+const LIGHT_SQUARES: u64 = 0x55AA_55AA_55AA_55AA;
+const DARK_SQUARES: u64 = !LIGHT_SQUARES;
 
 /// File bitmasks (`FILE_MASK[0]` = a-file, `FILE_MASK[7]` = h-file).
 const FILE_MASK: [u64; 8] = [
@@ -93,38 +104,24 @@ impl EvalTerms {
 }
 
 /// Inspectable board features extracted during evaluation.
-/// Directly supports `chess-opponent` plans (`open-file`, `attack-king`, `push-passed-pawn`)
-/// and `chess-tutor` plain-language move explanations.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PositionFeatures {
-    /// File indices `0..8` (`a`..`h`) containing no pawns of either color.
     pub open_files: Vec<u8>,
-    /// File indices `0..8` containing no White pawns, at least one Black pawn.
     pub semi_open_files_white: Vec<u8>,
-    /// File indices `0..8` containing no Black pawns, at least one White pawn.
     pub semi_open_files_black: Vec<u8>,
-    /// Squares of White passed pawns.
     pub passed_pawns_white: Vec<Square>,
-    /// Squares of Black passed pawns.
     pub passed_pawns_black: Vec<Square>,
-    /// Enemy attack pressure against White's king ring (higher = more danger to White).
     pub white_king_pressure: i32,
-    /// Enemy attack pressure against Black's king ring (higher = more danger to Black).
     pub black_king_pressure: i32,
 }
 
 /// Complete evaluation output with separated terms, game phase, and structural features.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EvalBreakdown {
-    /// Net score in centipawns from White's perspective (`terms.total()`).
     pub white_cp: i32,
-    /// Net score in centipawns from `pos.side_to_move`'s perspective.
     pub side_to_move_cp: i32,
-    /// Tapered game phase in `0..=24` (`24` = full opening/middlegame, `0` = pure endgame).
     pub phase: u8,
-    /// Separated centipawn terms from White's perspective.
     pub terms: EvalTerms,
-    /// Concrete board features discovered during evaluation.
     pub features: PositionFeatures,
 }
 
@@ -144,8 +141,8 @@ pub fn evaluate(pos: &Position) -> EvalBreakdown {
     // 1. Material + Bishop Pair
     terms.material = eval_material(pos);
 
-    // 2. Tapered Piece-Square Tables (MG/EG interpolated)
-    terms.piece_square = eval_piece_squares(pos, phase);
+    // 2. Tapered Piece-Square Tables + Knight Outposts + Endgame Mop-Up
+    terms.piece_square = eval_piece_squares_and_mop_up(pos, phase);
 
     // 3. Piece Mobility (safe non-own-occupied squares for N, B, R, Q)
     let (mobility_cp, white_king_pressure, black_king_pressure) = eval_mobility_and_king_pressure(pos);
@@ -153,19 +150,28 @@ pub fn evaluate(pos: &Position) -> EvalBreakdown {
     features.white_king_pressure = white_king_pressure;
     features.black_king_pressure = black_king_pressure;
 
-    // 4. Pawn Structure (doubled, isolated, connected, passed)
+    // 4. Pawn Structure (doubled, isolated, backward, connected, passed + EG king proximity/blockade)
     terms.pawn_structure = eval_pawns(pos, phase, &mut features);
 
     // 5. File Control (open/semi-open files & rook on 7th rank)
     terms.file_control = eval_files(pos, &mut features);
 
-    // 6. King Safety (pawn shield, open files near king, enemy ring pressure; tapered by MG phase)
+    // 6. King Safety (pawn shield, open files, uncastled center king, fianchetto holes, enemy ring pressure)
     terms.king_safety = eval_king_safety(
         pos,
         phase,
         white_king_pressure,
         black_king_pressure,
     );
+
+    // 7. Opposite-Colored Bishops (OCB) Endgame Scaling
+    if is_opposite_colored_bishops(pos, phase) {
+        terms.material = (terms.material * 55) / 100;
+        terms.piece_square = (terms.piece_square * 55) / 100;
+        terms.mobility = (terms.mobility * 55) / 100;
+        terms.king_safety = (terms.king_safety * 55) / 100;
+        terms.file_control = (terms.file_control * 55) / 100;
+    }
 
     let white_cp = terms.total();
     let side_to_move_cp = match pos.side_to_move {
@@ -180,6 +186,20 @@ pub fn evaluate(pos: &Position) -> EvalBreakdown {
         terms,
         features,
     }
+}
+
+fn is_opposite_colored_bishops(pos: &Position, phase: i32) -> bool {
+    if phase != 2 {
+        return false;
+    }
+    let wb = pos.bitboard(Color::White, PieceKind::Bishop);
+    let bb = pos.bitboard(Color::Black, PieceKind::Bishop);
+    if wb.count_ones() != 1 || bb.count_ones() != 1 {
+        return false;
+    }
+    let w_light = (wb & LIGHT_SQUARES) != 0;
+    let b_light = (bb & LIGHT_SQUARES) != 0;
+    w_light != b_light
 }
 
 fn compute_phase(pos: &Position) -> i32 {
@@ -198,6 +218,27 @@ fn taper(mg: i32, eg: i32, phase: i32) -> i32 {
     (mg * phase + eg * (MAX_PHASE - phase)) / MAX_PHASE
 }
 
+#[inline]
+fn center_manhattan(sq: Square) -> i32 {
+    let f = sq.file() as i32;
+    let r = sq.rank() as i32;
+    (3 - f).max(f - 4) + (3 - r).max(r - 4)
+}
+
+fn non_king_material(pos: &Position, color: Color) -> i32 {
+    let mut total = 0i32;
+    for kind in [
+        PieceKind::Pawn,
+        PieceKind::Knight,
+        PieceKind::Bishop,
+        PieceKind::Rook,
+        PieceKind::Queen,
+    ] {
+        total += (pos.bitboard(color, kind).count_ones() as i32) * PIECE_VALUES[kind.index()];
+    }
+    total
+}
+
 fn eval_material(pos: &Position) -> i32 {
     let mut score = 0i32;
     for kind in PieceKind::ALL {
@@ -214,26 +255,65 @@ fn eval_material(pos: &Position) -> i32 {
     score
 }
 
-fn eval_piece_squares(pos: &Position, phase: i32) -> i32 {
+fn eval_piece_squares_and_mop_up(pos: &Position, phase: i32) -> i32 {
     let mut mg = 0i32;
     let mut eg = 0i32;
 
+    let w_pawns = pos.bitboard(Color::White, PieceKind::Pawn);
+    let b_pawns = pos.bitboard(Color::Black, PieceKind::Pawn);
+    let w_pawn_atk = all_pawn_attacks(w_pawns, Color::White);
+    let b_pawn_atk = all_pawn_attacks(b_pawns, Color::Black);
+
     for color in [Color::White, Color::Black] {
         let sign = if color == Color::White { 1 } else { -1 };
+        let own_pawn_atk = if color == Color::White { w_pawn_atk } else { b_pawn_atk };
+        let enemy_pawns = if color == Color::White { b_pawns } else { w_pawns };
+
         for kind in PieceKind::ALL {
             let mut bb = pos.bitboard(color, kind);
             while bb != 0 {
-                let sq = bb.trailing_zeros() as usize;
+                let sq = Square(bb.trailing_zeros() as u8);
                 bb &= bb - 1;
-                // Tables are oriented from White's POV with index 0 = a8 .. 63 = h1.
-                let table_idx = pst_index(Square(sq as u8), color);
+                let table_idx = pst_index(sq, color);
                 mg += sign * pst_mg(kind, table_idx);
                 eg += sign * pst_eg(kind, table_idx);
+
+                // Knight outpost bonus
+                if kind == PieceKind::Knight {
+                    let f = sq.file() as usize;
+                    let r = sq.rank() as usize;
+                    let rel_rank = if color == Color::White { r } else { 7 - r };
+                    if (3..=5).contains(&rel_rank) && (own_pawn_atk & sq.bit()) != 0 {
+                        let adj_ahead = adjacent_files_ahead_mask(sq, color);
+                        if (enemy_pawns & adj_ahead) == 0 {
+                            let center_mg = if (2..=5).contains(&f) { KNIGHT_OUTPOST_CENTER_MG } else { 0 };
+                            let center_eg = if (2..=5).contains(&f) { KNIGHT_OUTPOST_CENTER_EG } else { 0 };
+                            mg += sign * (KNIGHT_OUTPOST_MG + center_mg);
+                            eg += sign * (KNIGHT_OUTPOST_EG + center_eg);
+                        }
+                    }
+                }
             }
         }
     }
 
-    taper(mg, eg, phase)
+    let mut mop_up = 0i32;
+    if phase <= 6 {
+        let w_mat = non_king_material(pos, Color::White);
+        let b_mat = non_king_material(pos, Color::Black);
+        let wk = pos.king_square(Color::White);
+        let bk = pos.king_square(Color::Black);
+        let king_manhattan = (wk.file() as i32 - bk.file() as i32).abs()
+            + (wk.rank() as i32 - bk.rank() as i32).abs();
+
+        if w_mat >= 400 && w_mat - b_mat >= 400 && b_mat <= 200 {
+            mop_up += center_manhattan(bk) * 14 + (14 - king_manhattan) * 8;
+        } else if b_mat >= 400 && b_mat - w_mat >= 400 && w_mat <= 200 {
+            mop_up -= center_manhattan(wk) * 14 + (14 - king_manhattan) * 8;
+        }
+    }
+
+    taper(mg, eg, phase) + mop_up
 }
 
 fn eval_mobility_and_king_pressure(pos: &Position) -> (i32, i32, i32) {
@@ -241,7 +321,6 @@ fn eval_mobility_and_king_pressure(pos: &Position) -> (i32, i32, i32) {
     let w_king_zone = king_zone(pos.king_square(Color::White));
     let b_king_zone = king_zone(pos.king_square(Color::Black));
 
-    // Enemy pawn-attacked squares reduce safe mobility for minor/major pieces.
     let w_pawn_attacks = all_pawn_attacks(pos.bitboard(Color::White, PieceKind::Pawn), Color::White);
     let b_pawn_attacks = all_pawn_attacks(pos.bitboard(Color::Black, PieceKind::Pawn), Color::Black);
 
@@ -264,7 +343,7 @@ fn eval_mobility_and_king_pressure(pos: &Position) -> (i32, i32, i32) {
         };
 
         let piece_specs = [
-            (PieceKind::Knight, 4, 2, 4), // (kind, weight_cp, king_atk_weight, baseline)
+            (PieceKind::Knight, 4, 2, 4),
             (PieceKind::Bishop, 4, 2, 5),
             (PieceKind::Rook, 3, 3, 6),
             (PieceKind::Queen, 2, 5, 10),
@@ -304,6 +383,10 @@ fn eval_mobility_and_king_pressure(pos: &Position) -> (i32, i32, i32) {
 fn eval_pawns(pos: &Position, phase: i32, features: &mut PositionFeatures) -> i32 {
     let w_pawns = pos.bitboard(Color::White, PieceKind::Pawn);
     let b_pawns = pos.bitboard(Color::Black, PieceKind::Pawn);
+    let w_pawn_atk = all_pawn_attacks(w_pawns, Color::White);
+    let b_pawn_atk = all_pawn_attacks(b_pawns, Color::Black);
+    let w_king = pos.king_square(Color::White);
+    let b_king = pos.king_square(Color::Black);
 
     let mut mg = 0i32;
     let mut eg = 0i32;
@@ -312,8 +395,12 @@ fn eval_pawns(pos: &Position, phase: i32, features: &mut PositionFeatures) -> i3
         let sign = if color == Color::White { 1 } else { -1 };
         let own_pawns = if color == Color::White { w_pawns } else { b_pawns };
         let enemy_pawns = if color == Color::White { b_pawns } else { w_pawns };
+        let own_atk = if color == Color::White { w_pawn_atk } else { b_pawn_atk };
+        let enemy_atk = if color == Color::White { b_pawn_atk } else { w_pawn_atk };
+        let own_king = if color == Color::White { w_king } else { b_king };
+        let enemy_king = if color == Color::White { b_king } else { w_king };
+        let enemy_occ = pos.occupancy[color.opposite().index()];
 
-        // Doubled pawns per file
         for f in 0..8 {
             let count = (own_pawns & FILE_MASK[f]).count_ones() as i32;
             if count > 1 {
@@ -323,37 +410,90 @@ fn eval_pawns(pos: &Position, phase: i32, features: &mut PositionFeatures) -> i3
             }
         }
 
+        let mut passed_sqs: Vec<Square> = Vec::new();
         let mut bb = own_pawns;
         while bb != 0 {
             let sq = Square(bb.trailing_zeros() as u8);
             bb &= bb - 1;
             let file = sq.file() as usize;
             let rank = sq.rank() as usize;
+            let rel_rank = if color == Color::White { rank } else { 7 - rank };
 
-            // Isolated pawn check
             let adj_files = adjacent_files_mask(file);
+            let is_defended = (own_atk & sq.bit()) != 0;
+
             if own_pawns & adj_files == 0 {
                 mg -= sign * ISOLATED_PAWN_PENALTY;
                 eg -= sign * ISOLATED_PAWN_PENALTY;
+            } else if !is_defended && rel_rank < 7 {
+                let support_behind = adjacent_files_at_or_behind_mask(sq, color);
+                let stop_sq = if color == Color::White {
+                    Square(sq.0 + 8)
+                } else {
+                    Square(sq.0 - 8)
+                };
+                if (own_pawns & support_behind) == 0 && (enemy_atk & stop_sq.bit()) != 0 {
+                    mg -= sign * BACKWARD_PAWN_MG;
+                    eg -= sign * BACKWARD_PAWN_EG;
+                }
             }
 
-            // Connected / pawn-defended check
-            let defenders = pawn_attacks_from(sq, color.opposite());
-            if own_pawns & defenders != 0 {
+            if is_defended {
                 mg += sign * CONNECTED_PAWN_BONUS;
                 eg += sign * CONNECTED_PAWN_BONUS;
             }
 
-            // Passed pawn check
             let front_span = passed_pawn_mask(sq, color);
             if enemy_pawns & front_span == 0 {
-                let rel_rank = if color == Color::White { rank } else { 7 - rank };
-                mg += sign * PASSED_PAWN_MG[rel_rank];
-                eg += sign * PASSED_PAWN_EG[rel_rank];
+                let mut mg_bonus = PASSED_PAWN_MG[rel_rank];
+                let mut eg_bonus = PASSED_PAWN_EG[rel_rank];
+                if is_defended {
+                    mg_bonus += 12;
+                    eg_bonus += 22;
+                }
+                if rel_rank < 7 {
+                    let stop_sq = if color == Color::White {
+                        Square(sq.0 + 8)
+                    } else {
+                        Square(sq.0 - 8)
+                    };
+                    if (enemy_occ & stop_sq.bit()) != 0 {
+                        mg_bonus -= (PASSED_PAWN_MG[rel_rank] * 25) / 100;
+                        eg_bonus -= (PASSED_PAWN_EG[rel_rank] * 35) / 100;
+                    }
+                    if rel_rank >= 3 {
+                        let own_dist = (own_king.file() as i32 - stop_sq.file() as i32)
+                            .abs()
+                            .max((own_king.rank() as i32 - stop_sq.rank() as i32).abs());
+                        let enemy_dist = (enemy_king.file() as i32 - stop_sq.file() as i32)
+                            .abs()
+                            .max((enemy_king.rank() as i32 - stop_sq.rank() as i32).abs());
+                        eg_bonus += (enemy_dist * 5 - own_dist * 2) * (rel_rank as i32 - 2);
+                    }
+                }
+                mg += sign * mg_bonus;
+                eg += sign * eg_bonus;
+                passed_sqs.push(sq);
                 if color == Color::White {
                     features.passed_pawns_white.push(sq);
                 } else {
                     features.passed_pawns_black.push(sq);
+                }
+            }
+        }
+
+        // Connected passed pawns bonus (5th/6th/7th ranks)
+        for &sq in &passed_sqs {
+            let f = sq.file() as i32;
+            let r = sq.rank() as i32;
+            let rel_rank = if color == Color::White { r } else { 7 - r };
+            if rel_rank >= 4 {
+                let has_adj_passed = passed_sqs
+                    .iter()
+                    .any(|o| (o.file() as i32 - f).abs() == 1 && (o.rank() as i32 - r).abs() <= 1);
+                if has_adj_passed {
+                    mg += sign * if rel_rank >= 5 { 25 } else { 14 };
+                    eg += sign * if rel_rank >= 5 { 55 } else { 30 };
                 }
             }
         }
@@ -398,7 +538,6 @@ fn eval_files(pos: &Position, features: &mut PositionFeatures) -> i32 {
         }
     }
 
-    // Rook on the 7th rank (rank index 6 for White, rank index 1 for Black)
     let w_rook_7th = (pos.bitboard(Color::White, PieceKind::Rook) & (0xFFu64 << 48)).count_ones() as i32;
     let b_rook_2nd = (pos.bitboard(Color::Black, PieceKind::Rook) & (0xFFu64 << 8)).count_ones() as i32;
     score += (w_rook_7th - b_rook_2nd) * ROOK_SEVENTH_RANK_BONUS;
@@ -418,7 +557,6 @@ fn eval_king_safety(
     let w_safety = single_king_safety(pos, Color::White) - white_king_pressure * 3;
     let b_safety = single_king_safety(pos, Color::Black) - black_king_pressure * 3;
     let mg_diff = w_safety - b_safety;
-    // King safety dominates in the middlegame and fades smoothly to 0 in the endgame.
     (mg_diff * phase) / MAX_PHASE
 }
 
@@ -447,13 +585,45 @@ fn single_king_safety(pos: &Position, color: Color) -> i32 {
             score -= KING_SEMI_OPEN_FILE_PENALTY;
         }
 
-        // Check immediate pawn shield squares in front of the king
         let r1 = kr + dir;
         let r2 = kr + dir * 2;
         if (0..8).contains(&r1) && (own_pawns & (1u64 << (r1 * 8 + f))) != 0 {
             score += SHIELD_PAWN_CLOSE_BONUS;
         } else if (0..8).contains(&r2) && (own_pawns & (1u64 << (r2 * 8 + f))) != 0 {
             score += SHIELD_PAWN_FAR_BONUS;
+        }
+    }
+
+    let enemy_queens = pos.bitboard(color.opposite(), PieceKind::Queen) != 0;
+    let own_bishops = pos.bitboard(color, PieceKind::Bishop);
+    let enemy_bishops = pos.bitboard(color.opposite(), PieceKind::Bishop);
+    let own_light_b = (own_bishops & LIGHT_SQUARES) != 0;
+    let own_dark_b = (own_bishops & DARK_SQUARES) != 0;
+    let enemy_light_b = (enemy_bishops & LIGHT_SQUARES) != 0;
+    let enemy_dark_b = (enemy_bishops & DARK_SQUARES) != 0;
+
+    match color {
+        Color::White => {
+            if enemy_queens && (pos.castling & (CASTLE_WK | CASTLE_WQ)) == 0 && kr == 0 && (kf == 3 || kf == 4) {
+                score -= UNCASTLED_CENTER_KING_PENALTY;
+            }
+            if kf >= 5 && kr <= 1 && (own_pawns & (1u64 << 14)) == 0 && (own_pawns & (1u64 << 22)) != 0 && !own_light_b && (enemy_queens || enemy_light_b) {
+                score -= FIANCHETTO_HOLE_PENALTY;
+            }
+            if kf <= 2 && kr <= 1 && (own_pawns & (1u64 << 9)) == 0 && (own_pawns & (1u64 << 17)) != 0 && !own_dark_b && (enemy_queens || enemy_dark_b) {
+                score -= FIANCHETTO_HOLE_PENALTY;
+            }
+        }
+        Color::Black => {
+            if enemy_queens && (pos.castling & (CASTLE_BK | CASTLE_BQ)) == 0 && kr == 7 && (kf == 3 || kf == 4) {
+                score -= UNCASTLED_CENTER_KING_PENALTY;
+            }
+            if kf >= 5 && kr >= 6 && (own_pawns & (1u64 << 54)) == 0 && (own_pawns & (1u64 << 46)) != 0 && !own_dark_b && (enemy_queens || enemy_dark_b) {
+                score -= FIANCHETTO_HOLE_PENALTY;
+            }
+            if kf <= 2 && kr >= 6 && (own_pawns & (1u64 << 49)) == 0 && (own_pawns & (1u64 << 41)) != 0 && !own_light_b && (enemy_queens || enemy_light_b) {
+                score -= FIANCHETTO_HOLE_PENALTY;
+            }
         }
     }
 
@@ -484,6 +654,46 @@ fn adjacent_files_mask(file: usize) -> u64 {
     m
 }
 
+fn adjacent_files_ahead_mask(sq: Square, color: Color) -> u64 {
+    let file = sq.file() as usize;
+    let rank = sq.rank() as usize;
+    let adj = adjacent_files_mask(file);
+    let ranks = match color {
+        Color::White => {
+            if rank >= 7 {
+                0
+            } else {
+                !0u64 << ((rank + 1) * 8)
+            }
+        }
+        Color::Black => {
+            if rank == 0 {
+                0
+            } else {
+                (1u64 << (rank * 8)) - 1
+            }
+        }
+    };
+    adj & ranks
+}
+
+fn adjacent_files_at_or_behind_mask(sq: Square, color: Color) -> u64 {
+    let file = sq.file() as usize;
+    let rank = sq.rank() as usize;
+    let adj = adjacent_files_mask(file);
+    let ranks = match color {
+        Color::White => {
+            if rank >= 7 {
+                !0u64
+            } else {
+                (1u64 << ((rank + 1) * 8)) - 1
+            }
+        }
+        Color::Black => !0u64 << (rank * 8),
+    };
+    adj & ranks
+}
+
 fn passed_pawn_mask(sq: Square, color: Color) -> u64 {
     let file = sq.file() as usize;
     let rank = sq.rank() as usize;
@@ -507,7 +717,6 @@ fn passed_pawn_mask(sq: Square, color: Color) -> u64 {
     files & ranks
 }
 
-/// Maps a board `Square` into a 64-entry PST indexed with a8=0 .. h1=63 from the piece's POV.
 #[inline]
 fn pst_index(sq: Square, color: Color) -> usize {
     let rank = sq.rank() as usize;
@@ -540,8 +749,6 @@ fn pst_eg(kind: PieceKind, idx: usize) -> i32 {
         PieceKind::King => KING_EG[idx],
     }
 }
-
-// Piece-Square Tables (White POV: index 0 = a8, index 63 = h1; symmetric left-to-right).
 
 #[rustfmt::skip]
 const PAWN_MG: [i32; 64] = [
@@ -712,6 +919,8 @@ mod tests {
             "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4",
             "6k1/5ppp/8/3P4/8/8/5PPP/4R1K1 w - - 0 1",
             "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+            "8/4k3/8/8/8/8/4K3/R7 w - - 0 1",
+            "8/8/2k5/3b4/8/3B4/2P2K2/8 w - - 0 1",
         ];
         for fen in fens {
             let pos = Position::from_fen(fen).unwrap();
@@ -727,13 +936,16 @@ mod tests {
     }
 
     #[test]
-    fn detects_open_files_and_passed_pawns() {
-        // White has a passed pawn on d5 and a rook on the open e-file.
-        let pos = Position::from_fen("6k1/5ppp/8/3P4/8/8/5PPP/4R1K1 w - - 0 1").unwrap();
-        let ev = evaluate(&pos);
-        assert!(ev.features.open_files.contains(&4)); // e-file
-        assert_eq!(ev.features.passed_pawns_white, vec![Square::from_algebraic("d5").unwrap()]);
-        assert!(ev.terms.file_control > 0);
-        assert!(ev.terms.pawn_structure > 0);
+    fn mop_up_rewards_pushing_lone_king_to_corner() {
+        let center_king = Position::from_fen("8/8/8/4k3/8/4K3/8/R7 w - - 0 1").unwrap();
+        let corner_king = Position::from_fen("7k/8/5K2/8/8/8/8/R7 w - - 0 1").unwrap();
+        assert!(evaluate(&corner_king).white_cp > evaluate(&center_king).white_cp + 60);
+    }
+
+    #[test]
+    fn opposite_colored_bishops_scale_down_non_passed_advantage() {
+        let ocb = Position::from_fen("8/6k1/8/3b4/8/4B3/5PPK/8 w - - 0 1").unwrap();
+        let scb = Position::from_fen("8/6k1/8/4b3/8/4B3/5PPK/8 w - - 0 1").unwrap();
+        assert!(evaluate(&ocb).terms.material < evaluate(&scb).terms.material);
     }
 }

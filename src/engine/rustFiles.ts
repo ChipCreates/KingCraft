@@ -7,7 +7,7 @@ import storeConfidenceRs from '../../crates/chess-store/src/confidence.rs?raw';
 import storePlanReviewRs from '../../crates/chess-store/src/plan_review.rs?raw';
 import storeLibRs from '../../crates/chess-store/src/lib.rs?raw';
 import storeCargoToml from '../../crates/chess-store/Cargo.toml?raw';
-import curriculumV1Json from '../../lessons/curriculum-v1.json?raw';
+import curriculumV2Json from '../../lessons/curriculum-v2.json?raw';
 import evalRs from '../../crates/chess-engine/src/eval.rs?raw';
 import searchRs from '../../crates/chess-engine/src/search.rs?raw';
 import ttRs from '../../crates/chess-engine/src/tt.rs?raw';
@@ -132,13 +132,13 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     content: storeCargoToml,
   },
   {
-    id: 'curriculum-v1-json',
-    path: 'lessons/curriculum-v1.json',
+    id: 'curriculum-v2-json',
+    path: 'lessons/curriculum-v2.json',
     crate: 'lessons',
-    phase: 'Phase 4',
+    phase: 'Phase E',
     summary:
-      'Four original plain-language CC BY-SA 4.0 lessons (1 per stage: Basics, Openings, Middlegame, Endgames) verified by chess-engine.',
-    content: curriculumV1Json,
+      'Thirty-two original plain-language CC BY-SA 4.0 lessons (8 per stage: Basics, Openings, Middlegame, Endgames) audited against chess-engine.',
+    content: curriculumV2Json,
   },
   {
     id: 'opponent-levels-rs',

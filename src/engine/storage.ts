@@ -1,7 +1,22 @@
 import { Color } from './core';
 import { LevelId } from './opponent';
 import { PlanLogEntry } from './plans';
-import { PlanGuessRecord } from './tutorStore';
+import {
+  idbClearSavedGames,
+  idbDeleteSavedGame,
+  idbGetAnalysisCache,
+  idbGetSavedGamesCount,
+  idbLoadSavedGames,
+  idbPutAnalysisCache,
+  idbSaveGameRecord,
+  idbSaveManyGameRecords,
+  idbUpdateSavedGamePlanGuess,
+} from './storageDb';
+import {
+  importTutorProfileJson,
+  PlanGuessRecord,
+  TutorProfile,
+} from './tutorStore';
 
 export interface SavedGameRecord {
   id: string;
@@ -24,7 +39,9 @@ export interface SavedGameRecord {
 
 const STORAGE_KEY = 'kingcraft_local_games_v1';
 
+/** Synchronous snapshot read for immediate first paint / legacy environments. */
 export function loadSavedGames(): SavedGameRecord[] {
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
@@ -42,6 +59,17 @@ export function loadSavedGames(): SavedGameRecord[] {
   }
 }
 
+/** Primary IndexedDB-backed archive API (no 50-game limit, auto-migrates legacy localStorage). */
+export const loadSavedGamesAsync = idbLoadSavedGames;
+export const saveGameRecordAsync = idbSaveGameRecord;
+export const saveManyGameRecordsAsync = idbSaveManyGameRecords;
+export const updateSavedGamePlanGuessAsync = idbUpdateSavedGamePlanGuess;
+export const deleteSavedGameAsync = idbDeleteSavedGame;
+export const clearSavedGamesAsync = idbClearSavedGames;
+export const getSavedGamesCountAsync = idbGetSavedGamesCount;
+export const getAnalysisCacheAsync = idbGetAnalysisCache;
+export const putAnalysisCacheAsync = idbPutAnalysisCache;
+
 export function saveGameRecord(record: SavedGameRecord): SavedGameRecord[] {
   const existing = loadSavedGames();
   const next = [record, ...existing.filter((g) => g.id !== record.id)].slice(0, 50);
@@ -50,6 +78,7 @@ export function saveGameRecord(record: SavedGameRecord): SavedGameRecord[] {
   } catch {
     // Ignore quota errors gracefully in private/restricted storage
   }
+  void idbSaveGameRecord(record);
   return next;
 }
 
@@ -64,6 +93,7 @@ export function updateSavedGamePlanGuess(
   } catch {
     // Ignore quota errors
   }
+  void idbUpdateSavedGamePlanGuess(gameId, guess);
   return next;
 }
 
@@ -72,6 +102,64 @@ export function clearSavedGames(): void {
     window.localStorage.removeItem(STORAGE_KEY);
   } catch {
     // Ignore
+  }
+  void idbClearSavedGames();
+}
+
+export interface KingCraftBackupBundle {
+  schemaVersion: 2;
+  exportedAt: string;
+  tutorProfile: TutorProfile;
+  savedGames: SavedGameRecord[];
+}
+
+export function formatFullBackupJson(
+  tutorProfile: TutorProfile,
+  savedGames: SavedGameRecord[]
+): string {
+  const bundle: KingCraftBackupBundle = {
+    schemaVersion: 2,
+    exportedAt: new Date().toISOString(),
+    tutorProfile,
+    savedGames,
+  };
+  return JSON.stringify(bundle, null, 2);
+}
+
+/**
+ * Imports either a v2 combined backup (Tutor Profile + IndexedDB Game Archive)
+ * or a legacy v1 Tutor Profile JSON file.
+ */
+export async function importFullBackupJson(
+  raw: string
+): Promise<{ ok: true; importedGames: number } | { ok: false; error: string }> {
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      parsed.schemaVersion === 2 &&
+      parsed.tutorProfile &&
+      typeof parsed.tutorProfile === 'object'
+    ) {
+      const profileRes = importTutorProfileJson(JSON.stringify(parsed.tutorProfile));
+      if (!profileRes.ok) return profileRes;
+
+      const games = Array.isArray(parsed.savedGames)
+        ? (parsed.savedGames as SavedGameRecord[])
+        : [];
+      if (games.length > 0) {
+        await idbSaveManyGameRecords(games);
+      }
+      return { ok: true, importedGames: games.length };
+    }
+
+    // Legacy v1 Tutor Profile backup
+    const legacyRes = importTutorProfileJson(raw);
+    if (!legacyRes.ok) return legacyRes;
+    return { ok: true, importedGames: 0 };
+  } catch {
+    return { ok: false, error: 'Backup file is not valid JSON.' };
   }
 }
 
@@ -109,6 +197,7 @@ export function formatGamePgn(params: {
   result: string;
   termination: string;
   sanMoves: string[];
+  timeControl?: string;
   dateIso?: string;
 }): string {
   const dateStr = (params.dateIso ?? new Date().toISOString()).slice(0, 10).replace(/-/g, '.');
@@ -122,6 +211,7 @@ export function formatGamePgn(params: {
     `[White "${whiteName}"]`,
     `[Black "${blackName}"]`,
     `[Result "${params.result}"]`,
+    `[TimeControl "${params.timeControl ?? '-'}"]`,
     `[Termination "${params.termination}"]`,
     `[Seed "${params.seed}"]`,
   ].join('\n');

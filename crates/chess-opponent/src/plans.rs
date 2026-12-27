@@ -14,11 +14,13 @@
 //!   identical/equal, negative when the plan nudged a lower level onto a stronger move).
 
 use chess_core::{Color, Move, PieceKind, Position, Square};
-use chess_engine::{evaluate, search, CandidateMove, EvalBreakdown, SearchLimits, MATE_THRESHOLD};
+use chess_engine::{evaluate, CandidateMove, EvalBreakdown, MATE_THRESHOLD};
 use serde::{Deserialize, Serialize};
 
+use crate::book::probe_opening_book;
 use crate::levels::{
-    choose_level_move, pick_weighted_candidate, splitmix64, LevelConfig, LevelMoveDecision,
+    pick_weighted_candidate, run_level_search, select_baseline_from_search, splitmix64,
+    LevelConfig, LevelId, LevelMoveDecision,
 };
 
 pub const INITIAL_PLAN_HOLD_PLIES: u16 = 8;
@@ -469,46 +471,76 @@ pub fn choose_planned_move(
         None => select_best_plan(pos, &before_eval, bot, ply, seed),
     };
 
-    // 2. Run #1 (Baseline — NO plan bonus) with `seed`
-    let baseline = choose_level_move(pos, level, seed)?;
+    // 1b. Curated offline opening book lookup (deterministic, zero eval drop, plan_changed_choice = false)
+    if let Some(hit) = probe_opening_book(pos, ply, level.max_book_ply, seed) {
+        let eval_after = evaluate(&pos.make_move(hit.mv));
+        let bot_score = if bot == Color::White {
+            eval_after.white_cp
+        } else {
+            -eval_after.white_cp
+        };
+        let held = ply.saturating_sub(active_plan.started_at_ply);
+        let cooldown_remaining_plies = active_plan.min_hold_plies.saturating_sub(held);
+        return Some(PlannedMoveDecision {
+            decision: LevelMoveDecision {
+                mv: hit.mv,
+                san: hit.san.clone(),
+                level_id: level.id,
+                best_score_cp: bot_score,
+                chosen_score_cp: bot_score,
+                eval_drop_cp: 0,
+                candidates_considered: hit.candidates_in_book,
+                depth_reached: 0,
+                nodes: 0,
+                seed,
+                eval_after,
+                from_book: true,
+                opening_name: Some(hit.opening),
+            },
+            plan_state: PlanState {
+                active: Some(active_plan.clone()),
+            },
+            log_entry: PlanLogEntry {
+                ply,
+                plan: active_plan.plan,
+                target: active_plan.target,
+                mv_san: hit.san.clone(),
+                baseline_move: hit.san,
+                plan_changed_choice: false,
+                eval_given_up: 0,
+                plan_bonus_cp: 0,
+                cooldown_remaining_plies,
+                abandoned_previous,
+            },
+        });
+    }
 
-    // Deterministic oversight parameters identical to `choose_level_move` for Run #2
-    let roll = splitmix64(seed ^ pos.hash.rotate_left(13)) % 100;
-    let oversight = roll < level.tactical_oversight_pct as u64 && level.max_depth > 1;
-    let effective_depth = if oversight {
-        level.max_depth - 1
-    } else {
-        level.max_depth
-    };
-    let effective_nodes = if oversight {
-        (level.max_nodes / 2).max(500)
-    } else {
-        level.max_nodes
+    let tier_plan_sacrifice_cap = match level.id {
+        LevelId::Master => 15,
+        LevelId::Advanced => 30,
+        _ => MAX_PLAN_EVAL_SACRIFICE_CP,
     };
 
-    let search_res = search(
-        pos,
-        SearchLimits {
-            max_depth: effective_depth,
-            max_nodes: effective_nodes,
-            tt_entries: 32_768,
-        },
-        seed,
-    );
+    // 2. Single deterministic search shared by Run #1 (baseline) and Run #2 (plan bonus)
+    let root_margin = level.max_eval_drop_cp + tier_plan_sacrifice_cap + 40;
+    let search_res = run_level_search(pos, level, seed, Some(root_margin));
     let raw_best = search_res.candidates.first()?;
+
+    // Run #1 (Baseline — NO plan bonus) with `seed`
+    let baseline = select_baseline_from_search(pos, level, seed, &search_res)?;
 
     // Forced mate-in-1 always overrides plan preferences
     let (chosen_cand, chosen_bonus) = if level.always_play_mate_in_one && raw_best.mate_in == Some(1) {
         (raw_best.clone(), 0)
     } else {
-        // 3. Run #2 (With plan bonus, SAME `seed`, capped at MAX_PLAN_EVAL_SACRIFICE_CP = 75)
+        // 3. Run #2 (With plan bonus, SAME `seed`, capped at tier_plan_sacrifice_cap <= 75)
         let baseline_not_mated = baseline.chosen_score_cp > -MATE_THRESHOLD;
         let mut plan_scored: Vec<(CandidateMove, i32, i32)> = search_res
             .candidates
             .iter()
             .filter_map(|c| {
                 let eval_sacrifice = baseline.chosen_score_cp - c.score_cp;
-                if eval_sacrifice > MAX_PLAN_EVAL_SACRIFICE_CP {
+                if eval_sacrifice > tier_plan_sacrifice_cap {
                     return None;
                 }
                 if baseline_not_mated && c.score_cp <= -MATE_THRESHOLD {
@@ -578,6 +610,8 @@ pub fn choose_planned_move(
         nodes: search_res.nodes,
         seed,
         eval_after: chosen_cand.eval_after.clone(),
+        from_book: false,
+        opening_name: None,
     };
 
     let log_entry = PlanLogEntry {

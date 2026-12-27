@@ -1,0 +1,1422 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Color,
+  gameStatus,
+  hasMatingMaterial,
+  inCheck,
+  legalMoves,
+  makeMove,
+  Move,
+  moveToSan,
+  moveUci,
+  oppositeColor,
+  parseSan,
+  parseUciMove,
+  PieceKind,
+  Position,
+  START_FEN,
+  startPosition,
+  toFen,
+} from '../engine/core';
+import { evaluateFast, PIECE_VALUES } from '../engine/eval';
+import type { GameReviewReport } from '../engine/gameReview';
+import { getLevelConfig, HintDecision, LevelId, LevelMoveDecision } from '../engine/opponent';
+import type { ImportedPositionResult } from '../engine/pgnImport';
+import {
+  emptyPlanState,
+  PlanKind,
+  PlanLogEntry,
+  PlanState,
+  summarizePlanLog,
+} from '../engine/plans';
+import { TIME_CONTROLS, TimeControlId, useAppSettings } from '../engine/settings';
+import { playChessSound } from '../engine/sound';
+import {
+  formatCompanionPlanJson,
+  formatGamePgn,
+  loadSavedGames,
+  loadSavedGamesAsync,
+  SavedGameRecord,
+  saveGameRecordAsync,
+  updateSavedGamePlanGuessAsync,
+} from '../engine/storage';
+import { idbGetAnalysisCache, idbPutAnalysisCache } from '../engine/storageDb';
+import {
+  appendConfidenceRecord,
+  ConfidenceLevel,
+  loadTutorProfile,
+  PlanGuessRecord,
+  recordPlanGuess,
+  summarizeCalibration,
+  summarizePlanRecognition,
+  TutorProfile,
+} from '../engine/tutorStore';
+import { engineWorkerClient } from '../engine/workerClient';
+import type { MoveHistoryEntry } from '../components/MoveHistorySidebar';
+import type { BoardArrow } from '../components/ChessBoard';
+import type { PromotionChoice } from '../components/play/PromotionModal';
+
+export type GamePhase = 'PLAYING' | 'GAME_OVER';
+export type PlaySidebarTab = 'moves' | 'review' | 'plans' | 'saved';
+
+export interface HistoryPly {
+  move: Move;
+  san: string;
+  positionAfter: Position;
+  botDecision?: LevelMoveDecision;
+  planLogEntry?: PlanLogEntry;
+  planStateAfter?: PlanState;
+}
+
+export interface VariationPly {
+  move: Move;
+  san: string;
+  positionAfter: Position;
+}
+
+export interface VariationBranch {
+  basePly: number;
+  plies: VariationPly[];
+}
+
+export interface GameOutcome {
+  result: '1-0' | '0-1' | '1/2-1/2';
+  headline: string;
+  termination: string;
+}
+
+const START_COUNTS: Record<PieceKind, number> = {
+  p: 8,
+  n: 2,
+  b: 2,
+  r: 2,
+  q: 1,
+  k: 1,
+};
+
+function computeCapturedAndMaterial(pos: Position) {
+  const counts: Record<Color, Record<PieceKind, number>> = {
+    w: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 },
+    b: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 },
+  };
+  let wMat = 0;
+  let bMat = 0;
+
+  for (let sq = 0; sq < 64; sq++) {
+    const p = pos.board[sq];
+    if (!p) continue;
+    counts[p.color][p.kind]++;
+    if (p.color === 'w') wMat += PIECE_VALUES[p.kind];
+    else bMat += PIECE_VALUES[p.kind];
+  }
+
+  const order: PieceKind[] = ['q', 'r', 'b', 'n', 'p'];
+  const capturedByWhite: PieceKind[] = [];
+  const capturedByBlack: PieceKind[] = [];
+
+  for (const kind of order) {
+    const missingBlack = Math.max(0, START_COUNTS[kind] - counts.b[kind]);
+    for (let i = 0; i < missingBlack; i++) capturedByWhite.push(kind);
+    const missingWhite = Math.max(0, START_COUNTS[kind] - counts.w[kind]);
+    for (let i = 0; i < missingWhite; i++) capturedByBlack.push(kind);
+  }
+
+  return {
+    capturedByWhite,
+    capturedByBlack,
+    whiteAdvantagePawns: Math.round((wMat - bMat) / 100),
+  };
+}
+
+function resolveColorChoice(choice: 'w' | 'b' | 'random', seed: number): Color {
+  return choice === 'random' ? (seed % 2 === 0 ? 'w' : 'b') : choice;
+}
+
+export function formatChessClock(ms: number, isTimed: boolean): string {
+  if (!isTimed) return '∞';
+  const clamped = Math.max(0, ms);
+  if (clamped < 10_000) {
+    const sec = Math.floor(clamped / 1000);
+    const tenths = Math.floor((clamped % 1000) / 100);
+    return `0:0${sec}.${tenths}`;
+  }
+  const totalSec = Math.ceil(clamped / 1000);
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export function useChessGame(archiveVersion: number) {
+  const { settings } = useAppSettings();
+  const soundEnabledRef = useRef<boolean>(settings.soundEnabled);
+  soundEnabledRef.current = settings.soundEnabled;
+
+  const [phase, setPhase] = useState<GamePhase>('PLAYING');
+  const [playerColor, setPlayerColor] = useState<Color>(() =>
+    resolveColorChoice(settings.defaultColor, settings.gameSeed)
+  );
+  const [activeLevelId, setActiveLevelId] = useState<LevelId>(() => settings.defaultLevelId);
+  const [activeSeed, setActiveSeed] = useState<number>(() => settings.gameSeed);
+  const [activeTimeControlId, setActiveTimeControlId] = useState<TimeControlId>(
+    () => settings.timeControlId
+  );
+  const [flipped, setFlipped] = useState<boolean>(
+    () => resolveColorChoice(settings.defaultColor, settings.gameSeed) === 'b'
+  );
+
+  const [startFen, setStartFen] = useState<string>(START_FEN);
+  const [initialPosition, setInitialPosition] = useState<Position>(() => startPosition());
+  const [history, setHistory] = useState<HistoryPly[]>([]);
+  const [viewPly, setViewPly] = useState<number | null>(null);
+  const [variation, setVariation] = useState<VariationBranch | null>(null);
+  const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
+  const [pendingPromo, setPendingPromo] = useState<{ from: number; to: number } | null>(null);
+
+  const [botThinking, setBotThinking] = useState<boolean>(false);
+  const [hintLoading, setHintLoading] = useState<boolean>(false);
+  const [activeHint, setActiveHint] = useState<HintDecision | null>(null);
+  const [outcome, setOutcome] = useState<GameOutcome | null>(null);
+
+  const [activeGameId, setActiveGameId] = useState<string>(
+    () => `${Date.now()}-${settings.gameSeed}`
+  );
+  const [planState, setPlanState] = useState<PlanState>(() => emptyPlanState());
+  const [currentGameGuess, setCurrentGameGuess] = useState<PlanGuessRecord | null>(null);
+  const [moveConfidenceTag, setMoveConfidenceTag] = useState<ConfidenceLevel | null>(null);
+  const [lastMoveEvalNote, setLastMoveEvalNote] = useState<string | null>(null);
+  const [tutorProfile, setTutorProfile] = useState<TutorProfile>(() => loadTutorProfile());
+
+  const [savedGames, setSavedGames] = useState<SavedGameRecord[]>(() => loadSavedGames());
+  const [sidebarTab, setSidebarTab] = useState<PlaySidebarTab>('moves');
+  const [showBoardArrows, setShowBoardArrows] = useState<boolean>(true);
+  const [showMiniEval, setShowMiniEval] = useState<boolean>(false);
+  const [whiteClockMs, setWhiteClockMs] = useState<number>(
+    () => TIME_CONTROLS[settings.timeControlId].initialMs
+  );
+  const [blackClockMs, setBlackClockMs] = useState<number>(
+    () => TIME_CONTROLS[settings.timeControlId].initialMs
+  );
+  const [drawNotice, setDrawNotice] = useState<string | null>(null);
+  const [gameReview, setGameReview] = useState<GameReviewReport | null>(null);
+  const [reviewLoading, setReviewLoading] = useState<boolean>(false);
+
+  const activeGameTokenRef = useRef<number>(1);
+  const pendingBotTimerRef = useRef<number | null>(null);
+  const hintAbortRef = useRef<AbortController | null>(null);
+  const reviewAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    void loadSavedGamesAsync().then((games) => {
+      if (mounted) setSavedGames(games);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [archiveVersion]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingBotTimerRef.current !== null) {
+        window.clearTimeout(pendingBotTimerRef.current);
+      }
+      hintAbortRef.current?.abort();
+      reviewAbortRef.current?.abort();
+    };
+  }, []);
+
+  const activeTimeControl = TIME_CONTROLS[activeTimeControlId];
+  const isTimedGame = activeTimeControl.initialMs > 0;
+
+  const livePosition = useMemo(
+    () => (history.length > 0 ? history[history.length - 1].positionAfter : initialPosition),
+    [history, initialPosition]
+  );
+
+  const currentPly = viewPly === null ? history.length : viewPly;
+  const isViewingLive = viewPly === null && variation === null;
+  const isExploringVariation = variation !== null;
+  const canExploreVariationFromHere =
+    variation !== null || viewPly !== null || phase === 'GAME_OVER';
+
+  const displayedPosition = useMemo(() => {
+    if (variation && variation.plies.length > 0) {
+      return variation.plies[variation.plies.length - 1].positionAfter;
+    }
+    if (viewPly === null) return livePosition;
+    if (viewPly === 0) return initialPosition;
+    return history[viewPly - 1]?.positionAfter ?? livePosition;
+  }, [variation, viewPly, livePosition, initialPosition, history]);
+
+  const displayedLastMove = useMemo(() => {
+    if (variation && variation.plies.length > 0) {
+      return variation.plies[variation.plies.length - 1].move;
+    }
+    if (viewPly === null) return history.length > 0 ? history[history.length - 1].move : null;
+    if (viewPly === 0) return null;
+    return history[viewPly - 1]?.move ?? null;
+  }, [variation, viewPly, history]);
+
+  const activeLevel = useMemo(() => getLevelConfig(activeLevelId), [activeLevelId]);
+  const liveLegalMoves = useMemo(() => legalMoves(livePosition), [livePosition]);
+  const displayedLegalMoves = useMemo(() => legalMoves(displayedPosition), [displayedPosition]);
+  const isPlayerTurn = phase === 'PLAYING' && livePosition.sideToMove === playerColor;
+  const boardInteractive = isViewingLive
+    ? isPlayerTurn && !botThinking
+    : canExploreVariationFromHere && gameStatus(displayedPosition).kind === 'Ongoing';
+  const interactiveLegalMoves = isViewingLive
+    ? isPlayerTurn
+      ? liveLegalMoves
+      : []
+    : boardInteractive
+      ? displayedLegalMoves
+      : [];
+
+  const captured = useMemo(() => computeCapturedAndMaterial(displayedPosition), [displayedPosition]);
+
+  const displayedEvalWhiteCp = useMemo(() => {
+    const stmCp = evaluateFast(displayedPosition);
+    return displayedPosition.sideToMove === 'w' ? stmCp : -stmCp;
+  }, [displayedPosition]);
+
+  const persistFinishedGame = useCallback(
+    (
+      gameId: string,
+      finalOutcome: GameOutcome,
+      finalHistory: HistoryPly[],
+      pColor: Color,
+      lvlId: LevelId,
+      seed: number,
+      timeControlTag: string
+    ) => {
+      const lvl = getLevelConfig(lvlId);
+      const sanMoves = finalHistory.map((h) => h.san);
+      const recordedPlanLog = finalHistory
+        .map((h) => h.planLogEntry)
+        .filter((e): e is PlanLogEntry => Boolean(e));
+      const pgn = formatGamePgn({
+        playerColor: pColor,
+        levelName: lvl.name,
+        seed,
+        result: finalOutcome.result,
+        termination: finalOutcome.termination,
+        sanMoves,
+        timeControl: timeControlTag,
+      });
+      const rec: SavedGameRecord = {
+        id: gameId,
+        playedAt: new Date().toISOString(),
+        playerColor: pColor,
+        levelId: lvlId,
+        levelName: lvl.name,
+        seed,
+        result: finalOutcome.result,
+        termination: finalOutcome.termination,
+        plies: sanMoves.length,
+        pgn,
+        sanMoves,
+        planLog: recordedPlanLog,
+      };
+      void saveGameRecordAsync(rec).then((all) => setSavedGames(all));
+    },
+    []
+  );
+
+  const liveGameRef = useRef({
+    livePosition,
+    history,
+    playerColor,
+    activeLevelId,
+    activeSeed,
+    activeGameId,
+    activeTimeControl,
+  });
+  liveGameRef.current = {
+    livePosition,
+    history,
+    playerColor,
+    activeLevelId,
+    activeSeed,
+    activeGameId,
+    activeTimeControl,
+  };
+
+  useEffect(() => {
+    if (phase !== 'PLAYING' || !isTimedGame || history.length === 0) return;
+    const activeSide = livePosition.sideToMove;
+    let lastTick = performance.now();
+    let flagged = false;
+
+    const timer = window.setInterval(() => {
+      if (flagged) return;
+      const now = performance.now();
+      const delta = Math.max(0, now - lastTick);
+      lastTick = now;
+
+      const handleFlag = (loser: Color) => {
+        if (flagged) return;
+        flagged = true;
+        window.clearInterval(timer);
+        if (pendingBotTimerRef.current !== null) {
+          window.clearTimeout(pendingBotTimerRef.current);
+          pendingBotTimerRef.current = null;
+        }
+        activeGameTokenRef.current += 1;
+
+        const snap = liveGameRef.current;
+        const winner = oppositeColor(loser);
+        const winnerCanMate = hasMatingMaterial(snap.livePosition, winner);
+        const finalOutcome: GameOutcome = winnerCanMate
+          ? {
+              result: winner === 'w' ? '1-0' : '0-1',
+              headline:
+                winner === snap.playerColor
+                  ? 'Time out — You won on time'
+                  : 'Time out — KingCraft won on time',
+              termination: 'Time forfeit',
+            }
+          : {
+              result: '1/2-1/2',
+              headline: 'Draw — timeout vs. insufficient material',
+              termination: 'Timeout vs. insufficient material',
+            };
+
+        setPhase('GAME_OVER');
+        setOutcome(finalOutcome);
+        setBotThinking(false);
+        setActiveHint(null);
+        setSidebarTab('review');
+        playChessSound('game-end', soundEnabledRef.current);
+        persistFinishedGame(
+          snap.activeGameId,
+          finalOutcome,
+          snap.history,
+          snap.playerColor,
+          snap.activeLevelId,
+          snap.activeSeed,
+          snap.activeTimeControl.pgnTag
+        );
+      };
+
+      if (activeSide === 'w') {
+        setWhiteClockMs((prev) => {
+          const next = Math.max(0, prev - delta);
+          if (next === 0) handleFlag('w');
+          return next;
+        });
+      } else {
+        setBlackClockMs((prev) => {
+          const next = Math.max(0, prev - delta);
+          if (next === 0) handleFlag('b');
+          return next;
+        });
+      }
+    }, 100);
+
+    return () => window.clearInterval(timer);
+  }, [phase, isTimedGame, history.length, livePosition.sideToMove, persistFinishedGame]);
+
+  const checkAndHandleTermination = useCallback(
+    (
+      nextPos: Position,
+      nextHistory: HistoryPly[],
+      pColor: Color,
+      lvlId: LevelId,
+      seed: number
+    ): boolean => {
+      const st = gameStatus(nextPos);
+      if (st.kind === 'Ongoing') return false;
+
+      let finalOutcome: GameOutcome;
+      if (st.kind === 'Checkmate') {
+        const playerWon = st.winner === pColor;
+        finalOutcome = {
+          result: st.winner === 'w' ? '1-0' : '0-1',
+          headline: playerWon ? 'Checkmate — You won' : 'Checkmate — KingCraft won',
+          termination: 'Checkmate',
+        };
+      } else {
+        const labels: Record<string, string> = {
+          Stalemate: 'Stalemate',
+          FiftyMoveRule: '50-move rule',
+          ThreefoldRepetition: 'Threefold repetition',
+          InsufficientMaterial: 'Insufficient material',
+        };
+        const label = labels[st.reason] ?? st.reason;
+        finalOutcome = {
+          result: '1/2-1/2',
+          headline: `Draw by ${label.toLowerCase()}`,
+          termination: label,
+        };
+      }
+
+      setPhase('GAME_OVER');
+      setOutcome(finalOutcome);
+      setBotThinking(false);
+      setActiveHint(null);
+      setSidebarTab('review');
+      playChessSound('game-end', soundEnabledRef.current);
+      persistFinishedGame(
+        activeGameId,
+        finalOutcome,
+        nextHistory,
+        pColor,
+        lvlId,
+        seed,
+        activeTimeControl.pgnTag
+      );
+      return true;
+    },
+    [activeGameId, activeTimeControl.pgnTag, persistFinishedGame]
+  );
+
+  const playMoveSound = useCallback((mv: Move, posAfter: Position) => {
+    if (inCheck(posAfter)) {
+      playChessSound('check', soundEnabledRef.current);
+    } else if (mv.isCastle) {
+      playChessSound('castle', soundEnabledRef.current);
+    } else if (mv.isCapture) {
+      playChessSound('capture', soundEnabledRef.current);
+    } else {
+      playChessSound('move', soundEnabledRef.current);
+    }
+  }, []);
+
+  // Bot turn using shared singleton engineWorkerClient
+  useEffect(() => {
+    if (phase !== 'PLAYING') return;
+    if (livePosition.sideToMove === playerColor) return;
+
+    const gameToken = activeGameTokenRef.current;
+    const plyIndex = history.length;
+    const plyNumber = plyIndex + 1;
+    const moveSeed = (activeSeed + plyIndex * 31) >>> 0;
+    const fen = toFen(livePosition);
+    const startedAt = performance.now();
+    const controller = new AbortController();
+
+    setBotThinking(true);
+    setActiveHint(null);
+
+    void engineWorkerClient
+      .requestBotMovePlanned(
+        {
+          fen,
+          startFen,
+          uciMoves: history.map((h) => moveUci(h.move)),
+          levelId: activeLevelId,
+          planState,
+          ply: plyNumber,
+          seed: moveSeed,
+        },
+        controller.signal
+      )
+      .then((planned) => {
+        if (controller.signal.aborted || activeGameTokenRef.current !== gameToken) return;
+        if (!planned) {
+          setBotThinking(false);
+          return;
+        }
+
+        const waitMs = Math.max(0, 450 - (performance.now() - startedAt));
+        pendingBotTimerRef.current = window.setTimeout(() => {
+          if (controller.signal.aborted || activeGameTokenRef.current !== gameToken) return;
+          const nextPos = makeMove(livePosition, planned.decision.mv);
+          const botSide = livePosition.sideToMove;
+          if (isTimedGame && activeTimeControl.incrementMs > 0) {
+            if (botSide === 'w') {
+              setWhiteClockMs((ms) => ms + activeTimeControl.incrementMs);
+            } else {
+              setBlackClockMs((ms) => ms + activeTimeControl.incrementMs);
+            }
+          }
+          const nextEntry: HistoryPly = {
+            move: planned.decision.mv,
+            san: planned.decision.san,
+            positionAfter: nextPos,
+            botDecision: planned.decision,
+            planLogEntry: planned.logEntry,
+            planStateAfter: planned.planState,
+          };
+          const nextHist = [...history, nextEntry];
+          setHistory(nextHist);
+          setPlanState(planned.planState);
+          setBotThinking(false);
+          setSelectedSquare(null);
+          const ended = checkAndHandleTermination(
+            nextPos,
+            nextHist,
+            playerColor,
+            activeLevelId,
+            activeSeed
+          );
+          if (!ended) {
+            playMoveSound(planned.decision.mv, nextPos);
+          }
+        }, waitMs);
+      });
+
+    return () => {
+      controller.abort();
+      if (pendingBotTimerRef.current !== null) {
+        window.clearTimeout(pendingBotTimerRef.current);
+      }
+    };
+  }, [
+    phase,
+    livePosition,
+    playerColor,
+    activeLevelId,
+    activeSeed,
+    history,
+    startFen,
+    planState,
+    isTimedGame,
+    activeTimeControl.incrementMs,
+    checkAndHandleTermination,
+    playMoveSound,
+  ]);
+
+  const startNewGame = useCallback(
+    (overrideSeed?: number) => {
+      if (pendingBotTimerRef.current !== null) {
+        window.clearTimeout(pendingBotTimerRef.current);
+        pendingBotTimerRef.current = null;
+      }
+      hintAbortRef.current?.abort();
+      reviewAbortRef.current?.abort();
+      activeGameTokenRef.current += 1;
+
+      const nextSeed = overrideSeed ?? settings.gameSeed;
+      const resolvedColor = resolveColorChoice(settings.defaultColor, nextSeed);
+      const nextTc = TIME_CONTROLS[settings.timeControlId];
+
+      setStartFen(START_FEN);
+      setInitialPosition(startPosition());
+      setActiveGameId(`${Date.now()}-${nextSeed}`);
+      setActiveLevelId(settings.defaultLevelId);
+      setActiveTimeControlId(settings.timeControlId);
+      setPlayerColor(resolvedColor);
+      setActiveSeed(nextSeed);
+      setFlipped(resolvedColor === 'b');
+      setHistory([]);
+      setPlanState(emptyPlanState());
+      setCurrentGameGuess(null);
+      setLastMoveEvalNote(null);
+      setDrawNotice(null);
+      setGameReview(null);
+      setReviewLoading(false);
+      setViewPly(null);
+      setVariation(null);
+      setShowMiniEval(false);
+      setSelectedSquare(null);
+      setPendingPromo(null);
+      setBotThinking(false);
+      setHintLoading(false);
+      setActiveHint(null);
+      setOutcome(null);
+      setPhase('PLAYING');
+      setSidebarTab('moves');
+      setWhiteClockMs(nextTc.initialMs);
+      setBlackClockMs(nextTc.initialMs);
+    },
+    [settings.defaultColor, settings.defaultLevelId, settings.gameSeed, settings.timeControlId]
+  );
+
+  const loadImportedPosition = useCallback(
+    (
+      imported: Extract<ImportedPositionResult, { ok: true }>,
+      playAs: Color | 'side-to-move'
+    ) => {
+      if (pendingBotTimerRef.current !== null) {
+        window.clearTimeout(pendingBotTimerRef.current);
+        pendingBotTimerRef.current = null;
+      }
+      hintAbortRef.current?.abort();
+      reviewAbortRef.current?.abort();
+      activeGameTokenRef.current += 1;
+
+      const rebuilt: HistoryPly[] = imported.moves.map((m) => ({
+        move: m.move,
+        san: m.san,
+        positionAfter: m.positionAfter,
+      }));
+      const finalPos =
+        rebuilt.length > 0 ? rebuilt[rebuilt.length - 1].positionAfter : imported.initialPosition;
+      const resolvedSide: Color = playAs === 'side-to-move' ? finalPos.sideToMove : playAs;
+      const nextTc = TIME_CONTROLS[settings.timeControlId];
+      const st = gameStatus(finalPos);
+
+      setStartFen(imported.startFen);
+      setInitialPosition(imported.initialPosition);
+      setActiveGameId(`${Date.now()}-import`);
+      setActiveLevelId(settings.defaultLevelId);
+      setActiveTimeControlId(settings.timeControlId);
+      setPlayerColor(resolvedSide);
+      setActiveSeed(settings.gameSeed);
+      setFlipped(resolvedSide === 'b');
+      setHistory(rebuilt);
+      setPlanState(emptyPlanState());
+      setCurrentGameGuess(null);
+      setLastMoveEvalNote(
+        imported.kind === 'pgn'
+          ? `Loaded PGN (${rebuilt.length} plies).`
+          : 'Loaded custom FEN position.'
+      );
+      setDrawNotice(null);
+      setGameReview(null);
+      setReviewLoading(false);
+      setViewPly(null);
+      setVariation(null);
+      setSelectedSquare(null);
+      setPendingPromo(null);
+      setBotThinking(false);
+      setHintLoading(false);
+      setActiveHint(null);
+      setWhiteClockMs(nextTc.initialMs);
+      setBlackClockMs(nextTc.initialMs);
+      setSidebarTab('moves');
+
+      if (st.kind === 'Ongoing') {
+        setPhase('PLAYING');
+        setOutcome(null);
+      } else {
+        setPhase('GAME_OVER');
+        setOutcome({
+          result:
+            st.kind === 'Checkmate'
+              ? st.winner === 'w'
+                ? '1-0'
+                : '0-1'
+              : '1/2-1/2',
+          headline:
+            st.kind === 'Checkmate'
+              ? `Loaded finished position (${st.winner === 'w' ? 'White' : 'Black'} checkmate)`
+              : `Loaded finished position (Draw · ${st.reason})`,
+          termination: st.kind === 'Checkmate' ? 'Checkmate' : st.reason,
+        });
+      }
+    },
+    [settings.defaultLevelId, settings.gameSeed, settings.timeControlId]
+  );
+
+  const commitVariationMove = useCallback(
+    (mv: Move) => {
+      const san = moveToSan(displayedPosition, mv);
+      const nextPos = makeMove(displayedPosition, mv);
+      setVariation((prev) => ({
+        basePly: prev ? prev.basePly : currentPly,
+        plies: [...(prev?.plies ?? []), { move: mv, san, positionAfter: nextPos }],
+      }));
+      setSelectedSquare(null);
+      setPendingPromo(null);
+      playMoveSound(mv, nextPos);
+    },
+    [currentPly, displayedPosition, playMoveSound]
+  );
+
+  const commitPlayerMove = useCallback(
+    (mv: Move) => {
+      if (!isViewingLive) {
+        commitVariationMove(mv);
+        return;
+      }
+
+      const san = moveToSan(livePosition, mv);
+      const moverSide = livePosition.sideToMove;
+
+      if (moveConfidenceTag) {
+        const tagAtMove = moveConfidenceTag;
+        const gameToken = activeGameTokenRef.current;
+        const gameIdAtMove = activeGameId;
+        const movePathSnapshot = [...history.map((h) => h.san), san].slice(-20);
+        const uciHistoryBefore = history.map((h) => moveUci(h.move));
+        const hintsUsedAtMove = activeHint ? 1 : 0;
+        const evalSeed = (activeSeed + history.length + 99) >>> 0;
+        const fenBefore = toFen(livePosition);
+
+        setMoveConfidenceTag(null);
+
+        void engineWorkerClient
+          .requestPlayerMoveEval({
+            fen: fenBefore,
+            startFen,
+            uciMoves: uciHistoryBefore,
+            playedMoveUci: moveUci(mv),
+            seed: evalSeed,
+          })
+          .then((res) => {
+            if (activeGameTokenRef.current !== gameToken || !res) return;
+            setTutorProfile((prev) =>
+              appendConfidenceRecord(prev, {
+                lessonId: `game:${gameIdAtMove}`,
+                lessonVersion: 1,
+                exerciseKind: 'live-game-move',
+                movePath: movePathSnapshot,
+                hintsUsed: hintsUsedAtMove,
+                firstAttempt: true,
+                rating: tagAtMove,
+                correct: res.solid,
+              })
+            );
+            setLastMoveEvalNote(
+              res.solid
+                ? `${res.playedSan} (${tagAtMove} confidence): solid choice (within ${res.dropCp} cp of ${res.bestSan}).`
+                : `${res.playedSan} (${tagAtMove} confidence): gave up ${res.dropCp} cp vs. ${res.bestSan}.`
+            );
+          });
+      }
+
+      if (isTimedGame && activeTimeControl.incrementMs > 0 && history.length > 0) {
+        if (moverSide === 'w') {
+          setWhiteClockMs((ms) => ms + activeTimeControl.incrementMs);
+        } else {
+          setBlackClockMs((ms) => ms + activeTimeControl.incrementMs);
+        }
+      }
+
+      const nextPos = makeMove(livePosition, mv);
+      const nextHist: HistoryPly[] = [...history, { move: mv, san, positionAfter: nextPos }];
+      setHistory(nextHist);
+      setViewPly(null);
+      setVariation(null);
+      setSelectedSquare(null);
+      setPendingPromo(null);
+      setActiveHint(null);
+      setDrawNotice(null);
+
+      const ended = checkAndHandleTermination(
+        nextPos,
+        nextHist,
+        playerColor,
+        activeLevelId,
+        activeSeed
+      );
+      if (!ended) {
+        playMoveSound(mv, nextPos);
+      }
+    },
+    [
+      activeGameId,
+      activeHint,
+      activeLevelId,
+      activeSeed,
+      activeTimeControl.incrementMs,
+      checkAndHandleTermination,
+      commitVariationMove,
+      history,
+      isTimedGame,
+      isViewingLive,
+      livePosition,
+      moveConfidenceTag,
+      playMoveSound,
+      playerColor,
+      startFen,
+    ]
+  );
+
+  const handlePieceDrop = useCallback(
+    (from: number, to: number) => {
+      if (!boardInteractive || pendingPromo) return;
+      const matching = interactiveLegalMoves.filter((m) => m.from === from && m.to === to);
+      if (matching.length === 0) return;
+      if (matching.some((m) => m.promotion)) {
+        setPendingPromo({ from, to });
+      } else {
+        commitPlayerMove(matching[0]);
+      }
+    },
+    [boardInteractive, commitPlayerMove, interactiveLegalMoves, pendingPromo]
+  );
+
+  const handleSquareClick = useCallback(
+    (sq: number) => {
+      if (!boardInteractive || pendingPromo) return;
+
+      if (selectedSquare !== null) {
+        const matching = interactiveLegalMoves.filter(
+          (m) => m.from === selectedSquare && m.to === sq
+        );
+        if (matching.length > 0) {
+          if (matching.some((m) => m.promotion)) {
+            setPendingPromo({ from: selectedSquare, to: sq });
+          } else {
+            commitPlayerMove(matching[0]);
+          }
+          return;
+        }
+      }
+
+      const piece = displayedPosition.board[sq];
+      const allowedColor = isViewingLive ? playerColor : displayedPosition.sideToMove;
+      if (piece && piece.color === allowedColor) {
+        setSelectedSquare(sq === selectedSquare ? null : sq);
+      } else {
+        setSelectedSquare(null);
+      }
+    },
+    [
+      boardInteractive,
+      commitPlayerMove,
+      displayedPosition.board,
+      displayedPosition.sideToMove,
+      interactiveLegalMoves,
+      isViewingLive,
+      pendingPromo,
+      playerColor,
+      selectedSquare,
+    ]
+  );
+
+  const handleChoosePromotion = useCallback(
+    (promo: PromotionChoice) => {
+      if (!pendingPromo) return;
+      const mv = interactiveLegalMoves.find(
+        (m) => m.from === pendingPromo.from && m.to === pendingPromo.to && m.promotion === promo
+      );
+      if (mv) commitPlayerMove(mv);
+    },
+    [commitPlayerMove, interactiveLegalMoves, pendingPromo]
+  );
+
+  const handleSelectPly = useCallback(
+    (ply: number) => {
+      setVariation(null);
+      setSelectedSquare(null);
+      setPendingPromo(null);
+      setViewPly(ply === history.length ? null : ply);
+    },
+    [history.length]
+  );
+
+  const undoVariationMove = useCallback(() => {
+    setVariation((prev) => {
+      if (!prev || prev.plies.length <= 1) return null;
+      return { ...prev, plies: prev.plies.slice(0, -1) };
+    });
+    setSelectedSquare(null);
+    setPendingPromo(null);
+  }, []);
+
+  const exitVariation = useCallback(() => {
+    setVariation(null);
+    setSelectedSquare(null);
+    setPendingPromo(null);
+    if (phase === 'PLAYING') {
+      setViewPly(null);
+    }
+  }, [phase]);
+
+  const handleTakeBack = useCallback(() => {
+    if (history.length === 0) return;
+    if (pendingBotTimerRef.current !== null) {
+      window.clearTimeout(pendingBotTimerRef.current);
+      pendingBotTimerRef.current = null;
+    }
+    hintAbortRef.current?.abort();
+    reviewAbortRef.current?.abort();
+    activeGameTokenRef.current += 1;
+
+    let nextLen = history.length - 1;
+    while (nextLen > 0) {
+      const posAt = history[nextLen - 1].positionAfter;
+      if (posAt.sideToMove === playerColor) break;
+      nextLen--;
+    }
+    if (nextLen === 0 && playerColor === 'b' && history.length <= 1) return;
+
+    const trimmed = history.slice(0, nextLen);
+    const lastBot = [...trimmed].reverse().find((h) => h.planStateAfter);
+    setHistory(trimmed);
+    setPlanState(lastBot?.planStateAfter ?? emptyPlanState());
+    setGameReview(null);
+    setReviewLoading(false);
+    setViewPly(null);
+    setVariation(null);
+    setSelectedSquare(null);
+    setPendingPromo(null);
+    setBotThinking(false);
+    setHintLoading(false);
+    setActiveHint(null);
+    setOutcome(null);
+    setPhase('PLAYING');
+  }, [history, playerColor]);
+
+  const handleRequestHint = useCallback(() => {
+    if (!isPlayerTurn || botThinking || hintLoading) return;
+    setViewPly(null);
+    setVariation(null);
+    setHintLoading(true);
+    hintAbortRef.current?.abort();
+    const controller = new AbortController();
+    hintAbortRef.current = controller;
+    const gameToken = activeGameTokenRef.current;
+
+    void engineWorkerClient
+      .requestHint(
+        {
+          fen: toFen(livePosition),
+          startFen,
+          uciMoves: history.map((h) => moveUci(h.move)),
+          seed: activeSeed + history.length + 777,
+        },
+        controller.signal
+      )
+      .then((hint) => {
+        if (controller.signal.aborted || activeGameTokenRef.current !== gameToken) return;
+        setActiveHint(hint);
+        setHintLoading(false);
+      });
+  }, [activeSeed, botThinking, hintLoading, history, isPlayerTurn, livePosition, startFen]);
+
+  const handleOfferDraw = useCallback(() => {
+    if (phase !== 'PLAYING' || botThinking) return;
+    if (history.length < 30) {
+      setDrawNotice('Draw offers are evaluated after move 15 (30 plies).');
+      return;
+    }
+    const stmCp = evaluateFast(livePosition);
+    const botColor = oppositeColor(playerColor);
+    const botCp = livePosition.sideToMove === botColor ? stmCp : -stmCp;
+    if (botCp <= 25) {
+      if (pendingBotTimerRef.current !== null) {
+        window.clearTimeout(pendingBotTimerRef.current);
+      }
+      activeGameTokenRef.current += 1;
+      const finalOutcome: GameOutcome = {
+        result: '1/2-1/2',
+        headline: 'Draw by mutual agreement',
+        termination: 'Agreement',
+      };
+      setPhase('GAME_OVER');
+      setOutcome(finalOutcome);
+      setBotThinking(false);
+      setActiveHint(null);
+      setDrawNotice(null);
+      setSidebarTab('review');
+      playChessSound('game-end', soundEnabledRef.current);
+      persistFinishedGame(
+        activeGameId,
+        finalOutcome,
+        history,
+        playerColor,
+        activeLevelId,
+        activeSeed,
+        activeTimeControl.pgnTag
+      );
+    } else {
+      setDrawNotice('KingCraft declined the draw offer and wants to play on.');
+    }
+  }, [
+    activeGameId,
+    activeLevelId,
+    activeSeed,
+    activeTimeControl.pgnTag,
+    botThinking,
+    history,
+    livePosition,
+    persistFinishedGame,
+    phase,
+    playerColor,
+  ]);
+
+  const handleResign = useCallback(() => {
+    if (phase !== 'PLAYING') return;
+    if (pendingBotTimerRef.current !== null) {
+      window.clearTimeout(pendingBotTimerRef.current);
+    }
+    hintAbortRef.current?.abort();
+    activeGameTokenRef.current += 1;
+    const botColor = oppositeColor(playerColor);
+    const finalOutcome: GameOutcome = {
+      result: botColor === 'w' ? '1-0' : '0-1',
+      headline: 'You resigned',
+      termination: 'Resignation',
+    };
+    setPhase('GAME_OVER');
+    setOutcome(finalOutcome);
+    setBotThinking(false);
+    setActiveHint(null);
+    setDrawNotice(null);
+    setSidebarTab('review');
+    playChessSound('game-end', soundEnabledRef.current);
+    persistFinishedGame(
+      activeGameId,
+      finalOutcome,
+      history,
+      playerColor,
+      activeLevelId,
+      activeSeed,
+      activeTimeControl.pgnTag
+    );
+  }, [
+    activeGameId,
+    activeLevelId,
+    activeSeed,
+    activeTimeControl.pgnTag,
+    history,
+    persistFinishedGame,
+    phase,
+    playerColor,
+  ]);
+
+  const planLog = useMemo(
+    () => history.map((h) => h.planLogEntry).filter((e): e is PlanLogEntry => Boolean(e)),
+    [history]
+  );
+
+  const handleSubmitPlanGuess = useCallback(
+    (guessedPlan: PlanKind, confidence: ConfidenceLevel) => {
+      const summary = summarizePlanLog(planLog);
+      if (!summary.dominantPlan) return;
+      const { profile: nextProf, guess } = recordPlanGuess(tutorProfile, {
+        gameId: activeGameId,
+        guessedPlan,
+        actualDominantPlan: summary.dominantPlan,
+        confidence,
+        movePath: history.map((h) => h.san),
+      });
+      setTutorProfile(nextProf);
+      setCurrentGameGuess(guess);
+      void updateSavedGamePlanGuessAsync(activeGameId, guess).then((all) => setSavedGames(all));
+    },
+    [activeGameId, history, planLog, tutorProfile]
+  );
+
+  const handleLoadSavedGameForReview = useCallback((rec: SavedGameRecord) => {
+    if (!rec.sanMoves || rec.sanMoves.length === 0) return;
+    if (pendingBotTimerRef.current !== null) {
+      window.clearTimeout(pendingBotTimerRef.current);
+    }
+    hintAbortRef.current?.abort();
+    reviewAbortRef.current?.abort();
+    activeGameTokenRef.current += 1;
+
+    let pos = startPosition();
+    const rebuilt: HistoryPly[] = [];
+    const logByPly = new Map<number, PlanLogEntry>();
+    for (const entry of rec.planLog ?? []) {
+      logByPly.set(entry.ply, entry);
+    }
+
+    for (let i = 0; i < rec.sanMoves.length; i++) {
+      const san = rec.sanMoves[i];
+      const mv = parseSan(pos, san);
+      if (!mv) break;
+      pos = makeMove(pos, mv);
+      rebuilt.push({
+        move: mv,
+        san,
+        positionAfter: pos,
+        planLogEntry: logByPly.get(i + 1),
+      });
+    }
+
+    setStartFen(START_FEN);
+    setInitialPosition(startPosition());
+    setActiveGameId(rec.id);
+    setActiveLevelId(rec.levelId);
+    setPlayerColor(rec.playerColor);
+    setActiveSeed(rec.seed);
+    setFlipped(rec.playerColor === 'b');
+    setHistory(rebuilt);
+    setPlanState(emptyPlanState());
+    setCurrentGameGuess(rec.planGuess ?? null);
+    setGameReview(null);
+    setReviewLoading(false);
+    setViewPly(null);
+    setVariation(null);
+    setSelectedSquare(null);
+    setPendingPromo(null);
+    setBotThinking(false);
+    setHintLoading(false);
+    setActiveHint(null);
+    setLastMoveEvalNote(null);
+    setDrawNotice(null);
+    setPhase('GAME_OVER');
+    setOutcome({
+      result: rec.result,
+      headline: `Archived game · ${rec.result} (${rec.termination})`,
+      termination: rec.termination,
+    });
+    setSidebarTab('review');
+  }, []);
+
+  const runGameReview = useCallback(
+    async (force = false) => {
+      if (history.length === 0) return;
+      reviewAbortRef.current?.abort();
+      const controller = new AbortController();
+      reviewAbortRef.current = controller;
+      const gameToken = activeGameTokenRef.current;
+      const gameIdSnapshot = activeGameId;
+      const totalPlies = history.length;
+      const uciMoves = history.map((h) => moveUci(h.move));
+
+      setReviewLoading(true);
+
+      if (!force) {
+        const cached = await idbGetAnalysisCache<GameReviewReport>(gameIdSnapshot);
+        if (controller.signal.aborted || activeGameTokenRef.current !== gameToken) return;
+        if (
+          cached &&
+          cached.version === 1 &&
+          cached.totalPlies === totalPlies &&
+          cached.startFen === startFen
+        ) {
+          setGameReview(cached);
+          setReviewLoading(false);
+          return;
+        }
+      }
+
+      const report = await engineWorkerClient.requestGameReview(
+        { startFen, uciMoves, seed: activeSeed },
+        controller.signal
+      );
+      if (controller.signal.aborted || activeGameTokenRef.current !== gameToken) return;
+      if (report) {
+        setGameReview(report);
+        if (phase === 'GAME_OVER') {
+          void idbPutAnalysisCache(gameIdSnapshot, report);
+        }
+      }
+      setReviewLoading(false);
+    },
+    [activeGameId, activeSeed, history, phase, startFen]
+  );
+
+  const autoReviewedKeyRef = useRef<string | null>(null);
+
+  // Automatically load cached review or compute off-thread when a game concludes
+  useEffect(() => {
+    if (phase !== 'GAME_OVER' || history.length === 0) {
+      autoReviewedKeyRef.current = null;
+      return;
+    }
+    const key = `${activeGameId}:${history.length}:${startFen}`;
+    if (autoReviewedKeyRef.current === key) return;
+    if (gameReview && gameReview.totalPlies === history.length && gameReview.startFen === startFen) {
+      autoReviewedKeyRef.current = key;
+      return;
+    }
+    autoReviewedKeyRef.current = key;
+    void runGameReview(false);
+  }, [activeGameId, phase, history.length, startFen, gameReview, runGameReview]);
+
+  const historyEntries = useMemo<MoveHistoryEntry[]>(
+    () =>
+      history.map((h, idx) => ({
+        ply: idx + 1,
+        san: h.san,
+        isPlanChanged: h.planLogEntry?.planChangedChoice,
+      })),
+    [history]
+  );
+
+  const recognitionStats = useMemo(
+    () => summarizePlanRecognition(tutorProfile.planGuesses),
+    [tutorProfile.planGuesses]
+  );
+
+  const liveCalibration = useMemo(
+    () =>
+      summarizeCalibration(
+        tutorProfile.confidenceLog.filter(
+          (r) => r.exerciseKind === 'live-game-plan' || r.exerciseKind === 'live-game-move'
+        )
+      ),
+    [tutorProfile.confidenceLog]
+  );
+
+  const currentPgn = useMemo(
+    () =>
+      formatGamePgn({
+        playerColor,
+        levelName: activeLevel.name,
+        seed: activeSeed,
+        result: outcome?.result ?? '*',
+        termination: outcome?.termination ?? 'In progress',
+        sanMoves: history.map((h) => h.san),
+        timeControl: activeTimeControl.pgnTag,
+      }),
+    [playerColor, activeLevel.name, activeSeed, outcome, history, activeTimeControl.pgnTag]
+  );
+
+  const companionPlanJson = useMemo(
+    () =>
+      formatCompanionPlanJson({
+        gameId: activeGameId,
+        levelId: activeLevelId,
+        levelName: activeLevel.name,
+        seed: activeSeed,
+        result: outcome?.result ?? '*',
+        planLog,
+        planGuess: currentGameGuess ?? undefined,
+      }),
+    [activeGameId, activeLevelId, activeLevel.name, activeSeed, outcome, planLog, currentGameGuess]
+  );
+
+  const boardArrows = useMemo<BoardArrow[]>(() => {
+    if (!showBoardArrows) return [];
+    const list: BoardArrow[] = [];
+
+    if (sidebarTab === 'review' && gameReview && !isExploringVariation) {
+      const upcoming = gameReview.plies[currentPly];
+      if (upcoming && upcoming.classification !== 'best' && upcoming.bestUci) {
+        const bestMv = parseUciMove(displayedPosition, upcoming.bestUci);
+        const playedMv = parseUciMove(displayedPosition, upcoming.playedUci);
+        if (playedMv) {
+          list.push({ from: playedMv.from, to: playedMv.to, kind: 'threat' });
+        }
+        if (bestMv) {
+          list.push({ from: bestMv.from, to: bestMv.to, kind: 'gold' });
+        }
+        return list;
+      }
+    }
+
+    if (displayedLastMove) {
+      list.push({
+        from: displayedLastMove.from,
+        to: displayedLastMove.to,
+        kind:
+          isExploringVariation
+            ? 'blue'
+            : displayedPosition.sideToMove === playerColor
+              ? 'threat'
+              : 'gold',
+      });
+    }
+    if (isViewingLive && activeHint) {
+      list.push({
+        from: activeHint.mv.from,
+        to: activeHint.mv.to,
+        kind: 'gold',
+      });
+    }
+    return list;
+  }, [
+    showBoardArrows,
+    sidebarTab,
+    gameReview,
+    isExploringVariation,
+    currentPly,
+    displayedPosition,
+    displayedLastMove,
+    playerColor,
+    isViewingLive,
+    activeHint,
+  ]);
+
+  const recentMovePairs = useMemo(() => {
+    const pairs: { num: number; white: string; black?: string }[] = [];
+    for (let i = 0; i < history.length; i += 2) {
+      pairs.push({
+        num: i / 2 + 1,
+        white: history[i].san,
+        black: history[i + 1]?.san,
+      });
+    }
+    return pairs.slice(-2);
+  }, [history]);
+
+  const clockTotalMs = Math.max(1, activeTimeControl.initialMs);
+  const whiteClockPct = isTimedGame ? Math.min(100, Math.round((whiteClockMs / clockTotalMs) * 100)) : 100;
+  const blackClockPct = isTimedGame ? Math.min(100, Math.round((blackClockMs / clockTotalMs) * 100)) : 100;
+  const userClockMs = playerColor === 'w' ? whiteClockMs : blackClockMs;
+  const botClockMs = playerColor === 'w' ? blackClockMs : whiteClockMs;
+  const userClockPct = playerColor === 'w' ? whiteClockPct : blackClockPct;
+  const botClockPct = playerColor === 'w' ? blackClockPct : whiteClockPct;
+  const userClockLow = isTimedGame && userClockMs > 0 && userClockMs < 20_000;
+  const userCaps = playerColor === 'w' ? captured.capturedByWhite : captured.capturedByBlack;
+  const botCaps = playerColor === 'w' ? captured.capturedByBlack : captured.capturedByWhite;
+  const userMatDiff =
+    playerColor === 'w' ? captured.whiteAdvantagePawns : -captured.whiteAdvantagePawns;
+  const botMatDiff = -userMatDiff;
+
+  return {
+    settings,
+    phase,
+    playerColor,
+    activeLevelId,
+    activeLevel,
+    activeSeed,
+    flipped,
+    setFlipped,
+    history,
+    historyEntries,
+    viewPly,
+    setViewPly,
+    handleSelectPly,
+    variation,
+    isExploringVariation,
+    canExploreVariationFromHere,
+    undoVariationMove,
+    exitVariation,
+    currentPly,
+    livePosition,
+    displayedPosition,
+    displayedFen: toFen(displayedPosition),
+    displayedLastMove,
+    displayedEvalWhiteCp,
+    interactiveLegalMoves,
+    boardInteractive,
+    isViewingLive,
+    isPlayerTurn,
+    selectedSquare,
+    pendingPromo,
+    setPendingPromo,
+    botThinking,
+    hintLoading,
+    activeHint,
+    setActiveHint,
+    outcome,
+    planLog,
+    currentGameGuess,
+    moveConfidenceTag,
+    setMoveConfidenceTag,
+    lastMoveEvalNote,
+    setLastMoveEvalNote,
+    drawNotice,
+    setDrawNotice,
+    gameReview,
+    reviewLoading,
+    runGameReview,
+    savedGames,
+    sidebarTab,
+    setSidebarTab,
+    showBoardArrows,
+    setShowBoardArrows,
+    showMiniEval,
+    setShowMiniEval,
+    recognitionStats,
+    liveCalibration,
+    currentPgn,
+    companionPlanJson,
+    boardArrows,
+    recentMovePairs,
+    latestMoveEntry: history.length > 0 ? history[history.length - 1] : null,
+    isTimedGame,
+    userClockText: formatChessClock(userClockMs, isTimedGame),
+    botClockText: botThinking ? '···' : formatChessClock(botClockMs, isTimedGame),
+    userClockPct,
+    botClockPct,
+    userClockLow,
+    userCaps,
+    botCaps,
+    userMatDiff,
+    botMatDiff,
+    startNewGame,
+    loadImportedPosition,
+    handleSquareClick,
+    handlePieceDrop,
+    handleChoosePromotion,
+    handleTakeBack,
+    handleRequestHint,
+    handleOfferDraw,
+    handleResign,
+    handleSubmitPlanGuess,
+    handleLoadSavedGameForReview,
+  };
+}

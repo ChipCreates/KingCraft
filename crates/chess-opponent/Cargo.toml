@@ -9,3 +9,4 @@ repository.workspace = true
 chess-core = { path = "../chess-core" }
 chess-engine = { path = "../chess-engine" }
 serde = { workspace = true }
+serde_json = { workspace = true }

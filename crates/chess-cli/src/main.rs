@@ -15,7 +15,8 @@ use std::time::Instant;
 use chess_core::{perft, Color, DrawReason, GameStatus, Position, START_FEN};
 use chess_engine::{evaluate, search, SearchLimits};
 use chess_opponent::{
-    choose_planned_move, level_config, LevelId, PlanState, MAX_PLAN_EVAL_SACRIFICE_CP,
+    choose_level_move, choose_planned_move, level_config, LevelId, PlanState,
+    MAX_PLAN_EVAL_SACRIFICE_CP,
 };
 use chess_tutor::{audit_lesson, load_core_curriculum, parse_lesson_pack_json};
 
@@ -67,6 +68,7 @@ fn main() -> ExitCode {
         "validate-pgn" => cmd_validate_pgn(&args[1..]),
         "self-play" => cmd_self_play(&args[1..]),
         "plan-self-play" => cmd_plan_self_play(&args[1..]),
+        "gauntlet" => cmd_gauntlet(&args[1..]),
         "check" => cmd_check(&args[1..]),
         "check-lessons" => cmd_check_lessons(&args[1..]),
         other => Err(format!("Unknown subcommand '{other}'. Run with --help.")),
@@ -91,7 +93,8 @@ USAGE:
   chess-cli validate-fen <FEN>
   chess-cli validate-pgn <PATH> | --inline <PGN>
   chess-cli self-play [--games <N>] [--depth <D>] [--nodes <N>] [--seed <S>] [--max-plies <P>] [--pgn-out <PATH>]
-  chess-cli plan-self-play [--level <novice|casual|club-beginner|club-intermediate|steady>] [--games <N>] [--max-plies <P>] [--seed <S>]
+  chess-cli plan-self-play [--level <novice|casual|club-beginner|club-intermediate|steady|advanced|master>] [--games <N>] [--max-plies <P>] [--seed <S>]
+  chess-cli gauntlet [--games <N>] [--max-plies <P>] [--seed <S>]
   chess-cli check --fen <FEN> [--depth <D>] [--nodes <N>] [--seed <S>] [--stockfish <LOCAL_BIN>]
   chess-cli check-lessons [--pack <JSON_PATH>] [--margin-cp <N>] [--seed <S>]
 
@@ -373,6 +376,7 @@ fn cmd_self_play(args: &[String]) -> Result<(), String> {
         max_depth,
         max_nodes,
         tt_entries: 32_768,
+        root_window_margin: Some(0),
     };
 
     let mut white_wins = 0u32;
@@ -516,6 +520,7 @@ fn cmd_check(args: &[String]) -> Result<(), String> {
         max_depth: depth,
         max_nodes: nodes,
         tt_entries: 65_536,
+        root_window_margin: None,
     };
     let kc = search(&pos, limits, seed);
 
@@ -729,6 +734,8 @@ fn cmd_plan_self_play(args: &[String]) -> Result<(), String> {
                     "club-beginner" => LevelId::ClubBeginner,
                     "club-intermediate" => LevelId::ClubIntermediate,
                     "steady" => LevelId::Steady,
+                    "advanced" => LevelId::Advanced,
+                    "master" => LevelId::Master,
                     other => return Err(format!("Unknown level '{other}'")),
                 };
             }
@@ -812,6 +819,95 @@ fn cmd_plan_self_play(args: &[String]) -> Result<(), String> {
         if max_sacrifice_seen == i32::MIN { 0 } else { max_sacrifice_seen },
         MAX_PLAN_EVAL_SACRIFICE_CP
     );
+    Ok(())
+}
+
+/// Phase D: Runs seeded Elo gauntlet matches between adjacent tiers across the 7-tier ladder.
+fn cmd_gauntlet(args: &[String]) -> Result<(), String> {
+    let mut games_per_pair: u32 = 10;
+    let mut max_plies: u16 = 120;
+    let mut seed: u64 = 2026;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--games" => {
+                i += 1;
+                games_per_pair = args.get(i).ok_or("--games needs value")?.parse().map_err(|_| "bad --games")?;
+            }
+            "--max-plies" => {
+                i += 1;
+                max_plies = args.get(i).ok_or("--max-plies needs value")?.parse().map_err(|_| "bad --max-plies")?;
+            }
+            "--seed" => {
+                i += 1;
+                seed = args.get(i).ok_or("--seed needs value")?.parse().map_err(|_| "bad --seed")?;
+            }
+            flag => return Err(format!("Unknown gauntlet flag '{flag}'")),
+        }
+        i += 1;
+    }
+
+    let ladder = [
+        LevelId::Novice,
+        LevelId::Casual,
+        LevelId::ClubBeginner,
+        LevelId::ClubIntermediate,
+        LevelId::Steady,
+        LevelId::Advanced,
+        LevelId::Master,
+    ];
+
+    println!("KingCraft 7-Tier Gauntlet ({games_per_pair} games/pair, max {max_plies} plies, seed={seed})");
+    for pair in ladder.windows(2) {
+        let weak = level_config(pair[0]);
+        let strong = level_config(pair[1]);
+        let mut strong_pts = 0.0f64;
+        let mut wins = 0u32;
+        let mut losses = 0u32;
+        let mut draws = 0u32;
+
+        for g in 0..games_per_pair {
+            let strong_is_white = g % 2 == 0;
+            let mut pos = Position::start_position();
+            let game_seed = seed.wrapping_add((g as u64).wrapping_mul(10_000));
+
+            for ply in 0..max_plies {
+                if pos.status() != GameStatus::Ongoing {
+                    break;
+                }
+                let use_strong = (pos.side_to_move == Color::White) == strong_is_white;
+                let cfg = if use_strong { &strong } else { &weak };
+                let Some(decision) = choose_level_move(&pos, cfg, game_seed.wrapping_add(ply as u64)) else {
+                    break;
+                };
+                pos = pos.make_move(decision.mv);
+            }
+
+            match pos.status() {
+                GameStatus::Checkmate { winner } => {
+                    let strong_won = (winner == Color::White) == strong_is_white;
+                    if strong_won {
+                        wins += 1;
+                        strong_pts += 1.0;
+                    } else {
+                        losses += 1;
+                    }
+                }
+                _ => {
+                    draws += 1;
+                    strong_pts += 0.5;
+                }
+            }
+        }
+
+        let pct = (strong_pts / games_per_pair.max(1) as f64) * 100.0;
+        println!(
+            "  {:>18} (~{}) vs {:<18} (~{}): +{wins} -{losses} ={draws} ({pct:.1}%)",
+            strong.name, strong.estimated_elo, weak.name, weak.estimated_elo
+        );
+    }
+
     Ok(())
 }
 

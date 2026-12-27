@@ -1,0 +1,1550 @@
+{
+  "packId": "kingcraft-core-curriculum",
+  "packVersion": 2,
+  "license": "CC BY-SA 4.0",
+  "lessons": [
+    {
+      "id": "basics-hanging-01",
+      "version": 1,
+      "stage": "basics",
+      "title": "Spot the hanging piece",
+      "idea": "Before making a quiet move, scan for opponent pieces that have no defender. Capturing an undefended piece wins material for free.",
+      "exampleFen": "r2qkb1r/ppp2ppp/2p5/4n3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+      "exampleMoves": [
+        "Nxe5"
+      ],
+      "exampleNote": "Black's knight on e5 is unguarded by any pawn or piece. White's f3 knight takes it cleanly.",
+      "fen": "r2qkb1r/ppp2ppp/2p5/4n3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+      "playOutFen": "r2qkb1r/ppp2ppp/2p5/4N3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 0 5",
+      "hints": [
+        "Check every Black piece on the board. Is one of them left completely undefended?",
+        "Look at the Black knight in the center on e5—your knight on f3 can capture it safely."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Nxe5",
+          "correct": true,
+          "feedback": "Clean capture! Black's knight on e5 had no defender, so you win a full piece.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "d3",
+          "correct": false,
+          "feedback": "That supports e4, but it lets Black rescue the undefended knight on e5. Look for a free capture first.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Nc3",
+          "correct": false,
+          "feedback": "Developing is normally good, but Black has left a piece completely undefended in the center.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "basics-counting-02",
+      "version": 1,
+      "stage": "basics",
+      "title": "Count attackers and defenders",
+      "idea": "When both sides aim at the same square, count attackers versus defenders. When you outnumber the defenders, capture cleanly to win material.",
+      "exampleFen": "r1bqk2r/ppp2ppp/2n5/3np3/2B5/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 6",
+      "exampleMoves": [
+        "Nxd5"
+      ],
+      "exampleNote": "Both White's c3-knight and c4-bishop attack d5, while only Black's queen defends it. Capturing on d5 wins a full knight.",
+      "fen": "r1bqk2r/ppp2ppp/2n5/3np3/2B5/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 6",
+      "playOutFen": "r1bqk2r/ppp2ppp/2n5/3Np3/2B5/5N2/PPPP1PPP/R1BQK2R b KQkq - 0 6",
+      "hints": [
+        "Count how many of your pieces attack Black's knight on d5 versus how many Black pieces guard it.",
+        "Two attackers beat one defender—capture the knight on d5 with your knight or bishop."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Nxd5",
+          "correct": true,
+          "feedback": "Well counted! Two attackers beat one defender, and Black cannot recapture with the queen without losing it to your c4-bishop.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Bxd5",
+          "correct": true,
+          "feedback": "Strong capture! Taking with the bishop also wins the knight because your c3-knight backs up d5.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "O-O",
+          "correct": false,
+          "feedback": "Castling is safe, yet it lets Black rescue the under-defended knight on d5.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "basics-fork-03",
+      "version": 1,
+      "stage": "basics",
+      "title": "The royal knight fork",
+      "idea": "Knights leap over pieces and can attack two high-value targets at once. When one target is the king, the other piece falls by force.",
+      "exampleFen": "2q3k1/pp3ppp/8/3N4/8/8/PP3PPP/6K1 w - - 0 1",
+      "exampleMoves": [
+        "Ne7+",
+        "Kf8",
+        "Nxc8"
+      ],
+      "exampleNote": "Ne7+ checks the Black king on g8 and simultaneously attacks the queen on c8. Once the king moves, the knight captures the queen.",
+      "fen": "2q3k1/pp3ppp/8/3N4/8/8/PP3PPP/6K1 w - - 0 1",
+      "playOutFen": "2N2k2/pp3ppp/8/8/8/8/PP3PPP/6K1 b - - 0 2",
+      "hints": [
+        "Look for a square where your knight checks Black's king on g8 AND attacks the queen on c8.",
+        "Jump your knight from d5 to e7 for a royal fork."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Ne7+",
+          "correct": true,
+          "feedback": "Royal fork! Black must answer the check, leaving the queen on c8 doomed.",
+          "children": [
+            {
+              "role": "opponent",
+              "move": "Kf8",
+              "feedback": "Black steps the king out of check.",
+              "children": [
+                {
+                  "role": "player",
+                  "move": "Nxc8",
+                  "correct": true,
+                  "feedback": "Clean conversion! You win the full queen.",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "player",
+          "move": "Nb6",
+          "correct": false,
+          "feedback": "Nb6 attacks the queen, but without check Black simply moves the queen to safety (or takes with axb6).",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "basics-skewer-04",
+      "version": 1,
+      "stage": "basics",
+      "title": "Win material with a skewer",
+      "idea": "A skewer attacks a high-value piece on a line so that when it steps out of danger, the piece behind it is captured.",
+      "exampleFen": "7r/8/5k2/8/8/8/5PPP/2B3K1 w - - 0 1",
+      "exampleMoves": [
+        "Bb2+",
+        "Kf5",
+        "Bxh8"
+      ],
+      "exampleNote": "Bb2+ checks Black's king on f6 along the a1-h8 diagonal. When the king steps aside, the rook on h8 falls.",
+      "fen": "7r/8/5k2/8/8/8/5PPP/2B3K1 w - - 0 1",
+      "playOutFen": "7B/8/8/5k2/8/8/5PPP/6K1 b - - 0 2",
+      "hints": [
+        "Notice Black's king on f6 and rook on h8 share the long a1-h8 diagonal.",
+        "Slide your bishop to b2 to check the king and skewer the rook behind it."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Bb2+",
+          "correct": true,
+          "feedback": "Textbook skewer! Black's king is forced off the diagonal, exposing the rook on h8.",
+          "children": [
+            {
+              "role": "opponent",
+              "move": "Kf5",
+              "feedback": "Black moves the king out of check.",
+              "children": [
+                {
+                  "role": "player",
+                  "move": "Bxh8",
+                  "correct": true,
+                  "feedback": "Clean rook win!",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "player",
+          "move": "Bg5+",
+          "correct": false,
+          "feedback": "That checks the king without lining up the rook—Black simply plays Kxg5 and wins your bishop!",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "basics-pin-05",
+      "version": 1,
+      "stage": "basics",
+      "title": "Pile up on a pinned piece",
+      "idea": "A piece pinned to its king cannot legally move. Instead of trading it right away, attack it again with a cheaper piece—especially a pawn!",
+      "exampleFen": "6k1/pp3npp/8/4P3/8/1B6/5PPP/6K1 w - - 0 1",
+      "exampleMoves": [
+        "e6",
+        "Kf8",
+        "exf7"
+      ],
+      "exampleNote": "Your bishop on b3 pins Black's f7-knight to the king on g8. Pushing e6 attacks the immobilized knight and wins it cleanly.",
+      "fen": "6k1/pp3npp/8/4P3/8/1B6/5PPP/6K1 w - - 0 1",
+      "playOutFen": "5k2/pp3Ppp/8/8/8/1B6/5PPP/6K1 b - - 0 2",
+      "hints": [
+        "Black's knight on f7 is pinned to the king on g8 by your bishop on b3, so it cannot move.",
+        "Do not trade Bxf7+ right away—push a pawn to attack the pinned knight directly."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "e6",
+          "correct": true,
+          "feedback": "Perfect pin exploitation! Black's knight cannot escape because moving it would expose the king on g8.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Bxf7+",
+          "correct": false,
+          "feedback": "Bxf7+ only trades pieces evenly after Kxf7. Keep the pin and add a pawn attacker with e6!",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "basics-discovered-06",
+      "version": 1,
+      "stage": "basics",
+      "title": "Unleash a discovered check",
+      "idea": "When moving one piece uncovers a check from a rook, bishop, or queen behind it, the moving piece gets a free strike because the opponent must answer the check first.",
+      "exampleFen": "rq2k2r/pp3ppp/8/4B3/8/8/PP3PPP/4R1K1 w kq - 0 1",
+      "exampleMoves": [
+        "Bxb8+"
+      ],
+      "exampleNote": "Capturing Black's queen with Bxb8+ uncovers a rook check from e1 to e8. Black's rook on a8 cannot even recapture because the king is in check!",
+      "fen": "rq2k2r/pp3ppp/8/4B3/8/8/PP3PPP/4R1K1 w kq - 0 1",
+      "playOutFen": "rB2k2r/pp3ppp/8/8/8/8/PP3PPP/4R1K1 b kq - 0 1",
+      "hints": [
+        "Look along the e-file: your rook on e1 is lined up directly with Black's king on e8.",
+        "Move your e5-bishop to capture Black's highest-value piece while unveiling check from the e1-rook."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Bxb8+",
+          "correct": true,
+          "feedback": "Devastating discovered check! Black must deal with the e1-rook check first and cannot even recapture your bishop right away.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Bxg7+",
+          "correct": false,
+          "feedback": "That discovers check too, but taking a pawn is far smaller than capturing Black's queen on b8!",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "basics-remover-07",
+      "version": 1,
+      "stage": "basics",
+      "title": "Remove the defender",
+      "idea": "When an enemy piece is guarded by just one defender, eliminate that defender first so the remaining target drops for free.",
+      "exampleFen": "5rk1/pp3ppp/5n2/3b2B1/8/7P/PP3PP1/3R2K1 w - - 0 1",
+      "exampleMoves": [
+        "Bxf6",
+        "gxf6",
+        "Rxd5"
+      ],
+      "exampleNote": "Black's d5-bishop is protected solely by the knight on f6. Capturing Bxf6 removes the defender—if Black recaptures with gxf6, Rxd5 wins the bishop.",
+      "fen": "5rk1/pp3ppp/5n2/3b2B1/8/7P/PP3PP1/3R2K1 w - - 0 1",
+      "playOutFen": "5rk1/pp3p1p/5p2/3R4/8/7P/PP3PP1/6K1 b - - 0 2",
+      "hints": [
+        "Which Black piece is currently keeping the d5-bishop safe from your rook on d1?",
+        "Eliminate the f6-knight first with your bishop."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Bxf6",
+          "correct": true,
+          "feedback": "Sharp tactic! Removing the f6-knight leaves Black unable to save both the knight and the d5-bishop.",
+          "children": [
+            {
+              "role": "opponent",
+              "move": "gxf6",
+              "feedback": "Black recaptures on f6, leaving the bishop on d5 undefended.",
+              "children": [
+                {
+                  "role": "player",
+                  "move": "Rxd5",
+                  "correct": true,
+                  "feedback": "You emerge a clean rook-for-nothing ahead on the exchange!",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "player",
+          "move": "Rxd5",
+          "correct": false,
+          "feedback": "Taking on d5 immediately loses the exchange after Nxd5. Remove the f6-knight first!",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "basics-stalemate-08",
+      "version": 1,
+      "stage": "basics",
+      "title": "Avoid stalemate when winning",
+      "idea": "When up a queen against a lone king, never seal every escape square without giving check. Check the king to force mate instead of throwing away the win to stalemate.",
+      "exampleFen": "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1",
+      "exampleMoves": [
+        "Qf8#"
+      ],
+      "exampleNote": "Qf7 or Qg5 would leave Black's king with zero legal moves and no check—an instant draw by stalemate. Qf8# (or Qc8#) delivers checkmate cleanly.",
+      "fen": "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1",
+      "playOutFen": "7k/8/5K2/4Q3/8/8/8/8 w - - 0 1",
+      "hints": [
+        "Check which moves leave Black's king with zero legal squares without giving check—those are stalemate traps!",
+        "Deliver checkmate on the 8th rank with your queen while your king guards g7 and h7."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Qf8#",
+          "correct": true,
+          "feedback": "Checkmate! Clean, direct, and zero stalemate risk.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Qc8#",
+          "correct": true,
+          "feedback": "Checkmate on the back rank! Your king seals g7 and h7.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Qf7",
+          "correct": false,
+          "feedback": "Stalemate! Black's king is not in check yet has no legal square—that turns a won game into a draw.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Qg5",
+          "correct": false,
+          "feedback": "Stalemate! Your queen and king box in h8 without giving check. Finish on the 8th rank instead.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "openings-scholar-defense-01",
+      "version": 1,
+      "stage": "openings",
+      "title": "Defend the early queen attack",
+      "idea": "Early queen attacks target the weak f7 square. Defend checkmate first, push the queen back, and develop your knights toward the center.",
+      "exampleFen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "exampleMoves": [
+        "g6",
+        "Qf3",
+        "Nf6"
+      ],
+      "exampleNote": "3...g6 blocks the queen's view of f7 and chases her away. When White reloads with 4.Qf3, 4...Nf6 stops mate and develops cleanly.",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "playOutFen": "r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 5",
+      "hints": [
+        "White's queen and bishop both aim at f7 (Qxf7#). Which pawn move blocks the queen and attacks her at the same time?",
+        "Push the g-pawn one square (g6), then develop your kingside knight to block the f-file (Nf6)."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "g6",
+          "correct": true,
+          "feedback": "Sharp defense! Pushing g6 cuts off the queen from f7 and forces her to move.",
+          "children": [
+            {
+              "role": "opponent",
+              "move": "Qf3",
+              "feedback": "White slides the queen to f3, renewing the Qxf7# checkmate threat.",
+              "children": [
+                {
+                  "role": "player",
+                  "move": "Nf6",
+                  "correct": true,
+                  "feedback": "Well calculated! Nf6 blocks the f-file, stops checkmate, and develops toward the center.",
+                  "children": []
+                },
+                {
+                  "role": "player",
+                  "move": "Qf6",
+                  "correct": false,
+                  "feedback": "Qf6 stops mate, but developing your knight to f6 keeps your queen safe and develops a minor piece first.",
+                  "children": []
+                },
+                {
+                  "role": "player",
+                  "move": "Qe7",
+                  "correct": false,
+                  "feedback": "Qe7 covers f7, though it blocks your dark-squared bishop. Try blocking the f-file with a knight instead.",
+                  "children": []
+                },
+                {
+                  "role": "player",
+                  "move": "Nh6",
+                  "correct": false,
+                  "feedback": "That leaves f7 undefended and puts the knight on the edge. Block the f-file directly with Nf6.",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "player",
+          "move": "Nf6",
+          "correct": false,
+          "feedback": "Watch out—Nf6 attacks the queen, but White simply plays Qxf7# for checkmate! Block the queen's diagonal to f7 first.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Qf6",
+          "correct": false,
+          "feedback": "Qf6 covers f7, yet g6 is stronger because it also chases White's queen away and opens a home for your bishop on g7.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Qe7",
+          "correct": false,
+          "feedback": "Qe7 defends f7, but blocks your bishop. Pushing g6 stops mate while attacking the queen with tempo.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Nh6",
+          "correct": false,
+          "feedback": "Nh6 guards f7 awkwardly from the rim. Push g6 to force White's queen back.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "openings-center-tempo-02",
+      "version": 1,
+      "stage": "openings",
+      "title": "Develop with tempo on an early queen",
+      "idea": "When your opponent brings the queen out too early, develop minor pieces toward the center while attacking her—you gain free development moves.",
+      "exampleFen": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3",
+      "exampleMoves": [
+        "Nc3",
+        "Qa5",
+        "d4"
+      ],
+      "exampleNote": "3.Nc3 develops a knight to its best central square and immediately forces Black's queen to waste another move retreating.",
+      "fen": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3",
+      "playOutFen": "rnb1kbnr/ppp1pppp/8/q7/3P4/2N5/PPP2PPP/R1BQKBNR b KQkq - 0 4",
+      "hints": [
+        "Look for a developing move that simultaneously attacks Black's exposed queen on d5.",
+        "Develop your queenside knight to c3."
+      ],
+      "source": "constructed (Scandinavian Defense)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Nc3",
+          "correct": true,
+          "feedback": "Classic tempo gain! You develop toward the center while forcing Black's queen to move again.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Nf3",
+          "correct": false,
+          "feedback": "Nf3 develops smoothly, yet Nc3 is sharper because it attacks the d5-queen with gain of tempo.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "d4",
+          "correct": false,
+          "feedback": "d4 claims space, though Nc3 hits the queen first so you can play d4 next with an extra tempo.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "openings-castling-safety-03",
+      "version": 1,
+      "stage": "openings",
+      "title": "Castle before opening the center",
+      "idea": "Never leave your king on an open central file once rooks can enter. Castling tucks the king behind pawns and brings your rook into the fight.",
+      "exampleFen": "r1bqr1k1/ppp2ppp/2np1n2/2b5/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQ - 2 7",
+      "exampleMoves": [
+        "O-O"
+      ],
+      "exampleNote": "Black just placed a rook on e8 opposite White's king. Castling immediately steps off the e-file and connects White's rooks.",
+      "fen": "r1bqr1k1/ppp2ppp/2np1n2/2b5/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQ - 2 7",
+      "playOutFen": "r1bqr1k1/ppp2ppp/2np1n2/2b5/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 b - - 3 7",
+      "hints": [
+        "Notice Black's rook on e8 staring straight down the e-file toward your king on e1.",
+        "Move your king out of the center and activate your h1-rook in a single move."
+      ],
+      "source": "constructed (Italian structure)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "O-O",
+          "correct": true,
+          "feedback": "Clean prophylaxis! Your king is tucked safely on g1 and your rook is ready to contest the e-file.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Bg5",
+          "correct": false,
+          "feedback": "Bg5 pins the knight, yet castling first removes any e-file tactical danger to your king.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "h3",
+          "correct": false,
+          "feedback": "h3 prevents Bg4, but getting your king off the open e-file with O-O is the top priority.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "openings-fried-liver-04",
+      "version": 1,
+      "stage": "openings",
+      "title": "Counterattack the knight lunge",
+      "idea": "In the Two Knights Defense, grabbing back on d5 with Nxd5 walks into Nxf7! Counterattack the bishop with Na5 to seize the initiative.",
+      "exampleFen": "r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 5",
+      "exampleMoves": [
+        "Na5",
+        "Bb5+",
+        "c6"
+      ],
+      "exampleNote": "5...Na5! ignores the d5 pawn temporarily, kicks White's bishop off the a2-g8 diagonal, and keeps f7 completely safe.",
+      "fen": "r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 5",
+      "playOutFen": "r1bqkb1r/pp3ppp/2p2n2/nB1Pp1N1/8/8/PPPP1PPP/RNBQK2R w KQkq - 0 7",
+      "hints": [
+        "Taking 5...Nxd5?? walks straight into the Fried Liver attack (6.Nxf7! Kxf7 7.Qf3+).",
+        "Move your attacked c6-knight to the queenside edge where it attacks White's c4-bishop."
+      ],
+      "source": "classical opening theory (Two Knights Defense)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Na5",
+          "correct": true,
+          "feedback": "Master-level defense! You sidestep the Fried Liver sacrifice and immediately strike White's c4-bishop.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Nd4",
+          "correct": true,
+          "feedback": "Sharp Fritz/Ulvestad-style alternative! Your knight leaps forward safely without allowing Nxf7.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "b5",
+          "correct": true,
+          "feedback": "The fiery Ulvestad counterattack! Deflecting the bishop away from f7 also avoids the Fried Liver.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Nxd5",
+          "correct": false,
+          "feedback": "Dangerous trap! 5...Nxd5 lets White unleash 6.Nxf7! Kxf7 7.Qf3+ (the Fried Liver Attack) with a fierce king hunt.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "openings-greedy-queen-05",
+      "version": 1,
+      "stage": "openings",
+      "title": "The Elephant Trap counterstrike",
+      "idea": "When an opponent greedily grabs a central pawn relying on a pin, check whether a tactical zwischenzug (in-between check) breaks the pin and wins a piece.",
+      "exampleFen": "r1bqkb1r/pppn1ppp/5n2/3N2B1/3P4/8/PP2PPPP/R2QKBNR b KQkq - 0 6",
+      "exampleMoves": [
+        "Nxd5",
+        "Bxd8",
+        "Bb4+"
+      ],
+      "exampleNote": "White thought Black's f6-knight was pinned to the queen. 6...Nxd5! exposes the trap: after 7.Bxd8 Bb4+! White must give the queen back and stay a full piece down.",
+      "fen": "r1bqkb1r/pppn1ppp/5n2/3N2B1/3P4/8/PP2PPPP/R2QKBNR b KQkq - 0 6",
+      "playOutFen": "r1bBk2r/pppn1ppp/8/3n4/1b1P4/8/PP2PPPP/R2QKBNR w KQkq - 1 8",
+      "hints": [
+        "White assumes your f6-knight cannot move because your queen sits on d8. What happens if you take on d5 anyway?",
+        "Capture 6...Nxd5! If White takes your queen, 7...Bb4+ forces Qd2 and wins White's queen right back."
+      ],
+      "source": "classical opening theory (Queen's Gambit Declined Elephant Trap)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Nxd5",
+          "correct": true,
+          "feedback": "Brilliant refutation! You break the apparent pin because Bb4+ wins White's queen right back.",
+          "children": [
+            {
+              "role": "opponent",
+              "move": "Bxd8",
+              "feedback": "White takes your queen—now deliver the decisive in-between check!",
+              "children": [
+                {
+                  "role": "player",
+                  "move": "Bb4+",
+                  "correct": true,
+                  "feedback": "Check! White's only legal move is Qd2, and after Bxd2+ Kxd2 Kxd8 you are a full knight ahead.",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "player",
+          "move": "Be7",
+          "correct": false,
+          "feedback": "Be7 unpins quietly, but leaves White a clean central pawn up. You can win a whole piece right now!",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "openings-sicilian-dev-06",
+      "version": 1,
+      "stage": "openings",
+      "title": "Crack the Sicilian center with d4",
+      "idea": "Against the Sicilian Defense (1...c5), pushing d4 trades Black's flank c-pawn for your d-pawn, opening central files and diagonals for rapid piece play.",
+      "exampleFen": "rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3",
+      "exampleMoves": [
+        "d4",
+        "cxd4",
+        "Nxd4"
+      ],
+      "exampleNote": "3.d4! opens the center right away. After 3...cxd4 4.Nxd4, White commands central space and has effortless development for both bishops and knights.",
+      "fen": "rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3",
+      "playOutFen": "rnbqkbnr/pp2pppp/3p4/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
+      "hints": [
+        "Challenge Black's c5-pawn directly to open lines for your queen and bishops.",
+        "Push your d-pawn two squares (3.d4)."
+      ],
+      "source": "classical opening theory (Open Sicilian)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "d4",
+          "correct": true,
+          "feedback": "The principled Open Sicilian! You challenge c5 immediately and open the position for your pieces.",
+          "children": [
+            {
+              "role": "opponent",
+              "move": "cxd4",
+              "feedback": "Black captures on d4. Recapture cleanly with your knight.",
+              "children": [
+                {
+                  "role": "player",
+                  "move": "Nxd4",
+                  "correct": true,
+                  "feedback": "Centralized knight and open lines for every minor piece!",
+                  "children": []
+                },
+                {
+                  "role": "player",
+                  "move": "Qxd4",
+                  "correct": false,
+                  "feedback": "Qxd4 allows 4...Nc6 chasing your queen immediately. Recapture with Nxd4 instead.",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "player",
+          "move": "Bb5+",
+          "correct": true,
+          "feedback": "The Moscow Variation—also a sound master-level choice, though 3.d4 is the most direct central strike.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Nc3",
+          "correct": true,
+          "feedback": "Flexible development that can still transpose into 4.d4 next move.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "openings-qg-trap-07",
+      "version": 1,
+      "stage": "openings",
+      "title": "Punish clinging to the gambit pawn",
+      "idea": "In the Queen's Gambit Accepted, trying to hold the extra c4-pawn with b5 and c6 fatally weakens the a8-h1 diagonal. Strike along the open diagonal with Qf3!",
+      "exampleFen": "rnbqkbnr/p3pppp/8/1p6/2pP4/4P3/1P3PPP/RNBQKBNR w KQkq - 0 6",
+      "exampleMoves": [
+        "Qf3"
+      ],
+      "exampleNote": "After Black greedily recaptures 5...cxb5??, the long diagonal to a8 is wide open. 6.Qf3! attacks the trapped rook and forces Black to lose at least a minor piece.",
+      "fen": "rnbqkbnr/p3pppp/8/1p6/2pP4/4P3/1P3PPP/RNBQKBNR w KQkq - 0 6",
+      "playOutFen": "rnbqkbnr/p3pppp/8/1p6/2pP4/4PQ2/1P3PPP/RNB1KBNR b KQkq - 1 6",
+      "hints": [
+        "Look down the long light-squared diagonal from h1 to a8—Black's c-pawn and b-pawn are both gone!",
+        "Bring your queen to f3 to attack the trapped rook on a8."
+      ],
+      "source": "classical opening theory (Queen's Gambit trap)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Qf3",
+          "correct": true,
+          "feedback": "Classic Queen's Gambit refutation! Black's a8-rook is caught on the open diagonal and costs at least a piece to save.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Bxc4",
+          "correct": false,
+          "feedback": "Bxc4 drops your bishop to bxc4! Look at the undefended rook on a8 instead.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "openings-dev-lead-08",
+      "version": 1,
+      "stage": "openings",
+      "title": "Legal's Trap: development beats greed",
+      "idea": "When you have three active minor pieces aimed at an uncastled king and f7, a tactical queen offer can punish careless pawn moves with instant checkmate.",
+      "exampleFen": "rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5",
+      "exampleMoves": [
+        "Nxe5",
+        "Bxd1",
+        "Bxf7+",
+        "Ke7",
+        "Nd5#"
+      ],
+      "exampleNote": "5.Nxe5! ignores the pin on the queen: if Black grabs 5...Bxd1??, 6.Bxf7+ Ke7 7.Nd5# delivers pure minor-piece checkmate!",
+      "fen": "rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5",
+      "playOutFen": "rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R b KQkq - 0 5",
+      "hints": [
+        "Your c4-bishop aims at f7 and your c3-knight eyes d5. What happens if your f3-knight captures e5 despite the pin?",
+        "Play 5.Nxe5! If Black captures your queen on d1, check with Bxf7+ and mate with Nd5#."
+      ],
+      "source": "classical opening theory (Legal's Mate)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Nxe5",
+          "correct": true,
+          "feedback": "Bold strike! Black cannot take your queen without walking into a 2-move checkmate, and after dxe5 Qxg4 you stay a clean pawn up.",
+          "children": [
+            {
+              "role": "opponent",
+              "move": "Bxd1",
+              "feedback": "Black takes the bait and captures your queen! Now launch the mating sequence.",
+              "children": [
+                {
+                  "role": "player",
+                  "move": "Bxf7+",
+                  "correct": true,
+                  "feedback": "Check! Black's king has only one square.",
+                  "children": [
+                    {
+                      "role": "opponent",
+                      "move": "Ke7",
+                      "feedback": "The king steps to e7. Finish with a knight checkmate!",
+                      "children": [
+                        {
+                          "role": "player",
+                          "move": "Nd5#",
+                          "correct": true,
+                          "feedback": "Legal's Mate! Three minor pieces checkmate the uncastled king.",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "player",
+          "move": "h3",
+          "correct": false,
+          "feedback": "h3 asks the bishop a question, but you already have a winning tactical blow on e5!",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "tactics-backrank-01",
+      "version": 1,
+      "stage": "middlegame",
+      "title": "The back-rank mate",
+      "idea": "A king boxed in behind its own unmoved pawns can be checkmated along the last rank by a rook or queen.",
+      "exampleFen": "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",
+      "exampleMoves": [
+        "Re8#"
+      ],
+      "exampleNote": "Black's pawns on f7, g7, and h7 act like prison bars. The rook slides straight to e8 for checkmate.",
+      "fen": "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",
+      "playOutFen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+      "hints": [
+        "Where can the Black king go if it is checked on the 8th rank?",
+        "Use the rook on the open e-file to deliver checkmate on the back rank."
+      ],
+      "source": "constructed (Chess tutor design doc)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Re8#",
+          "correct": true,
+          "feedback": "Checkmate! Black's own pawns trap the king on the 8th rank.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "h3",
+          "correct": false,
+          "feedback": "Making an escape square for your own king is helpful when defending, but right now you have mate in one.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Re7",
+          "correct": false,
+          "feedback": "Re7 reaches the 7th rank, but sliding one square further finishes the game immediately.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "middlegame-greek-gift-02",
+      "version": 1,
+      "stage": "middlegame",
+      "title": "The Greek Gift sacrifice (Bxh7+)",
+      "idea": "When Black's castled king lacks an f6-knight and your bishop, knight, and queen can reach h7, g5, and h5, sacrificing Bxh7+ rips the king shelter apart.",
+      "exampleFen": "r1b2rk1/ppqn1ppp/4p3/3pP3/3P4/3B1N2/PPP2PPP/R2Q1RK1 w - - 0 11",
+      "exampleMoves": [
+        "Bxh7+",
+        "Kxh7",
+        "Ng5+",
+        "Kg8",
+        "Qh5"
+      ],
+      "exampleNote": "1.Bxh7+! Kxh7 2.Ng5+ drags the king out or forces 2...Kg8 3.Qh5, creating unstoppable mate threats on h7.",
+      "fen": "r1b2rk1/ppqn1ppp/4p3/3pP3/3P4/3B1N2/PPP2PPP/R2Q1RK1 w - - 0 11",
+      "playOutFen": "r1b2rk1/ppqn1pp1/4p3/3pP1NQ/3P4/8/PPP2PPP/R4RK1 b - - 2 13",
+      "hints": [
+        "Notice Black has no knight on f6 guarding h7, and your e5-pawn blocks Black's pieces from returning to the kingside.",
+        "Sacrifice your light-squared bishop on h7 (Bxh7+), follow with Ng5+, and swing the queen to h5."
+      ],
+      "source": "classical tactical pattern (Greek Gift)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Bxh7+",
+          "correct": true,
+          "feedback": "The classic Greek Gift! Ripping open h7 brings your knight and queen straight onto Black's king.",
+          "children": [
+            {
+              "role": "opponent",
+              "move": "Kxh7",
+              "feedback": "Black accepts the bishop sacrifice. Keep the momentum going with check!",
+              "children": [
+                {
+                  "role": "player",
+                  "move": "Ng5+",
+                  "correct": true,
+                  "feedback": "Check! The knight leaps in and clears the path for your queen to join.",
+                  "children": [
+                    {
+                      "role": "opponent",
+                      "move": "Kg8",
+                      "feedback": "Black retreats the king to the corner. Bring the queen into the attack!",
+                      "children": [
+                        {
+                          "role": "player",
+                          "move": "Qh5",
+                          "correct": true,
+                          "feedback": "Crushing attack! Qh7# is threatened and Black must surrender heavy material to survive.",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "player",
+          "move": "Ng5",
+          "correct": false,
+          "feedback": "Ng5 without Bxh7+ lets Black play h6 and keep the kingside closed. Smash h7 first!",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "middlegame-seventh-rank-03",
+      "version": 1,
+      "stage": "middlegame",
+      "title": "Invade the seventh rank",
+      "idea": "Rooks belong on open files—and their dream destination is the opponent's seventh rank, where they attack unmoved pawns from the side and trap the enemy king.",
+      "exampleFen": "r5k1/pp3ppp/8/8/2B5/7P/PP3PP1/3R2K1 w - - 0 1",
+      "exampleMoves": [
+        "Rd7"
+      ],
+      "exampleNote": "Rd7 invades the seventh rank immediately, hitting both b7 and f7 (together with Bc4) so Black loses material by force.",
+      "fen": "r5k1/pp3ppp/8/8/2B5/7P/PP3PP1/3R2K1 w - - 0 1",
+      "playOutFen": "r5k1/pp1R1ppp/8/8/2B5/7P/PP3PP1/6K1 b - - 1 1",
+      "hints": [
+        "Your rook controls the open d-file, and your bishop on c4 already eyes f7.",
+        "Plant your rook on the 7th rank (Rd7) to attack both f7 and b7 simultaneously."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Rd7",
+          "correct": true,
+          "feedback": "Textbook seventh-rank invasion! Both f7 and b7 are under fire and Black cannot defend everything.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Bxf7+",
+          "correct": false,
+          "feedback": "Bxf7+ drops the bishop to Kxf7. Coordinate rook and bishop on f7 with Rd7 first!",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "middlegame-outpost-04",
+      "version": 1,
+      "stage": "middlegame",
+      "title": "Anchor a knight on an outpost",
+      "idea": "An outpost is a central square (ranks 4–6) that no enemy pawn can ever attack. Planting a knight there dominates the board like an extra rook.",
+      "exampleFen": "r2q1rk1/1p3ppp/3p4/p3p3/4P3/2N5/PPP2PPP/R2Q1RK1 w - - 0 14",
+      "exampleMoves": [
+        "Nd5"
+      ],
+      "exampleNote": "Black's pawns on c-file are gone and the e-pawn already passed e6, leaving a permanent hole on d5. Planting Nd5 anchors an untouchable monster knight.",
+      "fen": "r2q1rk1/1p3ppp/3p4/p3p3/4P3/2N5/PPP2PPP/R2Q1RK1 w - - 0 14",
+      "playOutFen": "r2q1rk1/1p3ppp/3p4/p2Np3/4P3/8/PPP2PPP/R2Q1RK1 b - - 1 14",
+      "hints": [
+        "Spot the central square in Black's camp that no Black pawn can ever chase a knight away from.",
+        "Leap your knight directly into the d5 hole."
+      ],
+      "source": "constructed (Boleslavsky hole structure)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Nd5",
+          "correct": true,
+          "feedback": "Commanding outpost! No Black pawn can ever kick that knight off d5, and it eyes b6, f6, and c7.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Qd5",
+          "correct": true,
+          "feedback": "Centralizing the queen on d5 is also active, though anchoring the knight on d5 is even harder to challenge.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Nb5",
+          "correct": false,
+          "feedback": "Nb5 hits d6, yet d5 is far stronger because the knight controls the entire center and cannot be kicked by a pawn.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "middlegame-undermine-05",
+      "version": 1,
+      "stage": "middlegame",
+      "title": "Undermine the pawn chain",
+      "idea": "Never attack the tip of a locked pawn chain passively—strike its base with a flank pawn break to collapse the opponent's central support.",
+      "exampleFen": "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+      "exampleMoves": [
+        "c5",
+        "c3",
+        "Nc6"
+      ],
+      "exampleNote": "White's e5-pawn is supported by d4. Playing 3...c5! immediately attacks the d4 base, putting pressure on White's entire center.",
+      "fen": "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+      "playOutFen": "r1bqkbnr/pp3ppp/2n1p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR w KQkq - 1 5",
+      "hints": [
+        "Which White pawn is holding up the advanced e5-pawn?",
+        "Strike the base of White's pawn chain on d4 with your c-pawn (3...c5)."
+      ],
+      "source": "classical strategy (French Advance)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "c5",
+          "correct": true,
+          "feedback": "Classic pawn-chain break! Hitting d4 immediately challenges the foundation of White's center.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Nc6",
+          "correct": false,
+          "feedback": "Blocking your c-pawn with Nc6 stops you from playing ...c5! Always push ...c5 before developing the knight behind it.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Ne7",
+          "correct": false,
+          "feedback": "Developing is fine later, yet striking the d4 base right away with ...c5 is the core strategic idea.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "middlegame-prophylaxis-06",
+      "version": 1,
+      "stage": "middlegame",
+      "title": "Prophylaxis: stop the threat first",
+      "idea": "Before grabbing a free pawn or launching your own attack, always ask: 'What is my opponent threatening right now?' Neutralize deadly counterplay first.",
+      "exampleFen": "4r1k1/p4ppp/8/8/1P6/8/5PPP/R5K1 w - - 0 1",
+      "exampleMoves": [
+        "Kf1"
+      ],
+      "exampleNote": "Greedily grabbing 1.Rxa7?? walks straight into 1...Re1# back-rank checkmate! Creating luft or stepping Kf1 stops mate first and keeps a winning extra passed pawn.",
+      "fen": "4r1k1/p4ppp/8/8/1P6/8/5PPP/R5K1 w - - 0 1",
+      "playOutFen": "4r1k1/p4ppp/8/8/1P6/8/5PPP/R4K2 b - - 1 1",
+      "hints": [
+        "Before grabbing the a7-pawn with your rook, check what Black plays if your rook leaves the 1st rank!",
+        "Stop Black's ...Re1# threat first by stepping your king to f1 or making luft with h3 or g3."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Kf1",
+          "correct": true,
+          "feedback": "Smart prophylaxis! Your king steps toward the center, covers e1, and now Rxa7 is a real threat.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "h3",
+          "correct": true,
+          "feedback": "Safe luft! Giving your king an escape square neutralizes ...Re1# so your extra passed pawn wins cleanly.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "g3",
+          "correct": true,
+          "feedback": "Clean luft! With the back-rank mate prevented, White's passed b-pawn decides the endgame.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Rxa7",
+          "correct": false,
+          "feedback": "Blunder! Leaving the first rank allows instant checkmate with 1...Re1#. Always check opponent threats first!",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "middlegame-minority-07",
+      "version": 1,
+      "stage": "middlegame",
+      "title": "Launch the minority attack",
+      "idea": "When you have two queenside pawns against three in a Carlsbad structure, advance your b-pawn to b5 to shatter the opponent's pawn majority and create a lasting weakness on c6.",
+      "exampleFen": "r2q1rk1/pp1nbppp/2p1pn2/3p4/1P1P4/2NBPN2/P4PPP/R1BQ1RK1 w - - 0 11",
+      "exampleMoves": [
+        "b5",
+        "cxb5",
+        "Nxb5"
+      ],
+      "exampleNote": "Pushing b5 directly challenges Black's c6-pawn. Whether Black takes or allows bxc6, Black is left with a vulnerable c-file or isolated queenside pawns.",
+      "fen": "r2q1rk1/pp1nbppp/2p1pn2/3p4/1P1P4/2NBPN2/P4PPP/R1BQ1RK1 w - - 0 11",
+      "playOutFen": "r2q1rk1/pp1nbppp/4pn2/1N1p4/3P4/3BPN2/P4PPP/R1BQ1RK1 b - - 0 12",
+      "hints": [
+        "Look at the queenside pawn structure: your b4-pawn is ready to ram into Black's c6-pawn.",
+        "Push b5 to launch the classic minority attack."
+      ],
+      "source": "classical strategy (Carlsbad minority attack)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "b5",
+          "correct": true,
+          "feedback": "Textbook minority attack! You force structural concessions on the queenside and open the b- or c-file for your rooks.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "a3",
+          "correct": true,
+          "feedback": "Preparing b5 with a3 is also solid—though b5 works right away without losing a tempo.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Rb1",
+          "correct": true,
+          "feedback": "Backing up b5 with the rook is also strong preparation.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "middlegame-windmill-08",
+      "version": 1,
+      "stage": "middlegame",
+      "title": "Unleash the windmill discovery",
+      "idea": "A rook lined up with a bishop against the enemy king creates a windmill—each discovered check lets the rook sweep off pawns and heavy pieces with impunity.",
+      "exampleFen": "r6k/ppq2pRp/8/8/8/8/PB4PP/6K1 w - - 0 1",
+      "exampleMoves": [
+        "Rxf7+",
+        "Kg8",
+        "Rxc7"
+      ],
+      "exampleNote": "1.Rxf7+! unveils a deadly bishop check from b2 while preventing ...f6 and attacking Black's queen on c7. After 1...Kg8, 2.Rxc7 sweeps the queen off the board!",
+      "fen": "r6k/ppq2pRp/8/8/8/8/PB4PP/6K1 w - - 0 1",
+      "playOutFen": "r5k1/ppR4p/8/8/8/8/PB4PP/6K1 b - - 0 2",
+      "hints": [
+        "Your rook on g7 sits between your b2-bishop and Black's king on h8. Watch out—other rook moves allow ...f6 blocking the diagonal!",
+        "Capture on f7 with discovered check (Rxf7+) so ...f6 is impossible and your rook aims straight at Black's queen on c7."
+      ],
+      "source": "classical tactical pattern (Torre windmill)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Rxf7+",
+          "correct": true,
+          "feedback": "Deadly windmill discovery! Capturing f7 prevents ...f6, unveils check from the b2-bishop, and aims straight at Black's queen.",
+          "children": [
+            {
+              "role": "opponent",
+              "move": "Kg8",
+              "feedback": "Black's king is forced to g8. Claim the queen!",
+              "children": [
+                {
+                  "role": "player",
+                  "move": "Rxc7",
+                  "correct": true,
+                  "feedback": "Clean queen win powered by the bishop-rook battery!",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "player",
+          "move": "Rg6+",
+          "correct": false,
+          "feedback": "Watch out—1.Rg6+ lets Black play 1...f6! blocking your bishop and attacking your rook. Capture f7 instead!",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Rxh7+",
+          "correct": false,
+          "feedback": "1.Rxh7+ drops your rook straight to Kxh7! Take on f7 instead.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "endgames-rook-mate-01",
+      "version": 1,
+      "stage": "endgames",
+      "title": "Rook mate with king opposition",
+      "idea": "In a king-and-rook endgame, place your king directly across from the enemy king (opposition) to seal all escape squares, then deliver checkmate along the edge.",
+      "exampleFen": "3k4/8/3K4/8/8/8/8/R7 w - - 0 1",
+      "exampleMoves": [
+        "Ra8#"
+      ],
+      "exampleNote": "White's king on d6 controls c7, d7, and e7. The rook sweeps to a8 to finish the checkmate.",
+      "fen": "3k4/8/3K4/8/8/8/8/R7 w - - 0 1",
+      "playOutFen": "4k3/8/3K4/8/8/8/R7/8 w - - 0 1",
+      "hints": [
+        "Look at the squares around the Black king on d8. Your king on d6 already covers c7, d7, and e7.",
+        "Move your rook all the way to the 8th rank to seal the edge."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Ra8#",
+          "correct": true,
+          "feedback": "Checkmate! Your king held opposition on d6 while the rook closed the 8th rank.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Ra7",
+          "correct": false,
+          "feedback": "Ra7 keeps Black's king on the back rank, but your king already controls the 7th rank—deliver checkmate now.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "endgames-kp-opposition-02",
+      "version": 1,
+      "stage": "endgames",
+      "title": "Seize king opposition to promote",
+      "idea": "In king-and-pawn endgames, lead with your king ahead of the pawn and seize direct opposition—facing the enemy king one square apart—to force them aside.",
+      "exampleFen": "8/4k3/8/3K4/4P3/8/8/8 w - - 0 1",
+      "exampleMoves": [
+        "Ke5",
+        "Kd7",
+        "Kf6"
+      ],
+      "exampleNote": "1.Ke5! takes direct opposition. Whichever way Black steps (Kd7 or Kf7), White's king outflanks to the 6th rank (Kf6 or Kd6) and escorts the e-pawn to promotion.",
+      "fen": "8/4k3/8/3K4/4P3/8/8/8 w - - 0 1",
+      "playOutFen": "8/3k4/5K2/8/4P3/8/8/8 b - - 3 2",
+      "hints": [
+        "Do not push e5 yet—keep your king in front of the pawn!",
+        "Step directly across from Black's king (Ke5) to claim direct opposition."
+      ],
+      "source": "classical endgame theory (King + Pawn opposition)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Ke5",
+          "correct": true,
+          "feedback": "Direct opposition! Whichever side Black steps, your king outflanks to the 6th rank and forces promotion.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Kc6",
+          "correct": true,
+          "feedback": "Outflanking to c6 also wins by seizing the key squares ahead of the pawn!",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "e5",
+          "correct": false,
+          "feedback": "Pushing e5 too early lets Black play Kd7 and take opposition, making the win much harder or drawing!",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "endgames-rule-of-square-03",
+      "version": 1,
+      "stage": "endgames",
+      "title": "The Rule of the Square",
+      "idea": "Visualize a square from a passed pawn to its promotion rank. If the defending king cannot step inside that square on its turn, the pawn runs straight to a queen.",
+      "exampleFen": "8/8/5k2/8/P7/8/8/6K1 w - - 0 1",
+      "exampleMoves": [
+        "a5",
+        "Ke6",
+        "a6"
+      ],
+      "exampleNote": "1.a5! shrinks the pawn's square to a5-d5-d8-a8. Black's king on f6 can only reach e6—just outside the square—so the pawn promotes untouchable.",
+      "fen": "8/8/5k2/8/P7/8/8/6K1 w - - 0 1",
+      "playOutFen": "8/8/4k3/P7/8/8/8/6K1 w - - 1 2",
+      "hints": [
+        "Count how many squares your a4-pawn needs to reach a8, and compare with Black's king on f6.",
+        "Push the passed pawn immediately (a5) so Black's king stays outside its square."
+      ],
+      "source": "classical endgame theory (Rule of the Square)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "a5",
+          "correct": true,
+          "feedback": "Unstoppable! Black's king is outside the a5-d5-d8-a8 square and cannot catch your pawn.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Kf2",
+          "correct": false,
+          "feedback": "Too slow! 1.Kf2 lets Black play 1...Ke5, stepping inside the square and catching your a-pawn.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "endgames-lucena-04",
+      "version": 1,
+      "stage": "endgames",
+      "title": "The Lucena bridge",
+      "idea": "When your pawn reaches the 7th rank with your king in front of it, lift your rook to the 4th rank first so it can step in and block vertical checks when your king emerges.",
+      "exampleFen": "3K4/3P1k2/8/8/8/8/4R3/2r5 w - - 0 1",
+      "exampleMoves": [
+        "Re4",
+        "Rc2",
+        "Rf4+",
+        "Ke6",
+        "Ke8"
+      ],
+      "exampleNote": "1.Re4! builds the famous Lucena bridge on the 4th rank. Next White steps the king out (Kc7/Ke7) and uses Rd4/Re4 to shield every check.",
+      "fen": "3K4/3P1k2/8/8/8/8/4R3/2r5 w - - 0 1",
+      "playOutFen": "3K4/3P1k2/8/8/4R3/8/8/2r5 b - - 1 1",
+      "hints": [
+        "Your king on d8 needs to step off the promotion square, but Black's rook will check relentlessly from behind unless you build a shield.",
+        "Lift your rook to the 4th rank (Re4) to prepare the bridge."
+      ],
+      "source": "classical endgame theory (Lucena position)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Re4",
+          "correct": true,
+          "feedback": "The Lucena bridge! Placing the rook on the 4th rank guarantees a shield against vertical checks when your king steps out.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Rf2+",
+          "correct": true,
+          "feedback": "Driving Black's king one file further away before building the bridge on the 4th rank also wins cleanly!",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Re8",
+          "correct": false,
+          "feedback": "Re8 leaves your king boxed in and wastes the bridge tempo. Lift your rook to the 4th rank (Re4) instead.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "endgames-philidor-05",
+      "version": 1,
+      "stage": "endgames",
+      "title": "The Philidor third-rank defense",
+      "idea": "Down a pawn in a rook endgame, keep your rook on your third rank (the 6th for Black) to deny the enemy king forward squares—then drop behind the pawn once it advances.",
+      "exampleFen": "4k3/1R6/8/4KP2/8/8/8/2r5 b - - 0 1",
+      "exampleMoves": [
+        "Rc6"
+      ],
+      "exampleNote": "1...Rc6! seals the 6th rank so White's king can never cross in front of the pawn. If White pushes f6, Black immediately switches to 2...Rc1 and checks from behind forever.",
+      "fen": "4k3/1R6/8/4KP2/8/8/8/2r5 b - - 0 1",
+      "playOutFen": "4k3/1R6/2r5/4KP2/8/8/8/8 w - - 1 2",
+      "hints": [
+        "Stop White's king from stepping onto d6, e6, or f6.",
+        "Place your rook along the 6th rank (Rc6) to set up the Philidor barrier."
+      ],
+      "source": "classical endgame theory (Philidor defense)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Rc6",
+          "correct": true,
+          "feedback": "Textbook Philidor! Your rook guards the entire 6th rank so White's king cannot advance.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Rc5+",
+          "correct": false,
+          "feedback": "Checking early lets White's king march up to f6 or e6! Hold the 6th rank first with Rc6.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "endgames-outside-passer-06",
+      "version": 1,
+      "stage": "endgames",
+      "title": "Create an outside passed pawn",
+      "idea": "An outside passed pawn on the far flank acts as a decoy: the enemy king must abandon the center to stop it, letting your king raid the remaining pawns.",
+      "exampleFen": "8/5ppp/1p2k3/8/PP3P2/4K3/6PP/8 w - - 0 1",
+      "exampleMoves": [
+        "a5",
+        "bxa5",
+        "bxa5"
+      ],
+      "exampleNote": "1.a5! forces a remote outside passed pawn on the a-file. Once Black's king runs to stop it, White's king walks straight into Black's kingside.",
+      "fen": "8/5ppp/1p2k3/8/PP3P2/4K3/6PP/8 w - - 0 1",
+      "playOutFen": "8/5ppp/4k3/P7/5P2/4K3/6PP/8 b - - 0 2",
+      "hints": [
+        "You have a 2-on-1 queenside pawn majority—use it to create a distant passed pawn.",
+        "Push a5! to break through on the outside edge."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "a5",
+          "correct": true,
+          "feedback": "Decisive breakthrough! Creating an outside passed a-pawn decoys Black's king away from the kingside.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "b5",
+          "correct": false,
+          "feedback": "1.b5 lets Black play 1...Kd5 and block the queenside without giving you an outside passer. Break with 1.a5!",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "endgames-active-king-07",
+      "version": 1,
+      "stage": "endgames",
+      "title": "Activate your king in the endgame",
+      "idea": "Once queens are off the board, your king transforms from a target into a fighting piece worth nearly four pawns. Rush it to the center immediately.",
+      "exampleFen": "8/p4p1p/1p4p1/8/4k3/8/PP3PPP/5K2 w - - 0 1",
+      "exampleMoves": [
+        "Ke2"
+      ],
+      "exampleNote": "1.Ke2! challenges Black's centralized king immediately and stops it from invading d3 or f3. Passive pawn pushes would let Black dominate the entire board.",
+      "fen": "8/p4p1p/1p4p1/8/4k3/8/PP3PPP/5K2 w - - 0 1",
+      "playOutFen": "8/p4p1p/1p4p1/8/4k3/8/PP2KPPP/8 b - - 1 1",
+      "hints": [
+        "Black's king is already active on e4. Which piece must immediately march toward the center to contest it?",
+        "Bring your king forward to e2 to shoulder out Black's king."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Ke2",
+          "correct": true,
+          "feedback": "Active king play! You immediately block Black's invasion squares and prepare Kd2-c3.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "h3",
+          "correct": false,
+          "feedback": "Pushing flank pawns wastes precious time while Black's king invades d3! Centralize your king with Ke2.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "endgames-ocb-fortress-08",
+      "version": 1,
+      "stage": "endgames",
+      "title": "Opposite-colored bishop fortress",
+      "idea": "Even down two pawns with opposite-colored bishops, you can draw effortlessly by placing your king and bishop on squares of your bishop's color to blockade both pawns forever.",
+      "exampleFen": "8/3k2b1/8/2PP4/2B5/4K3/8/8 b - - 0 1",
+      "exampleMoves": [
+        "Bf8",
+        "c6+",
+        "Kc7"
+      ],
+      "exampleNote": "1...Bf8! immediately attacks c5 on dark squares. Even if White pushes 2.c6+, 2...Kc7 sets up an unbreakable dark-square blockade—White's light-squared bishop can never touch c7 or d6!",
+      "fen": "8/3k2b1/8/2PP4/2B5/4K3/8/8 b - - 0 1",
+      "playOutFen": "5b2/2k5/2P5/3P4/2B5/4K3/8/8 w - - 1 3",
+      "hints": [
+        "Your bishop controls dark squares, while White's bishop can never attack dark squares.",
+        "Swing your bishop to f8 to attack c5 and lock both pawns onto dark squares alongside your king."
+      ],
+      "source": "classical endgame theory (OCB fortress)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Bf8",
+          "correct": true,
+          "feedback": "Impenetrable fortress! Attacking c5 forces White's pawns onto dark squares where your bishop and king blockade them forever.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Bh6+",
+          "correct": true,
+          "feedback": "Checking first before rerouting to f8/d6 also holds the dark-square fortress cleanly!",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Kc7",
+          "correct": false,
+          "feedback": "Kc7 allows White to push d6+ and gain space before your bishop controls the a3-f8 diagonal. Play Bf8 first!",
+          "children": []
+        }
+      ]
+    }
+  ]
+}

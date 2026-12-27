@@ -1,13 +1,16 @@
-import { Move, Position, splitmix64 } from './core';
+import { probeOpeningBook } from './book';
+import { makeMove, Move, Position, splitmix64 } from './core';
 import { EvalBreakdown, evaluate } from './eval';
-import { CandidateMove, MATE_THRESHOLD, search } from './search';
+import { CandidateMove, MATE_THRESHOLD, search, SearchResult } from './search';
 
 export type LevelId =
   | 'novice'
   | 'casual'
   | 'club-beginner'
   | 'club-intermediate'
-  | 'steady';
+  | 'steady'
+  | 'advanced'
+  | 'master';
 
 export interface LevelConfig {
   id: LevelId;
@@ -20,6 +23,8 @@ export interface LevelConfig {
   temperatureCp: number;
   tacticalOversightPct: number;
   alwaysPlayMateInOne: boolean;
+  /** Maximum ply index (1-based) up to which this tier consults the offline opening book. */
+  maxBookPly: number;
 }
 
 export const LEVELS: LevelConfig[] = [
@@ -35,6 +40,7 @@ export const LEVELS: LevelConfig[] = [
     temperatureCp: 110,
     tacticalOversightPct: 40,
     alwaysPlayMateInOne: false,
+    maxBookPly: 2,
   },
   {
     id: 'casual',
@@ -42,12 +48,13 @@ export const LEVELS: LevelConfig[] = [
     estimatedElo: 850,
     description:
       'Spots immediate captures and mate-in-one, with occasional positional inaccuracies.',
-    maxDepth: 2,
-    maxNodes: 5_000,
-    maxEvalDropCp: 160,
-    temperatureCp: 75,
-    tacticalOversightPct: 25,
+    maxDepth: 3,
+    maxNodes: 6_000,
+    maxEvalDropCp: 150,
+    temperatureCp: 70,
+    tacticalOversightPct: 22,
     alwaysPlayMateInOne: true,
+    maxBookPly: 4,
   },
   {
     id: 'club-beginner',
@@ -55,12 +62,13 @@ export const LEVELS: LevelConfig[] = [
     estimatedElo: 1100,
     description:
       'Plays principled openings and guards against basic forks while leaving room for steady plans.',
-    maxDepth: 3,
-    maxNodes: 10_000,
-    maxEvalDropCp: 100,
-    temperatureCp: 48,
-    tacticalOversightPct: 12,
+    maxDepth: 4,
+    maxNodes: 15_000,
+    maxEvalDropCp: 95,
+    temperatureCp: 45,
+    tacticalOversightPct: 10,
     alwaysPlayMateInOne: true,
+    maxBookPly: 6,
   },
   {
     id: 'club-intermediate',
@@ -68,25 +76,55 @@ export const LEVELS: LevelConfig[] = [
     estimatedElo: 1350,
     description:
       'Calculates short tactical sequences cleanly and punishes hanging pieces consistently.',
-    maxDepth: 3,
-    maxNodes: 20_000,
-    maxEvalDropCp: 55,
-    temperatureCp: 28,
-    tacticalOversightPct: 4,
+    maxDepth: 5,
+    maxNodes: 40_000,
+    maxEvalDropCp: 50,
+    temperatureCp: 25,
+    tacticalOversightPct: 3,
     alwaysPlayMateInOne: true,
+    maxBookPly: 8,
   },
   {
     id: 'steady',
     name: 'Steady',
     estimatedElo: 1600,
     description:
-      'Full node-budgeted alpha-beta play with tight candidate selection and reliable endgame technique.',
-    maxDepth: 4,
-    maxNodes: 35_000,
-    maxEvalDropCp: 15,
+      'Solid tournament play with classical opening theory, clean tactics, and reliable endgame technique.',
+    maxDepth: 6,
+    maxNodes: 100_000,
+    maxEvalDropCp: 20,
     temperatureCp: 12,
     tacticalOversightPct: 0,
     alwaysPlayMateInOne: true,
+    maxBookPly: 10,
+  },
+  {
+    id: 'advanced',
+    name: 'Advanced',
+    estimatedElo: 1850,
+    description:
+      'Deep PVS + LMR calculation with sharp positional awareness, opening repertoire variety, and precise conversions.',
+    maxDepth: 8,
+    maxNodes: 250_000,
+    maxEvalDropCp: 8,
+    temperatureCp: 6,
+    tacticalOversightPct: 0,
+    alwaysPlayMateInOne: true,
+    maxBookPly: 12,
+  },
+  {
+    id: 'master',
+    name: 'Master',
+    estimatedElo: 2100,
+    description:
+      'Full-strength clean-room calculation with zero intentional eval drop, full opening book depth, and ruthless endgame mop-up.',
+    maxDepth: 10,
+    maxNodes: 600_000,
+    maxEvalDropCp: 0,
+    temperatureCp: 0,
+    tacticalOversightPct: 0,
+    alwaysPlayMateInOne: true,
+    maxBookPly: 14,
   },
 ];
 
@@ -106,6 +144,8 @@ export interface LevelMoveDecision {
   nodes: number;
   seed: number;
   evalAfter: EvalBreakdown;
+  fromBook?: boolean;
+  openingName?: string;
 }
 
 export interface HintDecision {
@@ -150,23 +190,50 @@ export function pickWeightedCandidate(
   return pool[0];
 }
 
-/** Exact TypeScript mirror of `crates/chess-opponent/src/levels.rs::choose_level_move`. */
-export function chooseLevelMove(
+export function estimatedPlyFromPosition(pos: Position): number {
+  return (Math.max(1, pos.fullmoveNumber) - 1) * 2 + (pos.sideToMove === 'w' ? 1 : 2);
+}
+
+/** Runs the single deterministic level-budgeted search shared by baseline and plan selection. */
+export function runLevelSearch(
   pos: Position,
   level: LevelConfig,
-  seed: number
-): LevelMoveDecision | null {
+  seed: number,
+  rootWindowMargin?: number
+): SearchResult {
   const rotHash = ((pos.hash << 13n) | (pos.hash >> 51n)) & MASK64;
   const roll = Number(splitmix64(BigInt(seed >>> 0) ^ rotHash) % 100n);
   const oversight = roll < level.tacticalOversightPct && level.maxDepth > 1;
   const effectiveDepth = oversight ? level.maxDepth - 1 : level.maxDepth;
   const effectiveNodes = oversight ? Math.max(500, Math.trunc(level.maxNodes / 2)) : level.maxNodes;
+  const ttEntries = level.maxNodes >= 200_000 ? 65_536 : 32_768;
 
-  const result = search(
+  const computedMargin =
+    rootWindowMargin !== undefined
+      ? rootWindowMargin
+      : level.maxEvalDropCp === 0
+        ? 0
+        : level.maxEvalDropCp + 40;
+
+  return search(
     pos,
-    { maxDepth: effectiveDepth, maxNodes: effectiveNodes, ttEntries: 16_384 },
+    {
+      maxDepth: effectiveDepth,
+      maxNodes: effectiveNodes,
+      ttEntries,
+      rootWindowMargin: computedMargin,
+    },
     seed
   );
+}
+
+/** Selects the baseline (no-plan) move from an already-computed `SearchResult`. */
+export function selectBaselineFromSearch(
+  pos: Position,
+  level: LevelConfig,
+  seed: number,
+  result: SearchResult
+): LevelMoveDecision | null {
   const best = result.candidates[0];
   if (!best) return null;
 
@@ -215,10 +282,46 @@ export function chooseLevelMove(
   };
 }
 
+/** Exact TypeScript mirror of `crates/chess-opponent/src/levels.rs::choose_level_move`. */
+export function chooseLevelMove(
+  pos: Position,
+  level: LevelConfig,
+  seed: number
+): LevelMoveDecision | null {
+  const ply = estimatedPlyFromPosition(pos);
+  const bookHit = probeOpeningBook(pos, ply, level.maxBookPly, seed);
+  if (bookHit) {
+    const evalAfter = evaluate(makeMove(pos, bookHit.mv));
+    const botScore = pos.sideToMove === 'w' ? evalAfter.whiteCp : -evalAfter.whiteCp;
+    return {
+      mv: bookHit.mv,
+      san: bookHit.san,
+      levelId: level.id,
+      bestScoreCp: botScore,
+      chosenScoreCp: botScore,
+      evalDropCp: 0,
+      candidatesConsidered: bookHit.candidatesInBook,
+      depthReached: 0,
+      nodes: 0,
+      seed,
+      evalAfter,
+      fromBook: true,
+      openingName: bookHit.opening,
+    };
+  }
+
+  const result = runLevelSearch(pos, level, seed);
+  return selectBaselineFromSearch(pos, level, seed, result);
+}
+
 /** Beginner hint strictly grounded in separated `EvalTerms` deltas (Principle #4). */
 export function computeHint(pos: Position, seed: number): HintDecision | null {
   const before = evaluate(pos);
-  const res = search(pos, { maxDepth: 3, maxNodes: 12_000, ttEntries: 16_384 }, seed);
+  const res = search(
+    pos,
+    { maxDepth: 4, maxNodes: 20_000, ttEntries: 16_384, rootWindowMargin: 40 },
+    seed
+  );
   const best = res.candidates[0];
   if (!best) return null;
 

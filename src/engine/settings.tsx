@@ -3,14 +3,83 @@ import { LevelId } from './opponent';
 
 export type BoardThemeId = 'tournament' | 'walnut' | 'slate';
 export type ColorPreference = 'w' | 'b' | 'random';
+export type TimeControlId =
+  | 'unlimited'
+  | 'bullet-3-2'
+  | 'blitz-5-3'
+  | 'rapid-10-5'
+  | 'rapid-15-10'
+  | 'classical-30-0';
+
+export interface TimeControlConfig {
+  id: TimeControlId;
+  label: string;
+  shortLabel: string;
+  initialMs: number;
+  incrementMs: number;
+  pgnTag: string;
+}
+
+export const TIME_CONTROLS: Record<TimeControlId, TimeControlConfig> = {
+  unlimited: {
+    id: 'unlimited',
+    label: 'Unlimited (No Clock)',
+    shortLabel: 'Unlimited',
+    initialMs: 0,
+    incrementMs: 0,
+    pgnTag: '-',
+  },
+  'bullet-3-2': {
+    id: 'bullet-3-2',
+    label: 'Bullet 3 + 2',
+    shortLabel: '3+2',
+    initialMs: 180_000,
+    incrementMs: 2_000,
+    pgnTag: '180+2',
+  },
+  'blitz-5-3': {
+    id: 'blitz-5-3',
+    label: 'Blitz 5 + 3',
+    shortLabel: '5+3',
+    initialMs: 300_000,
+    incrementMs: 3_000,
+    pgnTag: '300+3',
+  },
+  'rapid-10-5': {
+    id: 'rapid-10-5',
+    label: 'Rapid 10 + 5',
+    shortLabel: '10+5',
+    initialMs: 600_000,
+    incrementMs: 5_000,
+    pgnTag: '600+5',
+  },
+  'rapid-15-10': {
+    id: 'rapid-15-10',
+    label: 'Rapid 15 + 10',
+    shortLabel: '15+10',
+    initialMs: 900_000,
+    incrementMs: 10_000,
+    pgnTag: '900+10',
+  },
+  'classical-30-0': {
+    id: 'classical-30-0',
+    label: 'Classical 30 + 0',
+    shortLabel: '30+0',
+    initialMs: 1_800_000,
+    incrementMs: 0,
+    pgnTag: '1800+0',
+  },
+};
 
 export interface AppSettings {
   soundEnabled: boolean;
   boardTheme: BoardThemeId;
   showCoordinates: boolean;
   showLegalMoves: boolean;
+  pieceAnimations: boolean;
   defaultLevelId: LevelId;
   defaultColor: ColorPreference;
+  timeControlId: TimeControlId;
   gameSeed: number;
   showLiveConfidencePrompt: boolean;
 }
@@ -20,8 +89,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   boardTheme: 'tournament',
   showCoordinates: true,
   showLegalMoves: true,
+  pieceAnimations: true,
   defaultLevelId: 'casual',
   defaultColor: 'w',
+  timeControlId: 'rapid-15-10',
   gameSeed: 2026,
   showLiveConfidencePrompt: true,
 };
@@ -110,6 +181,10 @@ export function loadAppSettings(): AppSettings {
         typeof parsed.showLegalMoves === 'boolean'
           ? parsed.showLegalMoves
           : DEFAULT_SETTINGS.showLegalMoves,
+      pieceAnimations:
+        typeof parsed.pieceAnimations === 'boolean'
+          ? parsed.pieceAnimations
+          : DEFAULT_SETTINGS.pieceAnimations,
       defaultLevelId:
         typeof parsed.defaultLevelId === 'string'
           ? (parsed.defaultLevelId as LevelId)
@@ -120,6 +195,10 @@ export function loadAppSettings(): AppSettings {
         parsed.defaultColor === 'random'
           ? parsed.defaultColor
           : DEFAULT_SETTINGS.defaultColor,
+      timeControlId:
+        typeof parsed.timeControlId === 'string' && parsed.timeControlId in TIME_CONTROLS
+          ? (parsed.timeControlId as TimeControlId)
+          : DEFAULT_SETTINGS.timeControlId,
       gameSeed:
         typeof parsed.gameSeed === 'number' && Number.isFinite(parsed.gameSeed)
           ? Math.max(0, Math.floor(parsed.gameSeed))

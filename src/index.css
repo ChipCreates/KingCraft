@@ -64,3 +64,23 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #3a5280;
 }
+
+@keyframes kc-piece-glide {
+  from {
+    transform: translate3d(var(--kc-glide-x, 0%), var(--kc-glide-y, 0%), 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.kc-piece-glide {
+  animation: kc-piece-glide 125ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc-piece-glide {
+    animation: none;
+  }
+}

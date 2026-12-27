@@ -114,6 +114,7 @@ pub fn level2_acceptable_replies(
         max_depth: LEVEL2_MAX_DEPTH,
         max_nodes: LEVEL2_MAX_NODES,
         tt_entries: 16_384,
+        root_window_margin: Some(LEVEL2_MARGIN_CP + 20),
     };
     let result = search(pos_after_player_move, limits, seed);
     let best = result.candidates.first()?;

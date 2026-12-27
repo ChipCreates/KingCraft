@@ -153,7 +153,7 @@ function AppShell() {
                 KingCraft
               </span>
               <span className="text-xs font-semibold text-[#E5B84B] mt-0.5">
-                Play · Learn · Enjoy
+                Strategy in plain sight
               </span>
             </div>
           </button>

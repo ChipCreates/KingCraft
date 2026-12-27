@@ -100,6 +100,19 @@ pub fn bot_move_for_level(
     Ok((snapshot(&next), decision))
 }
 
+/// Rebuilds a `Position` from `start_fen` and a UCI move history so Zobrist threefold
+/// repetition history is preserved across the WASM/Worker boundary.
+pub fn position_from_history(start_fen: &str, uci_moves: &[String]) -> Result<Position, String> {
+    let mut pos = Position::from_fen(start_fen).map_err(|e| e.to_string())?;
+    for (idx, uci) in uci_moves.iter().enumerate() {
+        let mv = pos
+            .parse_uci(uci)
+            .map_err(|e| format!("ply {}: {}", idx + 1, e))?;
+        pos = pos.make_move(mv);
+    }
+    Ok(pos)
+}
+
 /// Phase 5: Selects a calibrated opponent move with an active confessed plan and dual-run honesty log.
 pub fn bot_move_with_plan(
     fen: &str,
@@ -116,11 +129,37 @@ pub fn bot_move_with_plan(
     Ok((snapshot(&next), planned))
 }
 
+/// History-aware variant of `bot_move_with_plan` preserving threefold repetition memory.
+pub fn bot_move_with_plan_history(
+    start_fen: &str,
+    uci_moves: &[String],
+    level_id: LevelId,
+    plan_state: &PlanState,
+    ply: u16,
+    seed: u64,
+) -> Result<(GameSnapshotDto, PlannedMoveDecision), String> {
+    let pos = position_from_history(start_fen, uci_moves)?;
+    let cfg = level_config(level_id);
+    let planned = choose_planned_move(&pos, &cfg, plan_state, ply, seed)
+        .ok_or_else(|| "No legal moves available for opponent".to_string())?;
+    let next = pos.make_move(planned.decision.mv);
+    Ok((snapshot(&next), planned))
+}
+
 /// Computes a single beginner hint strictly from separated `chess-engine` evaluation terms.
 pub fn compute_hint(fen: &str, seed: u64) -> Result<HintResponseDto, String> {
     let pos = Position::from_fen(fen).map_err(|e| e.to_string())?;
     let before = evaluate(&pos);
-    let res = search(&pos, SearchLimits { max_depth: 3, max_nodes: 15_000, tt_entries: 16_384 }, seed);
+    let res = search(
+        &pos,
+        SearchLimits {
+            max_depth: 3,
+            max_nodes: 15_000,
+            tt_entries: 16_384,
+            root_window_margin: Some(40),
+        },
+        seed,
+    );
     let best = res
         .candidates
         .first()
@@ -222,6 +261,193 @@ pub fn default_start_fen() -> &'static str {
     START_FEN
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PlayerMoveEvalDto {
+    pub played_san: String,
+    pub best_san: String,
+    pub drop_cp: i32,
+    pub solid: bool,
+}
+
+/// History-aware hint computation preserving repetition memory.
+pub fn compute_hint_history(
+    start_fen: &str,
+    uci_moves: &[String],
+    seed: u64,
+) -> Result<HintResponseDto, String> {
+    let pos = position_from_history(start_fen, uci_moves)?;
+    let before = evaluate(&pos);
+    let res = search(
+        &pos,
+        SearchLimits {
+            max_depth: 3,
+            max_nodes: 15_000,
+            tt_entries: 16_384,
+            root_window_margin: Some(40),
+        },
+        seed,
+    );
+    let best = res
+        .candidates
+        .first()
+        .ok_or_else(|| "No legal moves available".to_string())?;
+    let reason = explain_dominant_term_delta(&pos, &before, &best.eval_after, best.mv, best.mate_in);
+
+    Ok(HintResponseDto {
+        uci: best.mv.uci(),
+        san: best.san.clone(),
+        score_cp: best.score_cp,
+        primary_reason: reason,
+        eval_after: best.eval_after.clone(),
+    })
+}
+
+/// History-aware raw engine search preserving repetition memory.
+pub fn search_position_history(
+    start_fen: &str,
+    uci_moves: &[String],
+    max_depth: u8,
+    max_nodes: u64,
+    seed: u64,
+) -> Result<chess_engine::SearchResult, String> {
+    let pos = position_from_history(start_fen, uci_moves)?;
+    Ok(search(
+        &pos,
+        SearchLimits {
+            max_depth,
+            max_nodes,
+            tt_entries: 32_768,
+            root_window_margin: None,
+        },
+        seed,
+    ))
+}
+
+/// Off-thread confidence evaluation of a player's move against the engine's best move.
+pub fn evaluate_player_move_history(
+    start_fen: &str,
+    uci_moves: &[String],
+    played_move_uci: &str,
+    seed: u64,
+) -> Result<Option<PlayerMoveEvalDto>, String> {
+    let pos = position_from_history(start_fen, uci_moves)?;
+    let played_mv = pos.parse_uci(played_move_uci).map_err(|e| e.to_string())?;
+    let check = search(
+        &pos,
+        SearchLimits {
+            max_depth: 2,
+            max_nodes: 4_500,
+            tt_entries: 8_192,
+            root_window_margin: None,
+        },
+        seed,
+    );
+    let best = match check.candidates.first() {
+        Some(c) => c,
+        None => return Ok(None),
+    };
+    let played = match check.candidates.iter().find(|c| c.mv == played_mv) {
+        Some(c) => c,
+        None => return Ok(None),
+    };
+    let drop_cp = (best.score_cp - played.score_cp).max(0);
+    Ok(Some(PlayerMoveEvalDto {
+        played_san: played.san.clone(),
+        best_san: best.san.clone(),
+        drop_cp,
+        solid: drop_cp <= 50,
+    }))
+}
+
+#[cfg(feature = "wasm")]
+mod wasm_exports {
+    use super::*;
+    use wasm_bindgen::prelude::*;
+
+    fn parse_uci_list(uci_moves_json: &str) -> Result<Vec<String>, JsValue> {
+        if uci_moves_json.trim().is_empty() {
+            return Ok(Vec::new());
+        }
+        serde_json::from_str::<Vec<String>>(uci_moves_json)
+            .map_err(|e| JsValue::from_str(&format!("Invalid uci_moves JSON: {e}")))
+    }
+
+    fn parse_level_id(level_id: &str) -> Result<LevelId, JsValue> {
+        serde_json::from_str::<LevelId>(&format!("\"{level_id}\""))
+            .map_err(|e| JsValue::from_str(&format!("Invalid level_id '{level_id}': {e}")))
+    }
+
+    #[wasm_bindgen]
+    pub fn list_levels_json() -> Result<String, JsValue> {
+        serde_json::to_string(&list_levels())
+            .map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    #[wasm_bindgen]
+    pub fn bot_move_with_plan_json(
+        start_fen: &str,
+        uci_moves_json: &str,
+        level_id: &str,
+        plan_state_json: &str,
+        ply: u16,
+        seed: u32,
+    ) -> Result<String, JsValue> {
+        let uci_moves = parse_uci_list(uci_moves_json)?;
+        let lvl = parse_level_id(level_id)?;
+        let plan_state: PlanState = serde_json::from_str(plan_state_json)
+            .map_err(|e| JsValue::from_str(&format!("Invalid plan_state JSON: {e}")))?;
+        let (_, planned) =
+            bot_move_with_plan_history(start_fen, &uci_moves, lvl, &plan_state, ply, seed as u64)
+                .map_err(|e| JsValue::from_str(&e))?;
+        serde_json::to_string(&planned).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    #[wasm_bindgen]
+    pub fn compute_hint_json(
+        start_fen: &str,
+        uci_moves_json: &str,
+        seed: u32,
+    ) -> Result<String, JsValue> {
+        let uci_moves = parse_uci_list(uci_moves_json)?;
+        let hint = compute_hint_history(start_fen, &uci_moves, seed as u64)
+            .map_err(|e| JsValue::from_str(&e))?;
+        serde_json::to_string(&hint).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    #[wasm_bindgen]
+    pub fn search_position_json(
+        start_fen: &str,
+        uci_moves_json: &str,
+        max_depth: u8,
+        max_nodes: u32,
+        seed: u32,
+    ) -> Result<String, JsValue> {
+        let uci_moves = parse_uci_list(uci_moves_json)?;
+        let res = search_position_history(
+            start_fen,
+            &uci_moves,
+            max_depth,
+            max_nodes as u64,
+            seed as u64,
+        )
+        .map_err(|e| JsValue::from_str(&e))?;
+        serde_json::to_string(&res).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    #[wasm_bindgen]
+    pub fn evaluate_player_move_json(
+        start_fen: &str,
+        uci_moves_json: &str,
+        played_move_uci: &str,
+        seed: u32,
+    ) -> Result<String, JsValue> {
+        let uci_moves = parse_uci_list(uci_moves_json)?;
+        let res = evaluate_player_move_history(start_fen, &uci_moves, played_move_uci, seed as u64)
+            .map_err(|e| JsValue::from_str(&e))?;
+        serde_json::to_string(&res).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -236,5 +462,14 @@ mod tests {
             bot_move_for_level(&after_player.fen, LevelId::Casual, 42).unwrap();
         assert_eq!(after_bot.side_to_move, "w");
         assert!(!decision.san.is_empty());
+    }
+
+    #[test]
+    fn evaluates_player_move_via_history() {
+        let res = evaluate_player_move_history(START_FEN, &[], "e2e4", 42)
+            .unwrap()
+            .expect("e2e4 should be evaluated");
+        assert_eq!(res.played_san, "e4");
+        assert!(res.drop_cp >= 0);
     }
 }

@@ -20,14 +20,19 @@ import {
   BOARD_THEMES,
   BoardThemeId,
   ColorPreference,
+  TIME_CONTROLS,
+  TimeControlId,
   useAppSettings,
 } from '../engine/settings';
-import { clearSavedGames, loadSavedGames } from '../engine/storage';
 import {
-  exportTutorProfileJson,
-  importTutorProfileJson,
-  loadTutorProfile,
-} from '../engine/tutorStore';
+  clearSavedGamesAsync,
+  formatFullBackupJson,
+  getSavedGamesCountAsync,
+  importFullBackupJson,
+  loadSavedGames,
+  loadSavedGamesAsync,
+} from '../engine/storage';
+import { loadTutorProfile } from '../engine/tutorStore';
 
 export type SettingsNavTarget = 'play' | 'historic' | 'tutor' | 'lab' | 'settings';
 
@@ -49,30 +54,48 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    setSavedCount(loadSavedGames().length);
+    let active = true;
+    void getSavedGamesCountAsync().then((count) => {
+      if (active) setSavedCount(count);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleExportProfile = () => {
+  const handleExportProfile = async () => {
     const profile = loadTutorProfile();
-    const json = exportTutorProfileJson(profile);
+    const games = await loadSavedGamesAsync();
+    const json = formatFullBackupJson(profile, games);
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `kingcraft-profile-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `kingcraft-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setStatusMessage('Exported offline profile backup JSON.');
+    setStatusMessage(
+      `Exported offline backup JSON (profile + ${games.length} archived ${games.length === 1 ? 'game' : 'games'}).`
+    );
   };
 
   const handleImportProfile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const raw = await file.text();
-    const res = importTutorProfileJson(raw);
+    const res = await importFullBackupJson(raw);
     if (res.ok) {
+      const count = await getSavedGamesCountAsync();
+      setSavedCount(count);
       onProfileImported?.();
-      setStatusMessage('Imported profile backup successfully.');
+      if (res.importedGames > 0) {
+        onGamesArchiveCleared?.();
+      }
+      setStatusMessage(
+        res.importedGames > 0
+          ? `Imported profile + ${res.importedGames} archived ${res.importedGames === 1 ? 'game' : 'games'} successfully.`
+          : 'Imported profile backup successfully.'
+      );
     } else {
       setStatusMessage(res.error);
     }
@@ -98,12 +121,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setStatusMessage(`Exported ${WORKSPACE_FILES.length} Rust workspace files.`);
   };
 
-  const handleClearGames = () => {
-    clearSavedGames();
+  const handleClearGames = async () => {
+    await clearSavedGamesAsync();
     setSavedCount(0);
     setConfirmClearGames(false);
     onGamesArchiveCleared?.();
-    setStatusMessage('Cleared local game archive on this device.');
+    setStatusMessage('Cleared IndexedDB game archive on this device.');
   };
 
   const randomizeSeed = () => {
@@ -255,8 +278,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               (v) => updateSettings({ showLegalMoves: v })
             )}
             {renderToggle(
+              'Piece Glide Animations',
+              'Smooth 125ms hardware-accelerated piece movement on replies and history steps.',
+              settings.pieceAnimations,
+              (v) => updateSettings({ pieceAnimations: v })
+            )}
+            {renderToggle(
               'Move Sound Effects',
-              'Synthesized audio cues for moves, captures, checks, and game end.',
+              'Physical-modeled wooden placement, capture, castle, check, and game-end audio.',
               settings.soundEnabled,
               (v) => updateSettings({ soundEnabled: v })
             )}
@@ -319,6 +348,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               ))}
             </select>
             <p className="text-xs text-[#B4C0D4] leading-relaxed">{activeLevel.description}</p>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="kc-timecontrol-select" className="text-xs font-semibold text-[#B4C0D4]">
+                Time Control
+              </label>
+              <span className="font-mono text-xs tabular-nums text-[#E5B84B]">
+                {TIME_CONTROLS[settings.timeControlId].shortLabel}
+              </span>
+            </div>
+            <select
+              id="kc-timecontrol-select"
+              value={settings.timeControlId}
+              onChange={(e) =>
+                updateSettings({ timeControlId: e.target.value as TimeControlId })
+              }
+              className="w-full px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] focus:outline-none focus:border-[#E5B84B]"
+            >
+              {(Object.keys(TIME_CONTROLS) as TimeControlId[]).map((id) => (
+                <option key={id} value={id}>
+                  {TIME_CONTROLS[id].label}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-[#B4C0D4] leading-relaxed">
+              Applies to new games. Timed modes enforce Fischer increment and FIDE flagging rules.
+            </p>
           </div>
 
           <div className="flex items-end gap-2">
@@ -390,11 +447,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               type="button"
-              onClick={handleExportProfile}
+              onClick={() => void handleExportProfile()}
               className="py-2.5 px-3 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#E5B84B]/90 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              Export Profile (.json)
+              Export Backup (.json)
             </button>
 
             <button

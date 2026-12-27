@@ -581,6 +581,32 @@ impl Position {
         next
     }
 
+    /// Plays a null (pass) move for Null-Move Pruning inside search.
+    pub fn make_null_move(&self) -> Self {
+        let mut next = self.clone();
+        if let Some(ep) = next.ep_square {
+            next.hash ^= zobrist_ep(ep.file());
+            next.ep_square = None;
+        }
+        next.halfmove_clock += 1;
+        if next.side_to_move == Color::Black {
+            next.fullmove_number += 1;
+        }
+        next.side_to_move = next.side_to_move.opposite();
+        next.hash ^= zobrist_side();
+        next
+    }
+
+    /// True when `color` has at least one knight, bishop, rook, or queen (guards NMP against zugzwang).
+    pub fn has_non_pawn_material(&self, color: Color) -> bool {
+        let c = color.index();
+        (self.pieces[c][PieceKind::Knight.index()]
+            | self.pieces[c][PieceKind::Bishop.index()]
+            | self.pieces[c][PieceKind::Rook.index()]
+            | self.pieces[c][PieceKind::Queen.index()])
+            != 0
+    }
+
     pub fn legal_moves(&self) -> Vec<Move> {
         let mut moves = Vec::with_capacity(48);
         self.generate_pseudo_legal(&mut moves);

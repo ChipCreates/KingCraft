@@ -1,6 +1,8 @@
+import { probeOpeningBook } from './book';
 import {
   Color,
   kingSquare,
+  makeMove,
   movesEqual,
   oppositeColor,
   Position,
@@ -10,12 +12,13 @@ import {
 } from './core';
 import { EvalBreakdown, evaluate } from './eval';
 import {
-  chooseLevelMove,
   LevelConfig,
   LevelMoveDecision,
   pickWeightedCandidate,
+  runLevelSearch,
+  selectBaselineFromSearch,
 } from './opponent';
-import { CandidateMove, MATE_THRESHOLD, search } from './search';
+import { CandidateMove, MATE_THRESHOLD } from './search';
 
 export const INITIAL_PLAN_HOLD_PLIES = 8;
 export const MAX_PLAN_EVAL_SACRIFICE_CP = 75;
@@ -412,23 +415,63 @@ export function choosePlannedMove(
     activePlan = selectBestPlan(pos, beforeEval, bot, ply, seed);
   }
 
-  // Run #1: Baseline (no plan bonus), exact same seed
-  const baseline = chooseLevelMove(pos, level, seed);
-  if (!baseline) return null;
+  // 1b. Curated offline opening book lookup (deterministic, zero eval drop, planChangedChoice = false)
+  const bookHit = probeOpeningBook(pos, ply, level.maxBookPly, seed);
+  if (bookHit) {
+    const evalAfter = evaluate(makeMove(pos, bookHit.mv));
+    const botScore = bot === 'w' ? evalAfter.whiteCp : -evalAfter.whiteCp;
+    const held = Math.max(0, ply - activePlan.startedAtPly);
+    const cooldownRemainingPlies = Math.max(0, activePlan.minHoldPlies - held);
+    return {
+      decision: {
+        mv: bookHit.mv,
+        san: bookHit.san,
+        levelId: level.id,
+        bestScoreCp: botScore,
+        chosenScoreCp: botScore,
+        evalDropCp: 0,
+        candidatesConsidered: bookHit.candidatesInBook,
+        depthReached: 0,
+        nodes: 0,
+        seed,
+        evalAfter,
+        fromBook: true,
+        openingName: bookHit.opening,
+      },
+      planState: { active: activePlan },
+      logEntry: {
+        ply,
+        plan: activePlan.plan,
+        target: activePlan.target,
+        move: bookHit.san,
+        baselineMove: bookHit.san,
+        planChangedChoice: false,
+        evalGivenUp: 0,
+        planBonusCp: 0,
+        cooldownRemainingPlies,
+        ...(abandonedPrevious ? { abandonedPrevious } : {}),
+      },
+    };
+  }
 
-  const rotHash = ((pos.hash << 13n) | (pos.hash >> 51n)) & MASK64;
-  const roll = Number(splitmix64(BigInt(seed >>> 0) ^ rotHash) % 100n);
-  const oversight = roll < level.tacticalOversightPct && level.maxDepth > 1;
-  const effectiveDepth = oversight ? level.maxDepth - 1 : level.maxDepth;
-  const effectiveNodes = oversight ? Math.max(500, Math.trunc(level.maxNodes / 2)) : level.maxNodes;
+  // Cap plan sacrifice tighter on Advanced (~1850) and Master (~2100) to protect GM Elo ceiling,
+  // while always remaining strictly <= MAX_PLAN_EVAL_SACRIFICE_CP (75 cp).
+  const tierPlanSacrificeCap =
+    level.id === 'master'
+      ? 15
+      : level.id === 'advanced'
+        ? 30
+        : MAX_PLAN_EVAL_SACRIFICE_CP;
 
-  const searchRes = search(
-    pos,
-    { maxDepth: effectiveDepth, maxNodes: effectiveNodes, ttEntries: 16_384 },
-    seed
-  );
+  // Single deterministic search shared by Run #1 (baseline) and Run #2 (plan bonus)
+  const rootMargin = level.maxEvalDropCp + tierPlanSacrificeCap + 40;
+  const searchRes = runLevelSearch(pos, level, seed, rootMargin);
   const rawBest = searchRes.candidates[0];
   if (!rawBest) return null;
+
+  // Run #1: Baseline (no plan bonus), exact same seed
+  const baseline = selectBaselineFromSearch(pos, level, seed, searchRes);
+  if (!baseline) return null;
 
   let chosenCand: CandidateMove;
   let chosenBonus = 0;
@@ -437,13 +480,13 @@ export function choosePlannedMove(
     chosenCand = rawBest;
     chosenBonus = 0;
   } else {
-    // Run #2: With plan bonus, exact same seed, strictly capped at MAX_PLAN_EVAL_SACRIFICE_CP = 75
+    // Run #2: With plan bonus, exact same seed, strictly capped at tierPlanSacrificeCap <= 75
     const baselineNotMated = baseline.chosenScoreCp > -MATE_THRESHOLD;
     const planScored: { adj: CandidateMove; rawCp: number; bonus: number }[] = [];
 
     for (const c of searchRes.candidates) {
       const evalSacrifice = baseline.chosenScoreCp - c.scoreCp;
-      if (evalSacrifice > MAX_PLAN_EVAL_SACRIFICE_CP) continue;
+      if (evalSacrifice > tierPlanSacrificeCap) continue;
       if (baselineNotMated && c.scoreCp <= -MATE_THRESHOLD) continue;
 
       const bonus = computePlanMoveBonus(pos, beforeEval, c, activePlan, bot);

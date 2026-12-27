@@ -1,0 +1,85 @@
+/**
+ * Optional `chess-wasm` runtime bridge for the KingCraft Web Worker.
+ *
+ * Uses Vite's `import.meta.glob` so:
+ * - When `npm run build:wasm` has populated `src/wasm-pkg/chess_wasm.js`, the Worker
+ *   automatically initializes and executes the compiled Rust bitboard WASM binary.
+ * - When `src/wasm-pkg` is not built in the current environment, Vite bundles cleanly
+ *   and the Worker falls back seamlessly to the parity-verified TypeScript engine.
+ */
+
+export interface ChessWasmModule {
+  default: () => Promise<unknown>;
+  list_levels_json?: () => string;
+  bot_move_with_plan_json?: (
+    startFen: string,
+    uciMovesJson: string,
+    levelId: string,
+    planStateJson: string,
+    ply: number,
+    seed: number
+  ) => string;
+  compute_hint_json?: (startFen: string, uciMovesJson: string, seed: number) => string;
+  search_position_json?: (
+    startFen: string,
+    uciMovesJson: string,
+    maxDepth: number,
+    maxNodes: number,
+    seed: number
+  ) => string;
+  evaluate_player_move_json?: (
+    startFen: string,
+    uciMovesJson: string,
+    playedMoveUci: string,
+    seed: number
+  ) => string;
+}
+
+export type EngineRuntimeKind = 'wasm' | 'typescript';
+
+// Vite statically scans this glob at build time; returns {} if src/wasm-pkg is absent.
+const wasmLoaders = import.meta.glob('../wasm-pkg/chess_wasm.js') as Record<
+  string,
+  () => Promise<ChessWasmModule>
+>;
+
+let cachedModule: ChessWasmModule | null = null;
+let initPromise: Promise<ChessWasmModule | null> | null = null;
+let activeRuntime: EngineRuntimeKind = 'typescript';
+
+export function getActiveEngineRuntime(): EngineRuntimeKind {
+  return activeRuntime;
+}
+
+export async function loadWasmEngine(): Promise<ChessWasmModule | null> {
+  if (cachedModule) return cachedModule;
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    if (typeof WebAssembly === 'undefined') {
+      activeRuntime = 'typescript';
+      return null;
+    }
+
+    const loader = Object.values(wasmLoaders)[0];
+    if (!loader) {
+      activeRuntime = 'typescript';
+      return null;
+    }
+
+    try {
+      const mod = await loader();
+      if (typeof mod.default === 'function') {
+        await mod.default();
+      }
+      cachedModule = mod;
+      activeRuntime = 'wasm';
+      return mod;
+    } catch {
+      activeRuntime = 'typescript';
+      return null;
+    }
+  })();
+
+  return initPromise;
+}

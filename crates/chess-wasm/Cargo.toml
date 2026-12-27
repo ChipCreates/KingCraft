@@ -5,6 +5,13 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+wasm = ["dep:wasm-bindgen"]
+
 [dependencies]
 chess-core = { path = "../chess-core" }
 chess-engine = { path = "../chess-engine" }
@@ -13,3 +20,4 @@ chess-tutor = { path = "../chess-tutor" }
 chess-store = { path = "../chess-store" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+wasm-bindgen = { version = "0.2", optional = true }

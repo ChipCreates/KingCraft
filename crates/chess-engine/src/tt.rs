@@ -56,7 +56,7 @@ impl TranspositionTable {
         let idx = (key as usize) & self.mask;
         let replace = match self.entries[idx] {
             None => true,
-            Some(existing) => existing.key == key || depth >= existing.depth,
+            Some(existing) => depth >= existing.depth,
         };
         if replace {
             self.entries[idx] = Some(TTEntry {

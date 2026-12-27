@@ -1,4 +1,4 @@
-import coreCurriculumJson from '../../lessons/curriculum-v1.json';
+import coreCurriculumJson from '../../lessons/curriculum-v2.json';
 import {
   legalMoves,
   makeMove,
@@ -291,7 +291,12 @@ export function computeLevel2Challenge(
 ): Level2Challenge | null {
   const res = search(
     posAfterPlayerMove,
-    { maxDepth: LEVEL2_MAX_DEPTH, maxNodes: LEVEL2_MAX_NODES, ttEntries: 16_384 },
+    {
+      maxDepth: LEVEL2_MAX_DEPTH,
+      maxNodes: LEVEL2_MAX_NODES,
+      ttEntries: 16_384,
+      rootWindowMargin: LEVEL2_MARGIN_CP + 20,
+    },
     seed
   );
   const best = res.candidates[0];

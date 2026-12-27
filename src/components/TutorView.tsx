@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -10,6 +11,7 @@ import {
   RotateCcw,
   Settings,
   Sparkles,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -30,13 +32,13 @@ import { useAppSettings } from '../engine/settings';
 import { playChessSound } from '../engine/sound';
 import {
   BranchNode,
-  computeLevel2Challenge,
   CORE_CURRICULUM,
   evaluateLessonMove,
   getLevel1OpponentCaptures,
   gradeLevel1Captures,
   gradeLevel2Guess,
   Lesson,
+  LessonStage,
   LEVEL2_MARGIN_CP,
   Level1GradeResult,
   Level2Challenge,
@@ -53,7 +55,7 @@ import {
   summarizeCalibration,
   TutorProfile,
 } from '../engine/tutorStore';
-import type { WorkerRequest, WorkerResponse } from '../engine/engine.worker';
+import { engineWorkerClient } from '../engine/workerClient';
 import { BoardArrow, ChessBoard } from './ChessBoard';
 
 type LessonStep = 'idea' | 'example' | 'guess' | 'lookahead' | 'playout';
@@ -94,6 +96,9 @@ export const TutorView: React.FC<TutorViewProps> = ({
 
   const lessons = CORE_CURRICULUM.lessons;
   const [selectedLessonId, setSelectedLessonId] = useState<string>(lessons[0].id);
+  const [selectedStage, setSelectedStage] = useState<LessonStage>(lessons[0].stage);
+  const [mobileCurriculumOpen, setMobileCurriculumOpen] = useState<boolean>(false);
+  const [reviewStageFilter, setReviewStageFilter] = useState<LessonStage | 'all'>('all');
   const [step, setStep] = useState<LessonStep>('idea');
   const [showReviewPanel, setShowReviewPanel] = useState<boolean>(false);
 
@@ -153,25 +158,18 @@ export const TutorView: React.FC<TutorViewProps> = ({
   const [playOutThinking, setPlayOutThinking] = useState<boolean>(false);
   const [playOutMoves, setPlayOutMoves] = useState<string[]>([]);
 
-  const workerRef = useRef<Worker | null>(null);
-  const reqIdRef = useRef<number>(0);
+  const playOutTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    try {
-      workerRef.current = new Worker(new URL('../engine/engine.worker.ts', import.meta.url), {
-        type: 'module',
-      });
-    } catch {
-      workerRef.current = null;
-    }
     return () => {
-      workerRef.current?.terminate();
-      workerRef.current = null;
+      if (playOutTimerRef.current !== null) window.clearTimeout(playOutTimerRef.current);
     };
   }, []);
 
   const resetLessonStates = (target: Lesson, initialStep: LessonStep = 'idea') => {
     setSelectedLessonId(target.id);
+    setSelectedStage(target.stage);
+    setMobileCurriculumOpen(false);
     setStep(initialStep);
     setShowReviewPanel(false);
     setExamplePly(0);
@@ -240,6 +238,14 @@ export const TutorView: React.FC<TutorViewProps> = ({
     } else {
       setGuessSelectedSq(null);
     }
+  };
+
+  const handleGuessDrop = (from: number, to: number) => {
+    if (guessComplete) return;
+    const candidates = guessLegalMoves.filter((m) => m.from === from && m.to === to);
+    if (candidates.length === 0) return;
+    const chosen = candidates.find((m) => m.promotion === 'q') ?? candidates[0];
+    submitGuessMove(chosen);
   };
 
   const handleShowSolution = () => {
@@ -369,26 +375,20 @@ export const TutorView: React.FC<TutorViewProps> = ({
     if (step !== 'lookahead' || lookAheadMode !== 'level2') return;
     if (l2Challenge) return;
 
-    const reqId = ++reqIdRef.current;
+    const controller = new AbortController();
     setL2Loading(true);
     const fen = toFen(laPos);
     const seed = 42;
 
-    const worker = workerRef.current;
-    if (worker) {
-      const onMsg = (ev: MessageEvent<WorkerResponse>) => {
-        if (ev.data.id !== reqId || ev.data.type !== 'lookahead-l2') return;
-        worker.removeEventListener('message', onMsg);
-        setL2Challenge(ev.data.challenge);
+    void engineWorkerClient
+      .requestLevel2Challenge({ fen, seed }, controller.signal)
+      .then((challenge) => {
+        if (controller.signal.aborted) return;
+        setL2Challenge(challenge);
         setL2Loading(false);
-      };
-      worker.addEventListener('message', onMsg);
-      worker.postMessage({ id: reqId, type: 'lookahead-l2', fen, seed } satisfies WorkerRequest);
-      return () => worker.removeEventListener('message', onMsg);
-    } else {
-      setL2Challenge(computeLevel2Challenge(laPos, seed));
-      setL2Loading(false);
-    }
+      });
+
+    return () => controller.abort();
   }, [step, lookAheadMode, laPos, l2Challenge]);
 
   const handleL1SquareClick = (sq: number) => {
@@ -457,6 +457,33 @@ export const TutorView: React.FC<TutorViewProps> = ({
     }
   };
 
+  const handleL2Drop = (from: number, to: number) => {
+    if (l2Grade || !l2Challenge) return;
+    const matching = laLegalMoves.filter((m) => m.from === from && m.to === to);
+    if (matching.length === 0) return;
+    const chosen = matching.find((m) => m.promotion === 'q') ?? matching[0];
+    const san = moveToSan(laPos, chosen);
+    const grade = gradeLevel2Guess(l2Challenge, chosen, san);
+    setL2Grade(grade);
+    setL2SelectedSq(null);
+    setL2PosAfterReply(makeMove(laPos, grade.replyToPlay.mv));
+    setProfile(
+      appendConfidenceRecord(profile, {
+        lessonId: lesson.id,
+        lessonVersion: lesson.version,
+        exerciseKind: 'lookahead-level2',
+        movePath: ['lookahead-l2'],
+        hintsUsed: 0,
+        firstAttempt: laFirstAttempt,
+        rating: laConfidence,
+        correct: grade.accepted,
+        predictedReplySan: san,
+      })
+    );
+    setLaFirstAttempt(false);
+    playChessSound(grade.accepted ? 'game-end' : 'move', soundEnabledRef.current);
+  };
+
   const l1MarkedSquares = useMemo(() => {
     const map: Record<number, 'selected' | 'correct' | 'missed' | 'extra'> = {};
     if (!l1Grade) {
@@ -478,48 +505,46 @@ export const TutorView: React.FC<TutorViewProps> = ({
     if (playOutStatus.kind !== 'Ongoing') return;
     if (playOutPos.sideToMove === lessonPlayerColor) return;
 
-    const reqId = ++reqIdRef.current;
+    const controller = new AbortController();
     setPlayOutThinking(true);
     const fen = toFen(playOutPos);
-    const worker = workerRef.current;
 
-    const applyEngineReply = (bestMove: Move | null) => {
-      if (!bestMove) {
-        setPlayOutThinking(false);
-        return;
-      }
-      window.setTimeout(() => {
-        if (reqIdRef.current !== reqId) return;
-        const san = moveToSan(playOutPos, bestMove);
-        const next = makeMove(playOutPos, bestMove);
-        setPlayOutPos(next);
-        setPlayOutLastMove(bestMove);
-        setPlayOutMoves((m) => [...m, san]);
-        setPlayOutThinking(false);
-        playChessSound(
-          inCheck(next) ? 'check' : bestMove.isCapture ? 'capture' : 'move',
-          soundEnabledRef.current
-        );
-      }, 360);
+    void engineWorkerClient
+      .requestEngineMove(
+        {
+          fen,
+          maxDepth: 3,
+          maxNodes: 10_000,
+          seed: 100 + playOutMoves.length,
+        },
+        controller.signal
+      )
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        const bestMove = result?.bestMove ?? null;
+        if (!bestMove) {
+          setPlayOutThinking(false);
+          return;
+        }
+        playOutTimerRef.current = window.setTimeout(() => {
+          if (controller.signal.aborted) return;
+          const san = moveToSan(playOutPos, bestMove);
+          const next = makeMove(playOutPos, bestMove);
+          setPlayOutPos(next);
+          setPlayOutLastMove(bestMove);
+          setPlayOutMoves((m) => [...m, san]);
+          setPlayOutThinking(false);
+          playChessSound(
+            inCheck(next) ? 'check' : bestMove.isCapture ? 'capture' : 'move',
+            soundEnabledRef.current
+          );
+        }, 360);
+      });
+
+    return () => {
+      controller.abort();
+      if (playOutTimerRef.current !== null) window.clearTimeout(playOutTimerRef.current);
     };
-
-    if (worker) {
-      const onMsg = (ev: MessageEvent<WorkerResponse>) => {
-        if (ev.data.id !== reqId || ev.data.type !== 'engine-move') return;
-        worker.removeEventListener('message', onMsg);
-        applyEngineReply(ev.data.result?.bestMove ?? null);
-      };
-      worker.addEventListener('message', onMsg);
-      worker.postMessage({
-        id: reqId,
-        type: 'engine-move',
-        fen,
-        maxDepth: 3,
-        maxNodes: 10_000,
-        seed: 100 + playOutMoves.length,
-      } satisfies WorkerRequest);
-      return () => worker.removeEventListener('message', onMsg);
-    }
   }, [step, playOutPos, playOutStatus, lessonPlayerColor, playOutMoves.length]);
 
   const handlePlayOutClick = (sq: number) => {
@@ -549,6 +574,24 @@ export const TutorView: React.FC<TutorViewProps> = ({
     } else {
       setPlayOutSelectedSq(null);
     }
+  };
+
+  const handlePlayOutDrop = (from: number, to: number) => {
+    if (playOutThinking || playOutStatus.kind !== 'Ongoing') return;
+    if (playOutPos.sideToMove !== lessonPlayerColor) return;
+    const matching = playOutLegalMoves.filter((m) => m.from === from && m.to === to);
+    if (matching.length === 0) return;
+    const chosen = matching.find((m) => m.promotion === 'q') ?? matching[0];
+    const san = moveToSan(playOutPos, chosen);
+    const next = makeMove(playOutPos, chosen);
+    setPlayOutPos(next);
+    setPlayOutLastMove(chosen);
+    setPlayOutMoves((m) => [...m, san]);
+    setPlayOutSelectedSq(null);
+    playChessSound(
+      inCheck(next) ? 'check' : chosen.isCapture ? 'capture' : 'move',
+      soundEnabledRef.current
+    );
   };
 
   const calibration = useMemo(
@@ -584,6 +627,39 @@ export const TutorView: React.FC<TutorViewProps> = ({
   const currentStepIndex = STEP_LABELS.findIndex((s) => s.id === step);
   const flipped = lessonPlayerColor === 'b';
   const l1AllCaptures = useMemo(() => getLevel1OpponentCaptures(laPos), [laPos]);
+
+  const stageOrder: { id: LessonStage; short: string }[] = [
+    { id: 'basics', short: 'Basics' },
+    { id: 'openings', short: 'Openings' },
+    { id: 'middlegame', short: 'Middle' },
+    { id: 'endgames', short: 'Endgames' },
+  ];
+
+  const lessonsInSelectedStage = useMemo(
+    () => lessons.filter((l) => l.stage === selectedStage),
+    [lessons, selectedStage]
+  );
+
+  const stageCompletion = useMemo(() => {
+    const out: Record<LessonStage, { done: number; total: number }> = {
+      basics: { done: 0, total: 0 },
+      openings: { done: 0, total: 0 },
+      middlegame: { done: 0, total: 0 },
+      endgames: { done: 0, total: 0 },
+    };
+    for (const item of lessons) {
+      out[item.stage].total += 1;
+      const rec = profile.reviews.find((r) => r.lessonId === item.id);
+      if (rec && rec.streak > 0) out[item.stage].done += 1;
+    }
+    return out;
+  }, [lessons, profile.reviews]);
+
+  const totalCompletedLessons =
+    stageCompletion.basics.done +
+    stageCompletion.openings.done +
+    stageCompletion.middlegame.done +
+    stageCompletion.endgames.done;
 
   const activeConfidence = step === 'lookahead' ? laConfidence : confidence;
   const setActiveConfidence = (val: ConfidenceLevel) => {
@@ -636,38 +712,65 @@ export const TutorView: React.FC<TutorViewProps> = ({
                 </p>
               </div>
 
-              <div className="divide-y divide-[#2B3B59] border border-[#2B3B59] rounded-lg overflow-hidden bg-[#080D18]">
-                {lessons.map((item) => {
-                  const rec = profile.reviews.find((r) => r.lessonId === item.id);
-                  const now = Date.now();
-                  const due = !rec || new Date(rec.nextDueIso).getTime() <= now;
-                  const interval = rec ? REVIEW_INTERVALS_DAYS[rec.stageIndex] : null;
-                  return (
-                    <div
-                      key={item.id}
-                      className="p-3.5 flex items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-semibold text-[#F2F5FA]">{item.title}</div>
-                        <div className="text-[#B4C0D4] mt-0.5 tabular-nums">
-                          {STAGE_META[item.stage].label}
-                          {rec
-                            ? ` · Interval: ${interval}d · Streak ${rec.streak} · ${
-                                due ? 'Due now' : `Next ${rec.nextDueIso.slice(0, 10)}`
-                              }`
-                            : ' · Not started yet'}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => resetLessonStates(item, 'guess')}
-                        className="px-3 py-1.5 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#E5B84B]/90 whitespace-nowrap shrink-0 cursor-pointer"
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-[#080D18] border border-[#2B3B59] rounded-lg">
+                {(
+                  [
+                    ['all', `All (${lessons.length})`],
+                    ['basics', 'Basics'],
+                    ['openings', 'Openings'],
+                    ['middlegame', 'Middlegame'],
+                    ['endgames', 'Endgames'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setReviewStageFilter(id)}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap cursor-pointer ${
+                      reviewStageFilter === id
+                        ? 'bg-[#E5B84B] text-[#1E1404]'
+                        : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="divide-y divide-[#2B3B59] border border-[#2B3B59] rounded-lg overflow-hidden bg-[#080D18] max-h-[460px] overflow-y-auto">
+                {lessons
+                  .filter((item) => reviewStageFilter === 'all' || item.stage === reviewStageFilter)
+                  .map((item) => {
+                    const rec = profile.reviews.find((r) => r.lessonId === item.id);
+                    const now = Date.now();
+                    const due = !rec || new Date(rec.nextDueIso).getTime() <= now;
+                    const interval = rec ? REVIEW_INTERVALS_DAYS[rec.stageIndex] : null;
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-3.5 flex items-center justify-between gap-3 text-xs"
                       >
-                        {rec ? 'Review' : 'Start'}
-                      </button>
-                    </div>
-                  );
-                })}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#F2F5FA]">{item.title}</div>
+                          <div className="text-[#B4C0D4] mt-0.5 tabular-nums">
+                            {STAGE_META[item.stage].label}
+                            {rec
+                              ? ` · Interval: ${interval}d · Streak ${rec.streak} · ${
+                                  due ? 'Due now' : `Next ${rec.nextDueIso.slice(0, 10)}`
+                                }`
+                              : ' · Not started yet'}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => resetLessonStates(item, 'guess')}
+                          className="px-3 py-1.5 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#E5B84B]/90 whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          {rec ? 'Review' : 'Start'}
+                        </button>
+                      </div>
+                    );
+                  })}
               </div>
             </section>
 
@@ -731,53 +834,143 @@ export const TutorView: React.FC<TutorViewProps> = ({
         </div>
       ) : (
         /* MAIN 3-COLUMN ROYAL NAVY TUTOR WORKSPACE */
-        <div className="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_310px] gap-4 items-start">
-          {/* MOBILE TOP HEADER: Stage & Lesson Selector */}
+        <div className="grid grid-cols-1 lg:grid-cols-[272px_minmax(0,1fr)_310px] gap-4 items-start">
+          {/* MOBILE TOP HEADER: Current Lesson + Fly-Out Curriculum Trigger */}
           <div className="lg:hidden space-y-2">
-            <div className="flex items-center justify-between gap-2 bg-[#111B2E] border border-[#2B3B59] rounded-xl px-3 py-2">
+            <div className="flex items-center justify-between gap-2 bg-[#111B2E] border border-[#2B3B59] rounded-xl px-3 py-2.5">
               <div className="min-w-0">
                 <span className="text-xs font-semibold text-[#E5B84B]">
-                  Stage {currentLessonIndex + 1} / {lessons.length} ·{' '}
-                  {STAGE_META[lesson.stage].label}
+                  {STAGE_META[lesson.stage].label} · {currentLessonIndex + 1}/{lessons.length}
                 </span>
                 <h1 className="text-sm font-semibold text-[#F2F5FA] truncate">{lesson.title}</h1>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowReviewPanel(true)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#17243D] border border-[#2B3B59] shrink-0 cursor-pointer"
-              >
-                <Flame className="w-3.5 h-3.5 text-[#E5B84B]" />
-                <span className="font-mono text-xs tabular-nums text-[#F2F5FA]">
-                  {activeLessonReview
-                    ? `${REVIEW_INTERVALS_DAYS[activeLessonReview.stageIndex]}d`
-                    : '1d'}
-                </span>
-              </button>
-            </div>
-
-            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-              {lessons.map((item, idx) => {
-                const active = item.id === lesson.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => resetLessonStates(item, 'idea')}
-                    className={`shrink-0 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                      active
-                        ? 'bg-[#17243D] border-[#E5B84B] text-[#E5B84B]'
-                        : 'bg-[#111B2E] border-[#2B3B59] text-[#B4C0D4]'
-                    }`}
-                  >
-                    {idx + 1}. {item.title}
-                  </button>
-                );
-              })}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileCurriculumOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] text-xs font-semibold whitespace-nowrap cursor-pointer"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  Lessons
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReviewPanel(true)}
+                  aria-label="Open spaced review"
+                  className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#17243D] border border-[#2B3B59] shrink-0 cursor-pointer"
+                >
+                  <Flame className="w-3.5 h-3.5 text-[#E5B84B]" />
+                  <span className="font-mono text-xs tabular-nums text-[#F2F5FA]">
+                    {activeLessonReview
+                      ? `${REVIEW_INTERVALS_DAYS[activeLessonReview.stageIndex]}d`
+                      : '1d'}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* DESKTOP LEFT COLUMN: Four-Stage Core Curriculum */}
+          {/* MOBILE FLY-OUT CURRICULUM DRAWER */}
+          {mobileCurriculumOpen && (
+            <div className="lg:hidden fixed inset-0 z-50 flex">
+              <div
+                className="fixed inset-0 bg-[#050912]/75 backdrop-blur-xs"
+                onClick={() => setMobileCurriculumOpen(false)}
+                aria-hidden="true"
+              />
+              <aside
+                aria-label="Core curriculum drawer"
+                className="relative z-10 w-[88vw] max-w-[340px] h-full bg-[#111B2E] border-r border-[#2B3B59] p-4 flex flex-col gap-3 shadow-2xl"
+              >
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#2B3B59]">
+                  <div>
+                    <h2 className="text-sm font-semibold text-[#F2F5FA]">Core Curriculum</h2>
+                    <p className="font-mono text-[11px] tabular-nums text-[#B4C0D4]">
+                      {totalCompletedLessons} / {lessons.length} mastered
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileCurriculumOpen(false)}
+                    aria-label="Close lessons drawer"
+                    className="w-8 h-8 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#B4C0D4] hover:text-[#F2F5FA] flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1 p-1 bg-[#080D18] border border-[#2B3B59] rounded-lg">
+                  {stageOrder.map((st) => {
+                    const active = selectedStage === st.id;
+                    const stat = stageCompletion[st.id];
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setSelectedStage(st.id)}
+                        className={`px-2 py-1.5 rounded text-xs font-semibold flex items-center justify-between gap-1 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#E5B84B] text-[#1E1404]'
+                            : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+                        }`}
+                      >
+                        <span className="truncate">{st.short}</span>
+                        <span className="font-mono text-[10px] tabular-nums opacity-80">
+                          {stat.done}/{stat.total}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5">
+                  {lessonsInSelectedStage.map((item, idx) => {
+                    const active = item.id === lesson.id;
+                    const review = profile.reviews.find((r) => r.lessonId === item.id);
+                    const completed = Boolean(review && review.streak > 0);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => resetLessonStates(item, 'idea')}
+                        className={`w-full text-left p-2.5 rounded-lg border flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#17243D] border-[#E5B84B]'
+                            : 'bg-[#080D18] border-[#2B3B59] hover:bg-[#17243D]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p
+                            className={`text-xs font-semibold truncate ${
+                              active ? 'text-[#E5B84B]' : 'text-[#F2F5FA]'
+                            }`}
+                          >
+                            {idx + 1}. {item.title}
+                          </p>
+                          <p className="font-mono text-[11px] tabular-nums text-[#B4C0D4] mt-0.5 truncate">
+                            {completed && review
+                              ? `Reviewed · ${REVIEW_INTERVALS_DAYS[review.stageIndex]}d`
+                              : active
+                                ? `Step ${currentStepIndex + 1} of 5`
+                                : 'Ready to practice'}
+                          </p>
+                        </div>
+                        {active ? (
+                          <PlayCircle className="w-4 h-4 text-[#E5B84B] shrink-0" />
+                        ) : completed ? (
+                          <CheckCircle2 className="w-4 h-4 text-[#8BC38A] shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-[#B4C0D4] shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </aside>
+            </div>
+          )}
+
+          {/* DESKTOP LEFT COLUMN: Four-Stage Core Curriculum (32 Lessons) */}
           <aside
             aria-label="Core curriculum"
             className="hidden lg:flex bg-[#111B2E] border border-[#2B3B59] rounded-xl p-4 flex-col gap-2.5"
@@ -785,12 +978,41 @@ export const TutorView: React.FC<TutorViewProps> = ({
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#2B3B59]">
               <h1 className="text-base font-semibold text-[#F2F5FA]">Core Curriculum</h1>
               <span className="font-mono text-xs tabular-nums text-[#E5B84B]">
-                Stage {currentLessonIndex + 1}/{lessons.length}
+                {totalCompletedLessons}/{lessons.length}
               </span>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              {lessons.map((item, idx) => {
+            {/* 4-Stage Filter Tabs */}
+            <div className="grid grid-cols-2 gap-1 p-1 bg-[#080D18] border border-[#2B3B59] rounded-lg">
+              {stageOrder.map((st) => {
+                const active = selectedStage === st.id;
+                const stat = stageCompletion[st.id];
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setSelectedStage(st.id)}
+                    className={`px-2 py-1.5 rounded text-[11px] font-semibold flex items-center justify-between gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[#E5B84B] text-[#1E1404]'
+                        : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+                    }`}
+                  >
+                    <span>{st.short}</span>
+                    <span className="font-mono text-[10px] tabular-nums opacity-85">
+                      {stat.done}/{stat.total}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="text-[11px] text-[#B4C0D4] leading-snug">
+              {STAGE_META[selectedStage].subtitle}
+            </div>
+
+            <div className="flex flex-col gap-1.5 max-h-[430px] overflow-y-auto pr-0.5">
+              {lessonsInSelectedStage.map((item, idx) => {
                 const active = item.id === lesson.id;
                 const review = profile.reviews.find((r) => r.lessonId === item.id);
                 const completed = Boolean(review && review.streak > 0);
@@ -826,7 +1048,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
                           ? `Step ${currentStepIndex + 1} of 5 · ${STEP_LABELS[currentStepIndex].short}`
                           : completed && review
                             ? `Reviewed · ${REVIEW_INTERVALS_DAYS[review.stageIndex]}d`
-                            : STAGE_META[item.stage].label}
+                            : 'Ready to practice'}
                       </p>
                     </div>
                     {active ? (
@@ -889,6 +1111,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
                   arrows={activeBoardArrows}
                   flipped={flipped}
                   onSquareClick={handleGuessSquareClick}
+                  onPieceDrop={handleGuessDrop}
                   interactive={!guessComplete}
                   maxWidthClass="max-w-[520px]"
                 />
@@ -915,6 +1138,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
                   lastMove={l2Grade?.replyToPlay.mv ?? null}
                   flipped={flipped}
                   onSquareClick={handleL2SquareClick}
+                  onPieceDrop={handleL2Drop}
                   interactive={!l2Grade && !l2Loading}
                   maxWidthClass="max-w-[520px]"
                 />
@@ -932,6 +1156,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
                   lastMove={playOutLastMove}
                   flipped={flipped}
                   onSquareClick={handlePlayOutClick}
+                  onPieceDrop={handlePlayOutDrop}
                   interactive={
                     !playOutThinking &&
                     playOutStatus.kind === 'Ongoing' &&
