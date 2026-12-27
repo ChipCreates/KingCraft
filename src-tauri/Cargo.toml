@@ -6,6 +6,10 @@ version = "0.1.0"
 description = "KingCraft — Sovereign Offline Chess & Tutor"
 edition = "2021"
 
+[lib]
+name = "kingcraft_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

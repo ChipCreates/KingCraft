@@ -12,19 +12,27 @@
   "app": {
     "windows": [
       {
-        "title": "KingCraft — Sovereign Offline Chess & Tutor",
+        "title": "KingCraft \u2014 Sovereign Offline Chess & Tutor",
         "width": 1280,
         "height": 860,
         "minWidth": 380,
         "minHeight": 640
       }
     ],
-    "security": { "csp": null }
+    "security": {
+      "csp": null
+    }
   },
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["icons/icon.png", "icons/128x128.png", "icons/icon-1024.png"],
+    "icon": [
+      "icons/icon.png",
+      "icons/128x128.png",
+      "icons/icon-1024.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ],
     "category": "Game",
     "shortDescription": "Sovereign offline chess game and tutor",
     "longDescription": "Free, offline-first chess with a clean-room Rust engine, confessed opponent plans, confidence-calibration training, 64 lessons, and historic games. No ads, no accounts, no tracking."
