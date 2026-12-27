@@ -14,6 +14,9 @@ use std::time::Instant;
 
 use chess_core::{perft, Color, DrawReason, GameStatus, Position, START_FEN};
 use chess_engine::{evaluate, search, SearchLimits};
+use chess_opponent::{
+    choose_planned_move, level_config, LevelId, PlanState, MAX_PLAN_EVAL_SACRIFICE_CP,
+};
 use chess_tutor::{audit_lesson, load_core_curriculum, parse_lesson_pack_json};
 
 struct PerftCase {
@@ -63,6 +66,7 @@ fn main() -> ExitCode {
         "validate-fen" => cmd_validate_fen(&args[1..]),
         "validate-pgn" => cmd_validate_pgn(&args[1..]),
         "self-play" => cmd_self_play(&args[1..]),
+        "plan-self-play" => cmd_plan_self_play(&args[1..]),
         "check" => cmd_check(&args[1..]),
         "check-lessons" => cmd_check_lessons(&args[1..]),
         other => Err(format!("Unknown subcommand '{other}'. Run with --help.")),
@@ -87,6 +91,7 @@ USAGE:
   chess-cli validate-fen <FEN>
   chess-cli validate-pgn <PATH> | --inline <PGN>
   chess-cli self-play [--games <N>] [--depth <D>] [--nodes <N>] [--seed <S>] [--max-plies <P>] [--pgn-out <PATH>]
+  chess-cli plan-self-play [--level <novice|casual|club-beginner|club-intermediate|steady>] [--games <N>] [--max-plies <P>] [--seed <S>]
   chess-cli check --fen <FEN> [--depth <D>] [--nodes <N>] [--seed <S>] [--stockfish <LOCAL_BIN>]
   chess-cli check-lessons [--pack <JSON_PATH>] [--margin-cp <N>] [--seed <S>]
 
@@ -702,6 +707,112 @@ fn cmd_check_lessons(args: &[String]) -> Result<(), String> {
     } else {
         Ok(())
     }
+}
+
+/// Phase 5: Runs deterministic planned self-play to audit plan activation,
+/// plan-changed-choice rates, and the strict `MAX_PLAN_EVAL_SACRIFICE_CP = 75` invariant.
+fn cmd_plan_self_play(args: &[String]) -> Result<(), String> {
+    let mut level_id = LevelId::ClubBeginner;
+    let mut games: u32 = 1;
+    let mut max_plies: u16 = 60;
+    let mut seed: u64 = 42;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--level" => {
+                i += 1;
+                let v = args.get(i).ok_or("--level needs a level id")?;
+                level_id = match v.as_str() {
+                    "novice" => LevelId::Novice,
+                    "casual" => LevelId::Casual,
+                    "club-beginner" => LevelId::ClubBeginner,
+                    "club-intermediate" => LevelId::ClubIntermediate,
+                    "steady" => LevelId::Steady,
+                    other => return Err(format!("Unknown level '{other}'")),
+                };
+            }
+            "--games" => {
+                i += 1;
+                games = args.get(i).ok_or("--games needs value")?.parse().map_err(|_| "bad --games")?;
+            }
+            "--max-plies" => {
+                i += 1;
+                max_plies = args.get(i).ok_or("--max-plies needs value")?.parse().map_err(|_| "bad --max-plies")?;
+            }
+            "--seed" => {
+                i += 1;
+                seed = args.get(i).ok_or("--seed needs value")?.parse().map_err(|_| "bad --seed")?;
+            }
+            flag => return Err(format!("Unknown plan-self-play flag '{flag}'")),
+        }
+        i += 1;
+    }
+
+    let cfg = level_config(level_id);
+    let mut total_planned_moves = 0u32;
+    let mut changed_choices = 0u32;
+    let mut max_sacrifice_seen = i32::MIN;
+
+    for g in 0..games {
+        let mut pos = Position::start_position();
+        let mut white_plan = PlanState::default();
+        let mut black_plan = PlanState::default();
+        let game_seed = seed.wrapping_add((g as u64).wrapping_mul(10_000));
+
+        for ply_idx in 0..max_plies {
+            if pos.status() != GameStatus::Ongoing {
+                break;
+            }
+            let ply_num = ply_idx + 1;
+            let state_ref = if pos.side_to_move == Color::White {
+                &white_plan
+            } else {
+                &black_plan
+            };
+            let Some(planned) =
+                choose_planned_move(&pos, &cfg, state_ref, ply_num, game_seed.wrapping_add(ply_idx as u64))
+            else {
+                break;
+            };
+
+            total_planned_moves += 1;
+            if planned.log_entry.plan_changed_choice {
+                changed_choices += 1;
+            }
+            if planned.log_entry.eval_given_up > max_sacrifice_seen {
+                max_sacrifice_seen = planned.log_entry.eval_given_up;
+            }
+            if planned.log_entry.eval_given_up > MAX_PLAN_EVAL_SACRIFICE_CP {
+                return Err(format!(
+                    "Honesty invariant violated on ply {}: evalGivenUp={} > {}",
+                    ply_num, planned.log_entry.eval_given_up, MAX_PLAN_EVAL_SACRIFICE_CP
+                ));
+            }
+
+            if pos.side_to_move == Color::White {
+                white_plan = planned.plan_state;
+            } else {
+                black_plan = planned.plan_state;
+            }
+            pos = pos.make_move(planned.decision.mv);
+        }
+
+        println!(
+            "Game {}: finished {:?} (level={}, seed={})",
+            g + 1,
+            pos.status(),
+            cfg.name,
+            game_seed
+        );
+    }
+
+    println!(
+        "Plan Honesty Summary: moves={total_planned_moves}, planChangedChoice={changed_choices}, maxEvalGivenUp={} cp (cap={} cp)",
+        if max_sacrifice_seen == i32::MIN { 0 } else { max_sacrifice_seen },
+        MAX_PLAN_EVAL_SACRIFICE_CP
+    );
+    Ok(())
 }
 
 #[cfg(test)]

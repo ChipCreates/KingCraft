@@ -7,7 +7,10 @@
 
 use chess_core::{DrawReason, GameStatus, Move, Position, START_FEN};
 use chess_engine::{evaluate, search, EvalBreakdown, SearchLimits};
-use chess_opponent::{choose_level_move, level_config, LevelId, LevelMoveDecision, LEVELS};
+use chess_opponent::{
+    choose_level_move, choose_planned_move, level_config, LevelId, LevelMoveDecision, PlanState,
+    PlannedMoveDecision, LEVELS,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -95,6 +98,22 @@ pub fn bot_move_for_level(
         .ok_or_else(|| "No legal moves available for opponent".to_string())?;
     let next = pos.make_move(decision.mv);
     Ok((snapshot(&next), decision))
+}
+
+/// Phase 5: Selects a calibrated opponent move with an active confessed plan and dual-run honesty log.
+pub fn bot_move_with_plan(
+    fen: &str,
+    level_id: LevelId,
+    plan_state: &PlanState,
+    ply: u16,
+    seed: u64,
+) -> Result<(GameSnapshotDto, PlannedMoveDecision), String> {
+    let pos = Position::from_fen(fen).map_err(|e| e.to_string())?;
+    let cfg = level_config(level_id);
+    let planned = choose_planned_move(&pos, &cfg, plan_state, ply, seed)
+        .ok_or_else(|| "No legal moves available for opponent".to_string())?;
+    let next = pos.make_move(planned.decision.mv);
+    Ok((snapshot(&next), planned))
 }
 
 /// Computes a single beginner hint strictly from separated `chess-engine` evaluation terms.

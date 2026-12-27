@@ -21,6 +21,8 @@ pub enum ExerciseKind {
     LessonMove,
     LookAheadLevel1,
     LookAheadLevel2,
+    LiveGamePlan,
+    LiveGameMove,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,5 +1,7 @@
 import { Color } from './core';
 import { LevelId } from './opponent';
+import { PlanLogEntry } from './plans';
+import { PlanGuessRecord } from './tutorStore';
 
 export interface SavedGameRecord {
   id: string;
@@ -12,6 +14,12 @@ export interface SavedGameRecord {
   termination: string;
   plies: number;
   pgn: string;
+  /** Phase 5: SAN list for reloading finished games into the Plan Review board. */
+  sanMoves?: string[];
+  /** Phase 5: Companion JSON plan honesty log stored beside the PGN (bot moves only). */
+  planLog?: PlanLogEntry[];
+  /** Phase 5: Recorded player guess of the opponent's plan for this game. */
+  planGuess?: PlanGuessRecord;
 }
 
 const STORAGE_KEY = 'kingcraft_local_games_v1';
@@ -45,12 +53,53 @@ export function saveGameRecord(record: SavedGameRecord): SavedGameRecord[] {
   return next;
 }
 
+export function updateSavedGamePlanGuess(
+  gameId: string,
+  guess: PlanGuessRecord
+): SavedGameRecord[] {
+  const existing = loadSavedGames();
+  const next = existing.map((g) => (g.id === gameId ? { ...g, planGuess: guess } : g));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore quota errors
+  }
+  return next;
+}
+
 export function clearSavedGames(): void {
   try {
     window.localStorage.removeItem(STORAGE_KEY);
   } catch {
     // Ignore
   }
+}
+
+export function formatCompanionPlanJson(params: {
+  gameId: string;
+  levelId: LevelId;
+  levelName: string;
+  seed: number;
+  result: string;
+  planLog: PlanLogEntry[];
+  planGuess?: PlanGuessRecord;
+}): string {
+  return JSON.stringify(
+    {
+      schemaVersion: 1,
+      gameId: params.gameId,
+      levelId: params.levelId,
+      levelName: params.levelName,
+      seed: params.seed,
+      result: params.result,
+      scope: 'bot-moves-only',
+      maxPlanEvalSacrificeCp: 75,
+      planLog: params.planLog,
+      ...(params.planGuess ? { playerPlanGuess: params.planGuess } : {}),
+    },
+    null,
+    2
+  );
 }
 
 export function formatGamePgn(params: {

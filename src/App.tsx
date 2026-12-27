@@ -15,7 +15,7 @@ import { WORKSPACE_FILES } from './engine/rustFiles';
 type Tab = 'tutor' | 'play' | 'engine' | 'cli' | 'source';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('tutor');
+  const [activeTab, setActiveTab] = useState<Tab>('play');
 
   const handleDownloadWorkspace = () => {
     const bundle = WORKSPACE_FILES.map(
@@ -30,7 +30,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'kingcraft-phase4-workspace.txt';
+    a.download = 'kingcraft-phase5-workspace.txt';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -42,7 +42,7 @@ export default function App() {
         <div className="max-w-[1320px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <button
             type="button"
-            onClick={() => setActiveTab('tutor')}
+            onClick={() => setActiveTab('play')}
             className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
             KingCraft
@@ -51,8 +51,8 @@ export default function App() {
           <nav className="flex items-center gap-6 overflow-x-auto text-sm font-medium">
             {(
               [
-                ['tutor', 'Tutor'],
                 ['play', 'Play'],
+                ['tutor', 'Tutor'],
                 ['engine', 'Engine Lab'],
                 ['cli', 'CLI Runner'],
                 ['source', 'Rust Source'],
@@ -94,14 +94,14 @@ export default function App() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-xs text-slate-500 mb-1">
-              Phase 4 · Interactive Tutor, Look-Ahead Levels 1–2 &amp; Spaced Review · Offline-first · MIT / CC BY-SA 4.0
+              Phase 5 · Confessed Opponent Plans, Plan Review &amp; Live-Game Confidence · Offline-first · MIT / CC BY-SA 4.0
             </div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 [text-wrap:balance]">
+              {activeTab === 'play' && 'Play Offline & Read Your Opponent’s Plan'}
               {activeTab === 'tutor' && 'Chess Tutor — Four-Stage Core Curriculum'}
-              {activeTab === 'play' && 'Play Offline Against Calibrated Levels'}
               {activeTab === 'engine' && 'Stateless Search & Separated Evaluation Lab'}
-              {activeTab === 'cli' && 'Command-Line Verification, Lesson Audit & Self-Play'}
-              {activeTab === 'source' && 'Rust Workspace Source & Architecture (Phases 1–4)'}
+              {activeTab === 'cli' && 'Command-Line Verification, Plan Audit & Self-Play'}
+              {activeTab === 'source' && 'Rust Workspace Source & Architecture (Phases 1–5)'}
             </h1>
           </div>
 

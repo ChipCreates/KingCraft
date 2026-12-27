@@ -30,5 +30,7 @@ Tracks every rule reference, asset, engine, and dataset used in **KingCraft**. U
 | 2026-12-27 | `crates/chess-wasm` | Single front-end JSON/WASM interface bridge | MIT |
 | 2026-12-27 | `src/components/PlayBoardView.tsx` | Phase 3 offline-first playable web board & Web Worker engine runner | MIT |
 | 2026-12-27 | `crates/chess-tutor` | Phase 4 Lesson Schema v1, Look-Ahead Levels 1 & 2, and lesson auditor | MIT |
-| 2026-12-27 | `crates/chess-store` | Phase 4 spaced review (1/3/7/21d) & firstAttempt-only confidence store | MIT |
+| 2026-12-27 | `crates/chess-store` | Phase 4–5 spaced review (1/3/7/21d), companion plan archive & firstAttempt-only confidence store | MIT |
 | 2026-12-27 | `lessons/curriculum-v1.json` | 4 original plain-language lessons (1 per curriculum stage) | CC BY-SA 4.0 |
+| 2026-12-27 | `crates/chess-opponent/src/plans.rs` | Phase 5 opponent plans (`open-file`, `attack-king`, `push-passed-pawn`), 8-ply cooldown & dual-run honesty log | MIT |
+| 2026-12-27 | `src/components/PlanReviewPanel.tsx` | Phase 5 post-game plan guessing, honest confession inspector & live-game confidence calibration | MIT |

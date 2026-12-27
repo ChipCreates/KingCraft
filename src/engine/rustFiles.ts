@@ -4,6 +4,7 @@ import tutorLibRs from '../../crates/chess-tutor/src/lib.rs?raw';
 import tutorCargoToml from '../../crates/chess-tutor/Cargo.toml?raw';
 import storeReviewRs from '../../crates/chess-store/src/review.rs?raw';
 import storeConfidenceRs from '../../crates/chess-store/src/confidence.rs?raw';
+import storePlanReviewRs from '../../crates/chess-store/src/plan_review.rs?raw';
 import storeLibRs from '../../crates/chess-store/src/lib.rs?raw';
 import storeCargoToml from '../../crates/chess-store/Cargo.toml?raw';
 import curriculumV1Json from '../../lessons/curriculum-v1.json?raw';
@@ -12,6 +13,7 @@ import searchRs from '../../crates/chess-engine/src/search.rs?raw';
 import ttRs from '../../crates/chess-engine/src/tt.rs?raw';
 import engineLibRs from '../../crates/chess-engine/src/lib.rs?raw';
 import engineCargoToml from '../../crates/chess-engine/Cargo.toml?raw';
+import opponentPlansRs from '../../crates/chess-opponent/src/plans.rs?raw';
 import opponentLevelsRs from '../../crates/chess-opponent/src/levels.rs?raw';
 import opponentLibRs from '../../crates/chess-opponent/src/lib.rs?raw';
 import opponentCargoToml from '../../crates/chess-opponent/Cargo.toml?raw';
@@ -79,6 +81,24 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     content: tutorCargoToml,
   },
   {
+    id: 'opponent-plans-rs',
+    path: 'crates/chess-opponent/src/plans.rs',
+    crate: 'chess-opponent',
+    phase: 'Phase 5',
+    summary:
+      'Confessed opponent plans (open-file, attack-king, push-passed-pawn), separate target field, 8-ply hold cooldown, abandon rules, and dual-run honesty log (maxPlanEvalSacrificeCp = 75).',
+    content: opponentPlansRs,
+  },
+  {
+    id: 'store-plan-review-rs',
+    path: 'crates/chess-store/src/plan_review.rs',
+    crate: 'chess-store',
+    phase: 'Phase 5',
+    summary:
+      'Companion plan honesty log saved beside each game PGN and over-time plan-recognition accuracy tracking.',
+    content: storePlanReviewRs,
+  },
+  {
     id: 'store-review-rs',
     path: 'crates/chess-store/src/review.rs',
     crate: 'chess-store',
@@ -90,17 +110,17 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     id: 'store-confidence-rs',
     path: 'crates/chess-store/src/confidence.rs',
     crate: 'chess-store',
-    phase: 'Phase 4',
+    phase: 'Phase 5',
     summary:
-      'Confidence ratings storing movePath, lessonVersion, hintsUsed, firstAttempt (calibration counts strictly firstAttempt == true).',
+      'Confidence ratings for tutor and live-game decisions (calibration counts strictly firstAttempt == true).',
     content: storeConfidenceRs,
   },
   {
     id: 'store-lib-rs',
     path: 'crates/chess-store/src/lib.rs',
     crate: 'chess-store',
-    phase: 'Phase 4',
-    summary: 'Offline versioned ProfileStore with single-button JSON export/import and size cap.',
+    phase: 'Phase 5',
+    summary: 'Offline versioned ProfileStore with companion game plan archive, recognition stats, and 2 MB import cap.',
     content: storeLibRs,
   },
   {
@@ -133,8 +153,8 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     id: 'opponent-lib-rs',
     path: 'crates/chess-opponent/src/lib.rs',
     crate: 'chess-opponent',
-    phase: 'Phase 3',
-    summary: 'Public surface for chess-opponent levels, cleanly ready for Phase 5 plans.',
+    phase: 'Phase 5',
+    summary: 'Public surface for chess-opponent calibrated levels and Phase 5 confessed plans.',
     content: opponentLibRs,
   },
   {
@@ -149,8 +169,8 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     id: 'wasm-lib-rs',
     path: 'crates/chess-wasm/src/lib.rs',
     crate: 'chess-wasm',
-    phase: 'Phase 3',
-    summary: 'Single serializable front-end interface bridge.',
+    phase: 'Phase 5',
+    summary: 'Single serializable front-end interface bridge including bot_move_with_plan.',
     content: wasmLibRs,
   },
   {
@@ -205,17 +225,17 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     id: 'cli-main-rs',
     path: 'crates/chess-cli/src/main.rs',
     crate: 'chess-cli',
-    phase: 'Phase 4',
+    phase: 'Phase 5',
     summary:
-      'Perft runner, FEN/PGN validator, self-play, optional dev-only --stockfish check, and Phase 4 check-lessons auditor.',
+      'Perft runner, FEN/PGN validator, self-play, plan-self-play honesty audit, dev-only --stockfish check, and check-lessons auditor.',
     content: cliMainRs,
   },
   {
     id: 'cli-cargo',
     path: 'crates/chess-cli/Cargo.toml',
     crate: 'chess-cli',
-    phase: 'Phase 4',
-    summary: 'CLI crate manifest depending on chess-core, chess-engine, chess-tutor, and serde.',
+    phase: 'Phase 5',
+    summary: 'CLI crate manifest depending on chess-core, chess-engine, chess-opponent, chess-tutor, and serde.',
     content: cliCargoToml,
   },
   {
@@ -246,8 +266,8 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     id: 'provenance-md',
     path: 'PROVENANCE.md',
     crate: 'workspace',
-    phase: 'Phase 4',
-    summary: 'Licensing & provenance log updated through Phase 4.',
+    phase: 'Phase 5',
+    summary: 'Licensing & provenance log updated through Phase 5.',
     content: provenanceMd,
   },
 ];

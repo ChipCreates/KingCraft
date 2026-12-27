@@ -119,7 +119,7 @@ export interface HintDecision {
 
 const MASK64 = (1n << 64n) - 1n;
 
-function pickWeightedCandidate(
+export function pickWeightedCandidate(
   pool: CandidateMove[],
   bestCp: number,
   temperatureCp: number,

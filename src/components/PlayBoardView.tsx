@@ -24,8 +24,10 @@ import {
   legalMoves,
   makeMove,
   Move,
+  movesEqual,
   moveToSan,
   oppositeColor,
+  parseSan,
   PieceKind,
   Position,
   startPosition,
@@ -33,7 +35,6 @@ import {
 } from '../engine/core';
 import { PIECE_VALUES } from '../engine/eval';
 import {
-  chooseLevelMove,
   computeHint,
   getLevelConfig,
   HintDecision,
@@ -41,16 +42,39 @@ import {
   LevelMoveDecision,
   LEVELS,
 } from '../engine/opponent';
+import {
+  choosePlannedMove,
+  emptyPlanState,
+  PlanKind,
+  PlanLogEntry,
+  PlannedMoveDecision,
+  PlanState,
+  summarizePlanLog,
+} from '../engine/plans';
+import { search } from '../engine/search';
 import { playChessSound } from '../engine/sound';
 import {
   clearSavedGames,
+  formatCompanionPlanJson,
   formatGamePgn,
   loadSavedGames,
   SavedGameRecord,
   saveGameRecord,
+  updateSavedGamePlanGuess,
 } from '../engine/storage';
+import {
+  appendConfidenceRecord,
+  ConfidenceLevel,
+  loadTutorProfile,
+  PlanGuessRecord,
+  recordPlanGuess,
+  summarizeCalibration,
+  summarizePlanRecognition,
+  TutorProfile,
+} from '../engine/tutorStore';
 import type { WorkerRequest, WorkerResponse } from '../engine/engine.worker';
 import { ChessBoard } from './ChessBoard';
+import { PlanReviewPanel } from './PlanReviewPanel';
 
 type GamePhase = 'PLAYING' | 'GAME_OVER';
 type ColorChoice = 'w' | 'b' | 'random';
@@ -60,6 +84,8 @@ interface HistoryPly {
   san: string;
   positionAfter: Position;
   botDecision?: LevelMoveDecision;
+  planLogEntry?: PlanLogEntry;
+  planStateAfter?: PlanState;
 }
 
 interface GameOutcome {
@@ -151,10 +177,17 @@ export const PlayBoardView: React.FC = () => {
   const [activeHint, setActiveHint] = useState<HintDecision | null>(null);
   const [outcome, setOutcome] = useState<GameOutcome | null>(null);
 
+  const [activeGameId, setActiveGameId] = useState<string>(() => `${Date.now()}-2026`);
+  const [planState, setPlanState] = useState<PlanState>(() => emptyPlanState());
+  const [currentGameGuess, setCurrentGameGuess] = useState<PlanGuessRecord | null>(null);
+  const [moveConfidenceTag, setMoveConfidenceTag] = useState<ConfidenceLevel | null>(null);
+  const [lastMoveEvalNote, setLastMoveEvalNote] = useState<string | null>(null);
+  const [tutorProfile, setTutorProfile] = useState<TutorProfile>(() => loadTutorProfile());
+
   // Offline saved games
   const [savedGames, setSavedGames] = useState<SavedGameRecord[]>(() => loadSavedGames());
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [sidebarTab, setSidebarTab] = useState<'moves' | 'levels' | 'saved'>('moves');
+  const [sidebarTab, setSidebarTab] = useState<'moves' | 'review' | 'levels' | 'saved'>('moves');
 
   // Web Worker refs
   const workerRef = useRef<Worker | null>(null);
@@ -187,6 +220,29 @@ export const PlayBoardView: React.FC = () => {
   const isPlayerTurn = phase === 'PLAYING' && livePosition.sideToMove === playerColor;
   const captured = useMemo(() => computeCapturedAndMaterial(displayedPosition), [displayedPosition]);
 
+  const planLog = useMemo(
+    () =>
+      history
+        .map((h) => h.planLogEntry)
+        .filter((e): e is PlanLogEntry => Boolean(e)),
+    [history]
+  );
+
+  const recognitionStats = useMemo(
+    () => summarizePlanRecognition(tutorProfile.planGuesses),
+    [tutorProfile.planGuesses]
+  );
+
+  const liveCalibration = useMemo(
+    () =>
+      summarizeCalibration(
+        tutorProfile.confidenceLog.filter(
+          (r) => r.exerciseKind === 'live-game-plan' || r.exerciseKind === 'live-game-move'
+        )
+      ),
+    [tutorProfile.confidenceLog]
+  );
+
   // Initialize Web Worker once
   useEffect(() => {
     try {
@@ -207,9 +263,19 @@ export const PlayBoardView: React.FC = () => {
   }, []);
 
   const recordFinishedGame = useCallback(
-    (finalOutcome: GameOutcome, finalHistory: HistoryPly[], pColor: Color, lvlId: LevelId, seed: number) => {
+    (
+      gameId: string,
+      finalOutcome: GameOutcome,
+      finalHistory: HistoryPly[],
+      pColor: Color,
+      lvlId: LevelId,
+      seed: number
+    ) => {
       const lvl = getLevelConfig(lvlId);
       const sanMoves = finalHistory.map((h) => h.san);
+      const recordedPlanLog = finalHistory
+        .map((h) => h.planLogEntry)
+        .filter((e): e is PlanLogEntry => Boolean(e));
       const pgn = formatGamePgn({
         playerColor: pColor,
         levelName: lvl.name,
@@ -219,7 +285,7 @@ export const PlayBoardView: React.FC = () => {
         sanMoves,
       });
       const rec: SavedGameRecord = {
-        id: `${Date.now()}-${seed}`,
+        id: gameId,
         playedAt: new Date().toISOString(),
         playerColor: pColor,
         levelId: lvlId,
@@ -229,6 +295,8 @@ export const PlayBoardView: React.FC = () => {
         termination: finalOutcome.termination,
         plies: sanMoves.length,
         pgn,
+        sanMoves,
+        planLog: recordedPlanLog,
       };
       setSavedGames(saveGameRecord(rec));
     },
@@ -267,11 +335,12 @@ export const PlayBoardView: React.FC = () => {
       setOutcome(finalOutcome);
       setBotThinking(false);
       setActiveHint(null);
+      setSidebarTab('review');
       playChessSound('game-end', soundEnabledRef.current);
-      recordFinishedGame(finalOutcome, nextHistory, pColor, lvlId, seed);
+      recordFinishedGame(activeGameId, finalOutcome, nextHistory, pColor, lvlId, seed);
       return true;
     },
-    [recordFinishedGame]
+    [activeGameId, recordFinishedGame]
   );
 
   const playMoveSound = useCallback((mv: Move, posAfter: Position) => {
@@ -286,13 +355,14 @@ export const PlayBoardView: React.FC = () => {
     }
   }, []);
 
-  // Trigger bot turn automatically inside Web Worker whenever it's the bot's turn
+  // Trigger bot turn automatically inside Web Worker using Phase 5 dual-run planned selection
   useEffect(() => {
     if (phase !== 'PLAYING') return;
     if (livePosition.sideToMove === playerColor) return;
 
     const gameToken = activeGameTokenRef.current;
     const plyIndex = history.length;
+    const plyNumber = plyIndex + 1;
     const moveSeed = (activeSeed + plyIndex * 31) >>> 0;
     const fen = toFen(livePosition);
     const reqId = ++reqIdRef.current;
@@ -301,28 +371,30 @@ export const PlayBoardView: React.FC = () => {
     setBotThinking(true);
     setActiveHint(null);
 
-    const deliverDecision = (decision: LevelMoveDecision | null) => {
+    const deliverPlanned = (planned: PlannedMoveDecision | null) => {
       if (activeGameTokenRef.current !== gameToken || reqIdRef.current !== reqId) return;
-      if (!decision) {
+      if (!planned) {
         setBotThinking(false);
         return;
       }
 
-      // Realistic minimum thinking settle delay (450ms) so beginner sees their own move clearly
       const elapsed = performance.now() - startedAt;
       const waitMs = Math.max(0, 450 - elapsed);
 
       pendingBotTimerRef.current = window.setTimeout(() => {
         if (activeGameTokenRef.current !== gameToken) return;
-        const nextPos = makeMove(livePosition, decision.mv);
+        const nextPos = makeMove(livePosition, planned.decision.mv);
         const nextEntry: HistoryPly = {
-          move: decision.mv,
-          san: decision.san,
+          move: planned.decision.mv,
+          san: planned.decision.san,
           positionAfter: nextPos,
-          botDecision: decision,
+          botDecision: planned.decision,
+          planLogEntry: planned.logEntry,
+          planStateAfter: planned.planState,
         };
         const nextHist = [...history, nextEntry];
         setHistory(nextHist);
+        setPlanState(planned.planState);
         setBotThinking(false);
         setSelectedSquare(null);
         const ended = checkAndHandleTermination(
@@ -333,7 +405,7 @@ export const PlayBoardView: React.FC = () => {
           activeSeed
         );
         if (!ended) {
-          playMoveSound(decision.mv, nextPos);
+          playMoveSound(planned.decision.mv, nextPos);
         }
       }, waitMs);
     };
@@ -341,16 +413,18 @@ export const PlayBoardView: React.FC = () => {
     const worker = workerRef.current;
     if (worker) {
       const onMsg = (ev: MessageEvent<WorkerResponse>) => {
-        if (ev.data.id !== reqId || ev.data.type !== 'bot-move') return;
+        if (ev.data.id !== reqId || ev.data.type !== 'bot-move-planned') return;
         worker.removeEventListener('message', onMsg);
-        deliverDecision(ev.data.decision);
+        deliverPlanned(ev.data.planned);
       };
       worker.addEventListener('message', onMsg);
       const req: WorkerRequest = {
         id: reqId,
-        type: 'bot-move',
+        type: 'bot-move-planned',
         fen,
         levelId: activeLevelId,
+        planState,
+        ply: plyNumber,
         seed: moveSeed,
       };
       worker.postMessage(req);
@@ -361,8 +435,14 @@ export const PlayBoardView: React.FC = () => {
         }
       };
     } else {
-      const decision = chooseLevelMove(livePosition, getLevelConfig(activeLevelId), moveSeed);
-      deliverDecision(decision);
+      const planned = choosePlannedMove(
+        livePosition,
+        getLevelConfig(activeLevelId),
+        planState,
+        plyNumber,
+        moveSeed
+      );
+      deliverPlanned(planned);
     }
   }, [
     phase,
@@ -371,6 +451,7 @@ export const PlayBoardView: React.FC = () => {
     activeLevelId,
     activeSeed,
     history,
+    planState,
     checkAndHandleTermination,
     playMoveSound,
   ]);
@@ -393,12 +474,16 @@ export const PlayBoardView: React.FC = () => {
     const resolvedColor: Color =
       choice === 'random' ? (nextSeed % 2 === 0 ? 'w' : 'b') : choice;
 
+    setActiveGameId(`${Date.now()}-${nextSeed}`);
     setActiveLevelId(lvl);
     setSelectedLevelId(lvl);
     setPlayerColor(resolvedColor);
     setActiveSeed(nextSeed);
     setFlipped(resolvedColor === 'b');
     setHistory([]);
+    setPlanState(emptyPlanState());
+    setCurrentGameGuess(null);
+    setLastMoveEvalNote(null);
     setViewPly(null);
     setSelectedSquare(null);
     setPendingPromo(null);
@@ -413,6 +498,39 @@ export const PlayBoardView: React.FC = () => {
 
   const commitPlayerMove = (mv: Move) => {
     const san = moveToSan(livePosition, mv);
+
+    // Optional Phase 5 live-game move confidence grading against chess-engine (<= 50 cp drop)
+    if (moveConfidenceTag) {
+      const check = search(
+        livePosition,
+        { maxDepth: 2, maxNodes: 4_500, ttEntries: 8_192 },
+        activeSeed + history.length + 99
+      );
+      const best = check.candidates[0];
+      const played = check.candidates.find((c) => movesEqual(c.mv, mv));
+      if (best && played) {
+        const dropCp = Math.max(0, best.scoreCp - played.scoreCp);
+        const solid = dropCp <= 50;
+        const nextProf = appendConfidenceRecord(tutorProfile, {
+          lessonId: `game:${activeGameId}`,
+          lessonVersion: 1,
+          exerciseKind: 'live-game-move',
+          movePath: [...history.map((h) => h.san), san].slice(-20),
+          hintsUsed: activeHint ? 1 : 0,
+          firstAttempt: true,
+          rating: moveConfidenceTag,
+          correct: solid,
+        });
+        setTutorProfile(nextProf);
+        setLastMoveEvalNote(
+          solid
+            ? `${san} (${moveConfidenceTag} confidence): solid choice (within ${dropCp} cp of engine top move ${best.san}).`
+            : `${san} (${moveConfidenceTag} confidence): gave up ${dropCp} cp vs. ${best.san}.`
+        );
+      }
+      setMoveConfidenceTag(null);
+    }
+
     const nextPos = makeMove(livePosition, mv);
     const nextHist: HistoryPly[] = [...history, { move: mv, san, positionAfter: nextPos }];
     setHistory(nextHist);
@@ -487,7 +605,11 @@ export const PlayBoardView: React.FC = () => {
       if (history.length <= 1) return;
     }
 
-    setHistory(history.slice(0, nextLen));
+    const trimmed = history.slice(0, nextLen);
+    // Restore exact opponent PlanState as of the last remaining bot move
+    const lastBot = [...trimmed].reverse().find((h) => h.planStateAfter);
+    setHistory(trimmed);
+    setPlanState(lastBot?.planStateAfter ?? emptyPlanState());
     setViewPly(null);
     setSelectedSquare(null);
     setPendingPromo(null);
@@ -545,8 +667,74 @@ export const PlayBoardView: React.FC = () => {
     setOutcome(finalOutcome);
     setBotThinking(false);
     setActiveHint(null);
+    setSidebarTab('review');
     playChessSound('game-end', soundEnabledRef.current);
-    recordFinishedGame(finalOutcome, history, playerColor, activeLevelId, activeSeed);
+    recordFinishedGame(activeGameId, finalOutcome, history, playerColor, activeLevelId, activeSeed);
+  };
+
+  const handleSubmitPlanGuess = (guessedPlan: PlanKind, confidence: ConfidenceLevel) => {
+    const summary = summarizePlanLog(planLog);
+    if (!summary.dominantPlan) return;
+    const { profile: nextProf, guess } = recordPlanGuess(tutorProfile, {
+      gameId: activeGameId,
+      guessedPlan,
+      actualDominantPlan: summary.dominantPlan,
+      confidence,
+      movePath: history.map((h) => h.san),
+    });
+    setTutorProfile(nextProf);
+    setCurrentGameGuess(guess);
+    setSavedGames(updateSavedGamePlanGuess(activeGameId, guess));
+  };
+
+  const handleLoadSavedGameForReview = (rec: SavedGameRecord) => {
+    if (!rec.sanMoves || rec.sanMoves.length === 0) return;
+    if (pendingBotTimerRef.current !== null) {
+      window.clearTimeout(pendingBotTimerRef.current);
+    }
+    activeGameTokenRef.current += 1;
+
+    let pos = startPosition();
+    const rebuilt: HistoryPly[] = [];
+    const logByPly = new Map<number, PlanLogEntry>();
+    for (const entry of rec.planLog ?? []) {
+      logByPly.set(entry.ply, entry);
+    }
+
+    for (let i = 0; i < rec.sanMoves.length; i++) {
+      const san = rec.sanMoves[i];
+      const mv = parseSan(pos, san);
+      if (!mv) break;
+      pos = makeMove(pos, mv);
+      rebuilt.push({
+        move: mv,
+        san,
+        positionAfter: pos,
+        planLogEntry: logByPly.get(i + 1),
+      });
+    }
+
+    setActiveGameId(rec.id);
+    setActiveLevelId(rec.levelId);
+    setPlayerColor(rec.playerColor);
+    setActiveSeed(rec.seed);
+    setFlipped(rec.playerColor === 'b');
+    setHistory(rebuilt);
+    setPlanState(emptyPlanState());
+    setCurrentGameGuess(rec.planGuess ?? null);
+    setViewPly(null);
+    setSelectedSquare(null);
+    setPendingPromo(null);
+    setBotThinking(false);
+    setActiveHint(null);
+    setLastMoveEvalNote(null);
+    setPhase('GAME_OVER');
+    setOutcome({
+      result: rec.result,
+      headline: `Archived game · ${rec.result} (${rec.termination})`,
+      termination: rec.termination,
+    });
+    setSidebarTab('review');
   };
 
   const currentPgn = useMemo(
@@ -560,6 +748,20 @@ export const PlayBoardView: React.FC = () => {
         sanMoves: history.map((h) => h.san),
       }),
     [playerColor, activeLevel.name, activeSeed, outcome, history]
+  );
+
+  const companionPlanJson = useMemo(
+    () =>
+      formatCompanionPlanJson({
+        gameId: activeGameId,
+        levelId: activeLevelId,
+        levelName: activeLevel.name,
+        seed: activeSeed,
+        result: outcome?.result ?? '*',
+        planLog,
+        planGuess: currentGameGuess ?? undefined,
+      }),
+    [activeGameId, activeLevelId, activeLevel.name, activeSeed, outcome, planLog, currentGameGuess]
   );
 
   const copyPgn = async (id: string, pgnText: string) => {
@@ -769,6 +971,51 @@ export const PlayBoardView: React.FC = () => {
           </div>
         </div>
 
+        {/* Optional live-game move confidence tagger */}
+        {phase === 'PLAYING' && (
+          <div className="mt-3 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-slate-600">
+              Rate confidence on next move (optional):
+            </span>
+            <div className="flex items-center gap-1 p-0.5 bg-slate-100 rounded-md">
+              {(
+                [
+                  [null, 'Off'],
+                  ['low', 'Low'],
+                  ['medium', 'Medium'],
+                  ['high', 'High'],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setMoveConfidenceTag(val)}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded whitespace-nowrap cursor-pointer ${
+                    moveConfidenceTag === val
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {lastMoveEvalNote && phase === 'PLAYING' && (
+          <div className="mt-2 text-xs text-slate-600 flex items-baseline justify-between gap-2">
+            <span>{lastMoveEvalNote}</span>
+            <button
+              type="button"
+              onClick={() => setLastMoveEvalNote(null)}
+              className="text-slate-400 hover:text-slate-700 shrink-0 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* Hint readout grounded in separated EvalTerms */}
         {activeHint && isViewingLive && (
           <div className="mt-3 pt-3 border-t border-slate-200 flex flex-wrap items-baseline justify-between gap-2 text-xs">
@@ -842,11 +1089,12 @@ export const PlayBoardView: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
           {/* Segmented panel tabs */}
           <div className="px-4 pt-3 pb-3 border-b border-slate-200 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md overflow-x-auto">
               {(
                 [
                   ['moves', 'Moves'],
-                  ['levels', 'Opponent Level'],
+                  ['review', 'Plan Review'],
+                  ['levels', 'Level'],
                   ['saved', `Saved (${savedGames.length})`],
                 ] as const
               ).map(([id, label]) => (
@@ -864,10 +1112,27 @@ export const PlayBoardView: React.FC = () => {
                 </button>
               ))}
             </div>
-            <span className="text-xs text-slate-500 font-mono tabular-nums hidden sm:inline">
+            <span className="text-xs text-slate-500 font-mono tabular-nums hidden sm:inline shrink-0">
               Seed {activeSeed}
             </span>
           </div>
+
+          {/* PLAN REVIEW & HONEST CONFESSION TAB (Phase 5) */}
+          {sidebarTab === 'review' && (
+            <PlanReviewPanel
+              gameOver={phase === 'GAME_OVER'}
+              planLog={planLog}
+              activeViewPly={viewPly}
+              totalPlies={history.length}
+              existingGuess={currentGameGuess}
+              recognitionStats={recognitionStats}
+              liveCalibration={liveCalibration}
+              companionPlanJson={companionPlanJson}
+              downloadFilename={`kingcraft-${activeLevelId}-${activeSeed}.plan.json`}
+              onSelectPly={(ply) => setViewPly(ply === history.length ? null : ply)}
+              onSubmitPlanGuess={handleSubmitPlanGuess}
+            />
+          )}
 
           {/* MOVES TAB */}
           {sidebarTab === 'moves' && (
@@ -1161,9 +1426,19 @@ export const PlayBoardView: React.FC = () => {
                         </div>
                         <div className="text-[11px] text-slate-500 tabular-nums mt-0.5">
                           {g.termination} · {g.plies} plies · Seed {g.seed}
+                          {g.planLog && g.planLog.length > 0 ? ` · ${g.planLog.length} plan moves` : ''}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
+                        {g.sanMoves && g.sanMoves.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleLoadSavedGameForReview(g)}
+                            className="px-2.5 py-1.5 text-[11px] font-medium text-[#14532D] border border-slate-200 rounded hover:bg-emerald-50/50 whitespace-nowrap cursor-pointer"
+                          >
+                            Review
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => copyPgn(g.id, g.pgn)}

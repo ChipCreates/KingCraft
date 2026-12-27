@@ -17,11 +17,25 @@ import {
   validatePgn,
 } from '../engine/core';
 import { evaluate } from '../engine/eval';
+import { getLevelConfig, LevelId, LEVELS } from '../engine/opponent';
+import {
+  choosePlannedMove,
+  emptyPlanState,
+  MAX_PLAN_EVAL_SACRIFICE_CP,
+  PlanLogEntry,
+} from '../engine/plans';
 import { search } from '../engine/search';
 import { auditLesson, CORE_CURRICULUM, LessonAuditReport } from '../engine/tutor';
 import { ChessBoard } from './ChessBoard';
 
-type CliTool = 'perft' | 'validate-fen' | 'validate-pgn' | 'check-lessons' | 'self-play' | 'stockfish';
+type CliTool =
+  | 'perft'
+  | 'validate-fen'
+  | 'validate-pgn'
+  | 'check-lessons'
+  | 'plan-self-play'
+  | 'self-play'
+  | 'stockfish';
 
 const RULES_PERFT_CASES = [
   {
@@ -133,6 +147,13 @@ export const CliRunnerView: React.FC = () => {
   // Lesson audit state
   const [auditMarginCp, setAuditMarginCp] = useState<number>(50);
   const [auditReports, setAuditReports] = useState<LessonAuditReport[]>([]);
+
+  // Phase 5 Plan self-play audit state
+  const [planLevelId, setPlanLevelId] = useState<LevelId>('club-beginner');
+  const [planSeed, setPlanSeed] = useState<number>(42);
+  const [planPlies, setPlanPlies] = useState<number>(24);
+  const [planAuditLog, setPlanAuditLog] = useState<PlanLogEntry[]>([]);
+  const [planAuditSummary, setPlanAuditSummary] = useState<string | null>(null);
 
   // Copy helper
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -321,6 +342,7 @@ export const CliRunnerView: React.FC = () => {
               ['validate-fen', 'validate-fen'],
               ['validate-pgn', 'validate-pgn'],
               ['check-lessons', 'check-lessons'],
+              ['plan-self-play', 'plan-self-play'],
               ['self-play', 'self-play'],
               ['stockfish', 'check --stockfish'],
             ] as [CliTool, string][]
@@ -664,6 +686,140 @@ export const CliRunnerView: React.FC = () => {
                   ))}
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* PLAN-SELF-PLAY AUDIT TOOL (Phase 5) */}
+      {tool === 'plan-self-play' && (
+        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Planned Opponent Dual-Run Honesty Audit (plan-self-play)
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Runs planned self-play verifying same-seed dual runs, 8-ply hold cooldown, and{' '}
+                <code className="font-mono">evalGivenUp &lt;= {MAX_PLAN_EVAL_SACRIFICE_CP} cp</code>.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const cfg = getLevelConfig(planLevelId);
+                let pos = startPosition();
+                let wState = emptyPlanState();
+                let bState = emptyPlanState();
+                const entries: PlanLogEntry[] = [];
+                for (let p = 0; p < planPlies; p++) {
+                  if (gameStatus(pos).kind !== 'Ongoing') break;
+                  const st = pos.sideToMove === 'w' ? wState : bState;
+                  const planned = choosePlannedMove(pos, cfg, st, p + 1, planSeed + p);
+                  if (!planned) break;
+                  entries.push(planned.logEntry);
+                  if (pos.sideToMove === 'w') wState = planned.planState;
+                  else bState = planned.planState;
+                  pos = makeMove(pos, planned.decision.mv);
+                }
+                const changed = entries.filter((e) => e.planChangedChoice).length;
+                const maxSac =
+                  entries.length > 0 ? Math.max(...entries.map((e) => e.evalGivenUp)) : 0;
+                const ok = maxSac <= MAX_PLAN_EVAL_SACRIFICE_CP;
+                setPlanAuditLog(entries);
+                setPlanAuditSummary(
+                  `${ok ? 'PASS' : 'FAIL'} · ${entries.length} plies · ${changed} plan-changed choices · max evalGivenUp = ${maxSac} cp (cap +${MAX_PLAN_EVAL_SACRIFICE_CP} cp)`
+                );
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5" />
+              Run Plan Audit
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="block">
+              <span className="text-xs text-slate-600 block mb-1">Opponent level</span>
+              <select
+                value={planLevelId}
+                onChange={(e) => setPlanLevelId(e.target.value as LevelId)}
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md"
+              >
+                {LEVELS.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name} (~{l.estimatedElo})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-xs text-slate-600 block mb-1">Seed</span>
+              <input
+                type="number"
+                min={0}
+                value={planSeed}
+                onChange={(e) => setPlanSeed(Math.max(0, Number(e.target.value) || 0))}
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md tabular-nums"
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs text-slate-600 block mb-1">Plies</span>
+              <input
+                type="number"
+                min={8}
+                max={48}
+                step={4}
+                value={planPlies}
+                onChange={(e) => setPlanPlies(Math.max(8, Math.min(48, Number(e.target.value) || 24)))}
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md tabular-nums"
+              />
+            </label>
+          </div>
+
+          {planAuditSummary && (
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-md text-xs font-mono font-semibold text-[#14532D] tabular-nums">
+              {planAuditSummary}
+            </div>
+          )}
+
+          {planAuditLog.length > 0 && (
+            <div className="border border-slate-200 rounded-md overflow-hidden max-h-[300px] overflow-y-auto">
+              <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 sticky top-0">
+                  <tr>
+                    <th className="py-2 pl-3 pr-2 font-medium">Ply</th>
+                    <th className="py-2 px-2 font-medium">Move</th>
+                    <th className="py-2 px-2 font-medium">Baseline</th>
+                    <th className="py-2 px-2 font-medium">Plan · Target</th>
+                    <th className="py-2 px-2 font-medium">Changed</th>
+                    <th className="py-2 pl-2 pr-3 font-medium text-right">Eval Given Up</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {planAuditLog.map((e) => (
+                    <tr key={e.ply}>
+                      <td className="py-1.5 pl-3 pr-2 text-slate-500">{e.ply}</td>
+                      <td className="py-1.5 px-2 font-semibold text-slate-900">{e.move}</td>
+                      <td className="py-1.5 px-2 text-slate-600">{e.baselineMove}</td>
+                      <td className="py-1.5 px-2 text-slate-700">
+                        {e.plan}
+                        {e.target ? ` · ${e.target}` : ''}
+                      </td>
+                      <td className="py-1.5 px-2">
+                        {e.planChangedChoice ? (
+                          <span className="text-[#14532D] font-semibold">true</span>
+                        ) : (
+                          <span className="text-slate-400">false</span>
+                        )}
+                      </td>
+                      <td className="py-1.5 pl-2 pr-3 text-right text-slate-700">
+                        {e.evalGivenUp > 0 ? `+${e.evalGivenUp}` : e.evalGivenUp} cp
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

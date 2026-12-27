@@ -2,6 +2,9 @@
 // - Spaced review schedule: 1, 3, 7, and 21 days (reset to day 1 on a miss)
 // - Confidence ratings storing movePath, lessonVersion, hintsUsed, firstAttempt
 // - Calibration strictly counts ONLY `firstAttempt === true`
+// - Phase 5: Live-game plan recognition guesses over time + live-game confidence ratings
+
+import { PlanKind } from './plans';
 
 export const REVIEW_INTERVALS_DAYS = [1, 3, 7, 21] as const;
 const MS_PER_DAY = 86_400_000;
@@ -9,7 +12,12 @@ const STORAGE_KEY = 'kingcraft_tutor_profile_v1';
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 export type ConfidenceLevel = 'low' | 'medium' | 'high';
-export type ExerciseKind = 'lesson-move' | 'lookahead-level1' | 'lookahead-level2';
+export type ExerciseKind =
+  | 'lesson-move'
+  | 'lookahead-level1'
+  | 'lookahead-level2'
+  | 'live-game-plan'
+  | 'live-game-move';
 
 export interface ReviewEntry {
   lessonId: string;
@@ -44,11 +52,22 @@ export interface UnlistedMoveLogEntry {
   timestampIso: string;
 }
 
+export interface PlanGuessRecord {
+  gameId: string;
+  guessedPlan: PlanKind;
+  actualDominantPlan: PlanKind;
+  correct: boolean;
+  confidence: ConfidenceLevel;
+  firstAttempt: boolean;
+  timestampIso: string;
+}
+
 export interface TutorProfile {
   schemaVersion: 1;
   reviews: ReviewEntry[];
   confidenceLog: ConfidenceRecord[];
   unlistedMovesLog: UnlistedMoveLogEntry[];
+  planGuesses: PlanGuessRecord[];
 }
 
 export function defaultTutorProfile(): TutorProfile {
@@ -57,6 +76,7 @@ export function defaultTutorProfile(): TutorProfile {
     reviews: [],
     confidenceLog: [],
     unlistedMovesLog: [],
+    planGuesses: [],
   };
 }
 
@@ -71,6 +91,7 @@ export function loadTutorProfile(): TutorProfile {
         reviews: parsed.reviews,
         confidenceLog: Array.isArray(parsed.confidenceLog) ? parsed.confidenceLog : [],
         unlistedMovesLog: Array.isArray(parsed.unlistedMovesLog) ? parsed.unlistedMovesLog : [],
+        planGuesses: Array.isArray(parsed.planGuesses) ? parsed.planGuesses : [],
       };
     }
   } catch {
@@ -171,6 +192,82 @@ export function appendUnlistedMoveLog(
   return next;
 }
 
+/**
+ * Records a post-game opponent-plan guess and mirrors it into the shared
+ * first-attempt-only confidence calibration log (`live-game-plan`).
+ */
+export function recordPlanGuess(
+  profile: TutorProfile,
+  params: {
+    gameId: string;
+    guessedPlan: PlanKind;
+    actualDominantPlan: PlanKind;
+    confidence: ConfidenceLevel;
+    movePath: string[];
+  }
+): { profile: TutorProfile; guess: PlanGuessRecord } {
+  const alreadyGuessed = profile.planGuesses.some((g) => g.gameId === params.gameId);
+  const firstAttempt = !alreadyGuessed;
+  const correct = params.guessedPlan === params.actualDominantPlan;
+  const nowIso = new Date().toISOString();
+
+  const guess: PlanGuessRecord = {
+    gameId: params.gameId,
+    guessedPlan: params.guessedPlan,
+    actualDominantPlan: params.actualDominantPlan,
+    correct,
+    confidence: params.confidence,
+    firstAttempt,
+    timestampIso: nowIso,
+  };
+
+  const withGuess: TutorProfile = {
+    ...profile,
+    planGuesses: [...profile.planGuesses, guess].slice(-200),
+  };
+
+  const withConfidence = appendConfidenceRecord(withGuess, {
+    lessonId: `game:${params.gameId}`,
+    lessonVersion: 1,
+    exerciseKind: 'live-game-plan',
+    movePath: params.movePath.slice(0, 40),
+    hintsUsed: 0,
+    firstAttempt,
+    rating: params.confidence,
+    correct,
+  });
+
+  return { profile: withConfidence, guess };
+}
+
+export interface PlanRecognitionSummary {
+  totalFirstGuesses: number;
+  correctFirstGuesses: number;
+  overallPct: number | null;
+  recentFiveTotal: number;
+  recentFiveCorrect: number;
+  recentFivePct: number | null;
+}
+
+/** Tracks whether the player names the opponent's plan more often over time (strictly firstAttempt === true). */
+export function summarizePlanRecognition(guesses: PlanGuessRecord[]): PlanRecognitionSummary {
+  const firsts = guesses.filter((g) => g.firstAttempt);
+  const total = firsts.length;
+  const correct = firsts.filter((g) => g.correct).length;
+  const recent = firsts.slice(-5);
+  const recentTotal = recent.length;
+  const recentCorrect = recent.filter((g) => g.correct).length;
+
+  return {
+    totalFirstGuesses: total,
+    correctFirstGuesses: correct,
+    overallPct: total === 0 ? null : Math.round((correct * 100) / total),
+    recentFiveTotal: recentTotal,
+    recentFiveCorrect: recentCorrect,
+    recentFivePct: recentTotal === 0 ? null : Math.round((recentCorrect * 100) / recentTotal),
+  };
+}
+
 export interface CalibrationBucket {
   totalFirstAttempts: number;
   correctFirstAttempts: number;
@@ -236,6 +333,7 @@ export function importTutorProfileJson(
       reviews: parsed.reviews,
       confidenceLog: Array.isArray(parsed.confidenceLog) ? parsed.confidenceLog : [],
       unlistedMovesLog: Array.isArray(parsed.unlistedMovesLog) ? parsed.unlistedMovesLog : [],
+      planGuesses: Array.isArray(parsed.planGuesses) ? parsed.planGuesses : [],
     };
     persistTutorProfile(profile);
     return { ok: true, profile };

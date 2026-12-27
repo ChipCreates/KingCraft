@@ -1,7 +1,8 @@
 //! `chess-store`: Offline local profile, spaced review schedule, confidence calibration,
-//! and single-button JSON export/import with untrusted input size limits.
+//! saved PGN + companion plan confession records, and single-button JSON export/import.
 
 pub mod confidence;
+pub mod plan_review;
 pub mod review;
 
 use serde::{Deserialize, Serialize};
@@ -9,6 +10,10 @@ use serde::{Deserialize, Serialize};
 pub use confidence::{
     summarize_calibration, CalibrationBucket, CalibrationSummary, ConfidenceLevel,
     ConfidenceRecord, ExerciseKind,
+};
+pub use plan_review::{
+    summarize_plan_recognition, PlanGuessRecord, PlanRecognitionStats, SavedGameArchive,
+    StoredPlanLogEntry,
 };
 pub use review::{ReviewEntry, REVIEW_INTERVALS_DAYS, SECONDS_PER_DAY};
 
@@ -22,6 +27,10 @@ pub struct ProfileStore {
     pub reviews: Vec<ReviewEntry>,
     pub confidence_log: Vec<ConfidenceRecord>,
     pub saved_pgns: Vec<String>,
+    #[serde(default)]
+    pub saved_games: Vec<SavedGameArchive>,
+    #[serde(default)]
+    pub plan_guesses: Vec<PlanGuessRecord>,
 }
 
 impl Default for ProfileStore {
@@ -31,6 +40,8 @@ impl Default for ProfileStore {
             reviews: Vec::new(),
             confidence_log: Vec::new(),
             saved_pgns: Vec::new(),
+            saved_games: Vec::new(),
+            plan_guesses: Vec::new(),
         }
     }
 }
@@ -60,6 +71,10 @@ impl ProfileStore {
 
     pub fn calibration(&self) -> CalibrationSummary {
         summarize_calibration(&self.confidence_log)
+    }
+
+    pub fn plan_recognition(&self) -> PlanRecognitionStats {
+        summarize_plan_recognition(&self.plan_guesses)
     }
 
     pub fn export_json(&self) -> Result<String, String> {
