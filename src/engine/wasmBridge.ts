@@ -6,7 +6,7 @@
  *   automatically initializes and executes the compiled Rust bitboard WASM binary.
  * - Rust/WASM is the single authoritative production engine. When `src/wasm-pkg`
  *   is not built or WASM is unavailable, the Worker falls back to the TypeScript
- *   engine and reports runtime 'typescript' for that operation.
+ *   engine and reports runtime 'unavailable' for that operation.
  */
 
 export interface ChessWasmModule {
@@ -39,6 +39,7 @@ export interface ChessWasmModule {
     rootWindowMargin: number
   ) => string;
   store_statement_json?: (op: string, payloadJson: string) => string;
+  tablebase_json?: (fen: string) => string;
   evaluate_player_move_json?: (
     startFen: string,
     uciMovesJson: string,
@@ -47,7 +48,19 @@ export interface ChessWasmModule {
   ) => string;
 }
 
-export type EngineRuntimeKind = 'wasm' | 'typescript';
+/**
+ * Exact tablebase probe result from Rust `chess-engine` (KQ/KR/KP vs K,
+ * KB/KN/KvK draws). Shape matches the former TypeScript solver's result.
+ */
+export interface TablebaseResult {
+  wdl: 'win' | 'draw' | 'loss';
+  dtm: number | null; // plies to mate under optimal play
+  bestSan: string | null;
+  bestUci?: string | null;
+  signature: string;
+}
+
+export type EngineRuntimeKind = 'wasm' | 'unavailable';
 
 // Vite statically scans this glob at build time; returns {} if src/wasm-pkg is absent.
 const wasmLoaders = import.meta.glob('../wasm-pkg/chess_wasm.js') as Record<
@@ -57,7 +70,7 @@ const wasmLoaders = import.meta.glob('../wasm-pkg/chess_wasm.js') as Record<
 
 let cachedModule: ChessWasmModule | null = null;
 let initPromise: Promise<ChessWasmModule | null> | null = null;
-let activeRuntime: EngineRuntimeKind = 'typescript';
+let activeRuntime: EngineRuntimeKind = 'unavailable';
 
 export function getActiveEngineRuntime(): EngineRuntimeKind {
   return activeRuntime;
@@ -69,13 +82,13 @@ export async function loadWasmEngine(): Promise<ChessWasmModule | null> {
 
   initPromise = (async () => {
     if (typeof WebAssembly === 'undefined') {
-      activeRuntime = 'typescript';
+      activeRuntime = 'unavailable';
       return null;
     }
 
     const loader = Object.values(wasmLoaders)[0];
     if (!loader) {
-      activeRuntime = 'typescript';
+      activeRuntime = 'unavailable';
       return null;
     }
 
@@ -88,7 +101,7 @@ export async function loadWasmEngine(): Promise<ChessWasmModule | null> {
       activeRuntime = 'wasm';
       return mod;
     } catch {
-      activeRuntime = 'typescript';
+      activeRuntime = 'unavailable';
       return null;
     }
   })();

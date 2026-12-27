@@ -109,9 +109,10 @@ it executes every gameplay operation in the Web Worker (bot moves,
 confessed plans, personalities, hints, search, look-ahead, player-move
 evaluation, and the search behind game review), and the same Rust crates
 power the CLI. Each worker response reports the runtime that actually
-executed that operation. A TypeScript engine remains only as a fallback
-for environments where WASM is unavailable, and reports itself as
-`typescript` when used. Desktop and Android builds wrap the same app in
+executed that operation. There is no TypeScript engine: if WASM is
+unavailable the operation fails explicitly and the UI shows an
+engine-unavailable banner with retry. TypeScript keeps only DTOs, UI
+metadata, lesson/book data lookup, and board-legality presentation logic. Desktop and Android builds wrap the same app in
 Tauri 2 (`src-tauri/`).
 
 ## Downloads & releases

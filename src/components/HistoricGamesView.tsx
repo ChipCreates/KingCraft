@@ -36,8 +36,8 @@ import {
   HistoricGame,
   replayHistoricGame,
 } from '../engine/historicGames';
-import { getLevelConfig } from '../engine/opponent';
-import { emptyPlanState, PlanState } from '../engine/plans';
+import { getLevelConfig } from '../engine/types';
+import { emptyPlanState, PlanState } from '../engine/types';
 import { useAppSettings } from '../engine/settings';
 import { playChessSound } from '../engine/sound';
 import { engineWorkerClient } from '../engine/workerClient';

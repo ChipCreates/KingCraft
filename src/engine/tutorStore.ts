@@ -4,7 +4,7 @@
 // - Calibration strictly counts ONLY `firstAttempt === true`
 // - Phase 5: Live-game plan recognition guesses over time + live-game confidence ratings
 
-import { PlanKind } from './plans';
+import { PlanKind } from './types';
 
 export const REVIEW_INTERVALS_DAYS = [1, 3, 7, 21] as const;
 const MS_PER_DAY = 86_400_000;

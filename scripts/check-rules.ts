@@ -1,4 +1,4 @@
-// FIDE-exact rules parity checks for the TypeScript fallback engine.
+// FIDE-exact rules checks for the TypeScript board-legality presentation layer (core.ts); engine computation is Rust/WASM only.
 // Run: npx tsx scripts/check-rules.ts
 import {
   canPossiblyCheckmate,

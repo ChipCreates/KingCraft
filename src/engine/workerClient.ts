@@ -1,30 +1,22 @@
-import {
-  movesEqual,
-  parseFen,
-  parseUciMove,
-  positionFromMoveHistory,
-  Position,
-} from './core';
 import type {
   PlayerMoveEvalResult,
   PositionInput,
   WorkerRequest,
   WorkerResponse,
 } from './engine.worker';
-import { analyzeGame, GameReviewReport } from './gameReview';
+import { GameReviewReport } from './gameReview';
 import {
-  chooseLevelMove,
-  computeHint,
-  getLevelConfig,
+  EvalBreakdown,
   HintDecision,
   LevelId,
   LevelMoveDecision,
-} from './opponent';
-import { choosePlannedMove, PlannedMoveDecision, PlanState } from './plans';
-import { search, SearchResult } from './search';
-import { computeLevel2Challenge, Level2Challenge } from './tutor';
+  PlannedMoveDecision,
+  PlanState,
+  SearchResult,
+  StyleId,
+} from './types';
+import { Level2Challenge } from './tutor';
 import type { EngineRuntimeKind } from './wasmBridge';
-import type { StyleId } from './opponent';
 
 type PendingEntry = {
   expectedType: WorkerResponse['type'];
@@ -48,7 +40,9 @@ class EngineWorkerClient {
   private workerInitAttempted = false;
   private nextReqId = 1;
   private pending = new Map<number, PendingEntry>();
-  private runtime: EngineRuntimeKind = 'typescript';
+  private runtime: EngineRuntimeKind = 'unavailable';
+  private unavailable = false;
+  private listeners = new Set<() => void>();
   private lastOutcome: EngineOutcome = 'success';
   private lastOperation = '';
 
@@ -75,7 +69,12 @@ class EngineWorkerClient {
       });
       worker.addEventListener('message', (ev: MessageEvent<WorkerResponse>) => {
         const data = ev.data;
-        if (data.runtime) this.runtime = data.runtime;
+        if (data.runtime) {
+          this.runtime = data.runtime;
+          const was = this.unavailable;
+          this.unavailable = data.runtime === 'unavailable';
+          if (was !== this.unavailable) this.notify();
+        }
         const entry = this.pending.get(data.id);
         if (!entry) return;
         if (entry.expectedType !== data.type) return;
@@ -114,6 +113,56 @@ class EngineWorkerClient {
     return this.runtime;
   }
 
+  /** True after an operation reported the Rust/WASM engine unavailable. */
+  public isUnavailable(): boolean {
+    return this.unavailable;
+  }
+
+  public subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private notify(): void {
+    for (const l of this.listeners) l();
+  }
+
+  private markUnavailable(): void {
+    this.runtime = 'unavailable';
+    this.lastOutcome = 'unavailable';
+    if (!this.unavailable) {
+      this.unavailable = true;
+      this.notify();
+    }
+  }
+
+  /** Reset worker state and probe the engine again (UI retry). */
+  public async retryEngine(): Promise<boolean> {
+    if (this.worker) this.resetWorker(this.worker);
+    this.workerInitAttempted = false;
+    const ev = await this.requestEvaluate({
+      fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    });
+    return ev !== null;
+  }
+
+  public async requestEvaluate(
+    params: PositionInput,
+    signal?: AbortSignal
+  ): Promise<EvalBreakdown | null> {
+    if (signal?.aborted) return null;
+    if (!this.ensureWorker()) {
+      this.markUnavailable();
+      return null;
+    }
+    const res = await this.send<Extract<WorkerResponse, { type: 'evaluate' }>>(
+      (id) => ({ id, type: 'evaluate', ...params }),
+      'evaluate',
+      signal
+    );
+    return res?.evalBreakdown ?? null;
+  }
+
   private send<TRes extends WorkerResponse>(
     buildRequest: (id: number) => WorkerRequest,
     expectedType: TRes['type'],
@@ -127,8 +176,7 @@ class EngineWorkerClient {
 
     const worker = this.ensureWorker();
     if (!worker) {
-      this.runtime = 'typescript';
-      this.lastOutcome = 'unavailable';
+      this.markUnavailable();
       return Promise.resolve(null);
     }
 
@@ -184,25 +232,14 @@ class EngineWorkerClient {
     });
   }
 
-  private resolvePositionSync(input: PositionInput): Position | null {
-    const parsed =
-      input.startFen && input.uciMoves && input.uciMoves.length > 0
-        ? positionFromMoveHistory(input.startFen, input.uciMoves)
-        : parseFen(input.fen);
-    return parsed.ok ? parsed.position : null;
-  }
-
   public async requestBotMove(
     params: PositionInput & { levelId: LevelId; seed: number; styleId?: StyleId },
     signal?: AbortSignal
   ): Promise<LevelMoveDecision | null> {
     if (signal?.aborted) return null;
-    const worker = this.ensureWorker();
-    if (!worker) {
-      this.runtime = 'typescript';
-      const pos = this.resolvePositionSync(params);
-      if (!pos) return null;
-      return chooseLevelMove(pos, getLevelConfig(params.levelId), params.seed, params.styleId ?? 'balanced');
+    if (!this.ensureWorker()) {
+      this.markUnavailable();
+      return null;
     }
     const res = await this.send<Extract<WorkerResponse, { type: 'bot-move' }>>(
       (id) => ({ id, type: 'bot-move', ...params }),
@@ -223,19 +260,9 @@ class EngineWorkerClient {
     signal?: AbortSignal
   ): Promise<PlannedMoveDecision | null> {
     if (signal?.aborted) return null;
-    const worker = this.ensureWorker();
-    if (!worker) {
-      this.runtime = 'typescript';
-      const pos = this.resolvePositionSync(params);
-      if (!pos) return null;
-      return choosePlannedMove(
-        pos,
-        getLevelConfig(params.levelId),
-        params.planState,
-        params.ply,
-        params.seed,
-        params.styleId ?? 'balanced'
-      );
+    if (!this.ensureWorker()) {
+      this.markUnavailable();
+      return null;
     }
     const res = await this.send<Extract<WorkerResponse, { type: 'bot-move-planned' }>>(
       (id) => ({ id, type: 'bot-move-planned', ...params }),
@@ -250,12 +277,9 @@ class EngineWorkerClient {
     signal?: AbortSignal
   ): Promise<HintDecision | null> {
     if (signal?.aborted) return null;
-    const worker = this.ensureWorker();
-    if (!worker) {
-      this.runtime = 'typescript';
-      const pos = this.resolvePositionSync(params);
-      if (!pos) return null;
-      return computeHint(pos, params.seed);
+    if (!this.ensureWorker()) {
+      this.markUnavailable();
+      return null;
     }
     const res = await this.send<Extract<WorkerResponse, { type: 'hint' }>>(
       (id) => ({ id, type: 'hint', ...params }),
@@ -270,16 +294,9 @@ class EngineWorkerClient {
     signal?: AbortSignal
   ): Promise<SearchResult | null> {
     if (signal?.aborted) return null;
-    const worker = this.ensureWorker();
-    if (!worker) {
-      this.runtime = 'typescript';
-      const pos = this.resolvePositionSync(params);
-      if (!pos) return null;
-      return search(
-        pos,
-        { maxDepth: params.maxDepth, maxNodes: params.maxNodes, ttEntries: 32_768 },
-        params.seed
-      );
+    if (!this.ensureWorker()) {
+      this.markUnavailable();
+      return null;
     }
     const res = await this.send<Extract<WorkerResponse, { type: 'engine-move' }>>(
       (id) => ({ id, type: 'engine-move', ...params }),
@@ -294,12 +311,9 @@ class EngineWorkerClient {
     signal?: AbortSignal
   ): Promise<Level2Challenge | null> {
     if (signal?.aborted) return null;
-    const worker = this.ensureWorker();
-    if (!worker) {
-      this.runtime = 'typescript';
-      const pos = this.resolvePositionSync(params);
-      if (!pos) return null;
-      return computeLevel2Challenge(pos, params.seed);
+    if (!this.ensureWorker()) {
+      this.markUnavailable();
+      return null;
     }
     const res = await this.send<Extract<WorkerResponse, { type: 'lookahead-l2' }>>(
       (id) => ({ id, type: 'lookahead-l2', ...params }),
@@ -314,24 +328,9 @@ class EngineWorkerClient {
     signal?: AbortSignal
   ): Promise<PlayerMoveEvalResult | null> {
     if (signal?.aborted) return null;
-    const worker = this.ensureWorker();
-    if (!worker) {
-      this.runtime = 'typescript';
-      const pos = this.resolvePositionSync(params);
-      if (!pos) return null;
-      const playedMv = parseUciMove(pos, params.playedMoveUci);
-      if (!playedMv) return null;
-      const check = search(pos, { maxDepth: 2, maxNodes: 4_500, ttEntries: 8_192 }, params.seed);
-      const best = check.candidates[0];
-      const played = check.candidates.find((c) => movesEqual(c.mv, playedMv));
-      if (!best || !played) return null;
-      const dropCp = Math.max(0, best.scoreCp - played.scoreCp);
-      return {
-        playedSan: played.san,
-        bestSan: best.san,
-        dropCp,
-        solid: dropCp <= 50,
-      };
+    if (!this.ensureWorker()) {
+      this.markUnavailable();
+      return null;
     }
     const res = await this.send<Extract<WorkerResponse, { type: 'evaluate-player-move' }>>(
       (id) => ({ id, type: 'evaluate-player-move', ...params }),
@@ -346,10 +345,9 @@ class EngineWorkerClient {
     signal?: AbortSignal
   ): Promise<GameReviewReport | null> {
     if (signal?.aborted) return null;
-    const worker = this.ensureWorker();
-    if (!worker) {
-      this.runtime = 'typescript';
-      return analyzeGame(params.startFen, params.uciMoves, params.seed);
+    if (!this.ensureWorker()) {
+      this.markUnavailable();
+      return null;
     }
     const res = await this.send<Extract<WorkerResponse, { type: 'review-game' }>>(
       (id) => ({ id, type: 'review-game', ...params }),

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { LevelId, StyleId } from './opponent';
+import { LevelId, StyleId } from './types';
 
 export type BoardThemeId = 'tournament' | 'walnut' | 'slate' | 'contrast';
 export type ColorPreference = 'w' | 'b' | 'random';

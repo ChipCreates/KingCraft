@@ -50,6 +50,7 @@ const AboutView = lazy(() =>
   import('./components/AboutView').then((m) => ({ default: m.AboutView }))
 );
 import { SettingsProvider } from './engine/settings';
+import { engineWorkerClient } from './engine/workerClient';
 
 type Tab = 'play' | 'historic' | 'tutor' | 'train' | 'lab' | 'settings' | 'about';
 type LabSubTab = 'engine' | 'analysis' | 'cli' | 'source';
@@ -117,6 +118,29 @@ function CoastalTwilightBackdrop() {
       {/* Left readability scrim */}
       <rect width="1440" height="160" fill="url(#kc-sky)" fillOpacity="0.18" />
     </svg>
+  );
+}
+
+function EngineUnavailableBanner() {
+  const [, force] = useState(0);
+  useEffect(() => engineWorkerClient.subscribe(() => force((n) => n + 1)), []);
+  if (!engineWorkerClient.isUnavailable()) return null;
+  return (
+    <div role="alert" className="mx-auto max-w-6xl px-4 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#9C6D16] bg-[#2A1E08] px-4 py-3 text-sm text-[#F7DF9C]">
+        <span>
+          The Rust/WASM chess engine could not start, so bot moves, hints, and analysis are
+          unavailable. Your saved games are safe.
+        </span>
+        <button
+          type="button"
+          onClick={() => void engineWorkerClient.retryEngine()}
+          className="rounded-lg bg-[#E5B84B] px-3 py-1.5 text-xs font-semibold text-[#1E1404] cursor-pointer"
+        >
+          Retry engine
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -310,6 +334,7 @@ function AppShell() {
       </header>
 
       {/* Main Content Stage */}
+      <EngineUnavailableBanner />
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-2.5 sm:px-4 lg:px-6 pt-3 pb-20 lg:py-4">
         <Suspense fallback={<div className="py-16 text-center text-sm text-[#B4C0D4]">Loading…</div>}>
         {visitedTabs.has('play') && (

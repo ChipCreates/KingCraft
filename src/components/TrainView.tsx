@@ -10,11 +10,12 @@ import {
   startPosition,
   toFen,
 } from '../engine/core';
-import { listBookMoves } from '../engine/book';
+import { listBookMoves } from '../engine/bookData';
 import { loadSavedGamesAsync } from '../engine/storage';
 import { loadTutorProfile } from '../engine/tutorStore';
 import {
   addMistakes,
+  addRepertoireMove,
   dueSrs,
   extractMistakes,
   loadTrainingProfile,
@@ -25,13 +26,17 @@ import {
   Puzzle,
   PuzzleTheme,
   recordPuzzleResult,
+  recordRepertoireResult,
+  removeRepertoireMove,
+  repertoireDrillQueue,
+  repertoireNextDueIso,
   scheduleSrs,
   summarizeProgress,
   TrainingProfile,
 } from '../engine/training';
 import { engineWorkerClient } from '../engine/workerClient';
 
-type TrainTab = 'puzzles' | 'mistakes' | 'openings' | 'progress';
+type TrainTab = 'puzzles' | 'mistakes' | 'openings' | 'repertoire' | 'progress';
 const THEMES: (PuzzleTheme | 'all')[] = [
   'all', 'mate', 'capture', 'check', 'promotion', 'endgame', 'tactic',
 ];
@@ -58,6 +63,7 @@ export function TrainView() {
             ['puzzles', `Puzzles (${PUZZLES.length})`],
             ['mistakes', `Mistake Trainer (${dueSrs(profile, 'mistake').length} due)`],
             ['openings', 'Openings'],
+            ['repertoire', `Repertoire (${repertoireDrillQueue(profile).length} due)`],
             ['progress', 'Progress'],
           ] as [TrainTab, string][]
         ).map(([id, label]) => (
@@ -82,6 +88,7 @@ export function TrainView() {
       {tab === 'puzzles' && <PuzzleTrainer profile={profile} update={update} />}
       {tab === 'mistakes' && <MistakeTrainer profile={profile} update={update} />}
       {tab === 'openings' && <OpeningExplorer profile={profile} update={update} />}
+      {tab === 'repertoire' && <RepertoireTrainer profile={profile} update={update} />}
       {tab === 'progress' && <ProgressDashboard profile={profile} />}
     </div>
   );
@@ -438,15 +445,7 @@ function OpeningExplorer({
                 {entry.opening} · weight {entry.weight}
               </span>
               <button
-                onClick={() =>
-                  update({
-                    ...profile,
-                    repertoire: {
-                      ...profile.repertoire,
-                      [fen]: { fen, san: entry.san, opening: entry.opening },
-                    },
-                  })
-                }
+                onClick={() => update(addRepertoireMove(profile, fen, entry.san, entry.opening))}
                 className="text-xs px-2 py-1 rounded bg-[#0B1220] border border-[#E5B84B]/50 text-[#E5B84B]"
               >
                 {repertoireMove?.san === entry.san ? 'In repertoire ✓' : 'Add to repertoire'}
@@ -454,10 +453,128 @@ function OpeningExplorer({
             </div>
           ))}
         <p className="text-xs text-[#9BB4D8]">
-          Repertoire positions saved: {Object.keys(profile.repertoire).length}. Drill them from
-          the Mistake Trainer schedule by scanning — repertoire review joins the same 1/3/7/21-day
-          cycle.
+          Repertoire positions saved: {Object.keys(profile.repertoire).length}. Drill them in the
+          Repertoire tab — each position repeats on a 1/3/7/21-day spaced-repetition cycle until
+          the move is automatic.
         </p>
+      </div>
+    </div>
+  );
+}
+
+function RepertoireTrainer({
+  profile,
+  update,
+}: {
+  profile: TrainingProfile;
+  update: (p: TrainingProfile) => void;
+}) {
+  const queue = repertoireDrillQueue(profile);
+  const [currentFen, setCurrentFen] = useState<string | null>(null);
+  const [result, setResult] = useState<boolean | null>(null);
+  const saved = Object.values(profile.repertoire);
+  const active =
+    saved.find((e) => e.fen === currentFen) ?? queue[0] ?? null;
+
+  const board = useBoardPlay(active?.fen ?? '', active ? [active.san] : [], (solved) => {
+    if (active && result === null) {
+      setResult(solved);
+      update(recordRepertoireResult(profile, active.fen, solved));
+    }
+  });
+
+  const next = () => {
+    setResult(null);
+    const fresh = repertoireDrillQueue(loadTrainingProfile());
+    setCurrentFen(fresh.find((e) => e.fen !== active?.fen)?.fen ?? fresh[0]?.fen ?? null);
+  };
+
+  if (saved.length === 0) {
+    return (
+      <p className="text-[#9BB4D8]">
+        No repertoire saved yet. Open the Openings tab, walk a book line, and tap
+        “Add to repertoire” on the moves you want to own — they become drills here.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col lg:flex-row gap-6">
+      <div className="flex-1 max-w-[560px]">
+        {active ? (
+          <ChessBoard
+            position={board.pos}
+            legalMoves={board.legal}
+            selectedSquare={board.selected}
+            flipped={board.flipped}
+            onSquareClick={board.onSquareClick}
+            onPieceDrop={board.tryMove}
+            interactive={!board.finished}
+            maxWidthClass="max-w-[560px]"
+          />
+        ) : (
+          <p className="text-[#9BB4D8]">
+            Nothing due. Every saved position is scheduled — come back when the next
+            review lands, or add more lines in Openings.
+          </p>
+        )}
+      </div>
+      <div className="flex-1 space-y-4">
+        {active && (
+          <>
+            <p className="text-[#9BB4D8] text-sm">
+              {board.flipped ? 'Black' : 'White'} to move · {active.opening}
+              <br />
+              <span className="text-xs">Play your repertoire move from memory.</span>
+            </p>
+            <p aria-live="polite" className="min-h-[24px] font-medium">
+              {result === null
+                ? board.message
+                : result
+                  ? `Correct — ${active.san}. Next review scheduled.`
+                  : `That was ${active.san}. It returns tomorrow.`}
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={next}
+                className="px-5 py-2.5 rounded-lg bg-[#E5B84B] text-[#0B1220] font-bold"
+              >
+                Next due position
+              </button>
+              <button
+                onClick={() => {
+                  update(removeRepertoireMove(profile, active.fen));
+                  setResult(null);
+                  setCurrentFen(null);
+                }}
+                className="px-4 py-2.5 rounded-lg bg-[#16233C] border border-[#2B3B59] text-sm font-semibold"
+              >
+                Remove from repertoire
+              </button>
+            </div>
+          </>
+        )}
+        <div>
+          <h3 className="font-bold mb-2">
+            Saved repertoire ({saved.length}) · {queue.length} due now
+          </h3>
+          <ul className="space-y-1 text-sm">
+            {saved.map((entry) => {
+              const dueIso = repertoireNextDueIso(profile, entry.fen);
+              const due = !dueIso || Date.parse(dueIso) <= Date.now();
+              return (
+                <li key={entry.fen} className="flex justify-between gap-3">
+                  <span className="text-[#9BB4D8]">
+                    {entry.opening} — <strong className="text-[#F2F5FA]">{entry.san}</strong>
+                  </span>
+                  <span className={due ? 'text-[#E5B84B]' : 'text-[#9BB4D8]'}>
+                    {due ? 'due now' : `due ${new Date(dueIso!).toLocaleDateString()}`}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
     </div>
   );

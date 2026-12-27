@@ -10,7 +10,6 @@ import {
   Position,
   toAlgebraic,
 } from './core';
-import { search } from './search';
 
 export type LessonStage = 'basics' | 'openings' | 'middlegame' | 'endgames';
 
@@ -285,40 +284,6 @@ export interface Level2GradeResult {
   acceptableReplies: AcceptableReply[];
 }
 
-export function computeLevel2Challenge(
-  posAfterPlayerMove: Position,
-  seed: number
-): Level2Challenge | null {
-  const res = search(
-    posAfterPlayerMove,
-    {
-      maxDepth: LEVEL2_MAX_DEPTH,
-      maxNodes: LEVEL2_MAX_NODES,
-      ttEntries: 16_384,
-      rootWindowMargin: LEVEL2_MARGIN_CP + 20,
-    },
-    seed
-  );
-  const best = res.candidates[0];
-  if (!best) return null;
-
-  const acceptableReplies: AcceptableReply[] = res.candidates
-    .filter((c) => best.scoreCp - c.scoreCp <= LEVEL2_MARGIN_CP)
-    .map((c) => ({
-      mv: c.mv,
-      san: c.san,
-      scoreCp: c.scoreCp,
-      deltaFromBestCp: Math.max(0, best.scoreCp - c.scoreCp),
-    }));
-
-  return {
-    bestScoreCp: best.scoreCp,
-    marginCp: LEVEL2_MARGIN_CP,
-    acceptableReplies,
-    seed,
-  };
-}
-
 export function gradeLevel2Guess(
   challenge: Level2Challenge,
   guessedMove: Move,
@@ -338,109 +303,5 @@ export function gradeLevel2Guess(
     guessedSan,
     replyToPlay: challenge.acceptableReplies[0],
     acceptableReplies: challenge.acceptableReplies,
-  };
-}
-
-// =============================================================================
-// Phase 4 Lesson Auditor (mirrors `chess-cli check-lessons`)
-// =============================================================================
-
-export interface UnlistedCloseMoveWarning {
-  movePath: string[];
-  correctSan: string;
-  correctScoreCp: number;
-  unlistedSan: string;
-  unlistedScoreCp: number;
-  deltaCp: number;
-  /** Outclasses the correct move by >margin while correct is not already
-   * winning: lesson defect. Otherwise an also-good alternative. */
-  defect: boolean;
-}
-
-export interface LessonAuditReport {
-  lessonId: string;
-  stage: LessonStage;
-  legalOk: boolean;
-  errors: string[];
-  unlistedCloseMoves: UnlistedCloseMoveWarning[];
-}
-
-export function auditLesson(lesson: Lesson, marginCp = 50, seed = 42): LessonAuditReport {
-  const errors: string[] = [];
-  const unlistedCloseMoves: UnlistedCloseMoveWarning[] = [];
-
-  const exParsed = parseFen(lesson.exampleFen);
-  if (!exParsed.ok) errors.push(`Invalid exampleFen: ${exParsed.error}`);
-  const playOutParsed = parseFen(lesson.playOutFen);
-  if (!playOutParsed.ok) errors.push(`Invalid playOutFen: ${playOutParsed.error}`);
-
-  const rootParsed = parseFen(lesson.fen);
-  if (!rootParsed.ok) {
-    errors.push(`Invalid fen: ${rootParsed.error}`);
-    return {
-      lessonId: lesson.id,
-      stage: lesson.stage,
-      legalOk: false,
-      errors,
-      unlistedCloseMoves,
-    };
-  }
-
-  const walk = (pos: Position, nodes: BranchNode[], path: string[]) => {
-    const listedPlayer: string[] = [];
-    const correctPlayer: string[] = [];
-
-    for (const node of nodes) {
-      const parsedMove = parseSan(pos, node.move);
-      if (!parsedMove) {
-        errors.push(`Illegal ${node.role} move '${node.move}' at [${path.join(' ')}]`);
-        continue;
-      }
-      if (node.role === 'player') {
-        const clean = stripSanSuffix(node.move);
-        listedPlayer.push(clean);
-        if (node.correct) correctPlayer.push(clean);
-      }
-      const next = makeMove(pos, parsedMove);
-      walk(next, node.children, [...path, node.move]);
-    }
-
-    if (correctPlayer.length > 0) {
-      // Depth 5: depth 3 cannot see through sacrificial lessons and flags
-      // every quiet move (mirrors AUDIT_MAX_DEPTH in chess-tutor).
-      const res = search(pos, { maxDepth: 5, maxNodes: 250_000, ttEntries: 65_536 }, seed);
-      const bestCorrect = res.candidates.find((c) =>
-        correctPlayer.includes(stripSanSuffix(c.san))
-      );
-      if (bestCorrect) {
-        for (const cand of res.candidates) {
-          const clean = stripSanSuffix(cand.san);
-          if (!listedPlayer.includes(clean)) {
-            const delta = bestCorrect.scoreCp - cand.scoreCp;
-            if (delta <= marginCp) {
-              unlistedCloseMoves.push({
-                movePath: path,
-                correctSan: bestCorrect.san,
-                correctScoreCp: bestCorrect.scoreCp,
-                unlistedSan: cand.san,
-                unlistedScoreCp: cand.scoreCp,
-                deltaCp: delta,
-                defect: delta < -marginCp && bestCorrect.scoreCp < 75,
-              });
-            }
-          }
-        }
-      }
-    }
-  };
-
-  walk(rootParsed.position, lesson.root, []);
-
-  return {
-    lessonId: lesson.id,
-    stage: lesson.stage,
-    legalOk: errors.length === 0,
-    errors,
-    unlistedCloseMoves,
   };
 }

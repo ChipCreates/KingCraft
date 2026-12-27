@@ -8,7 +8,7 @@ import {
   PlanKind,
   PlanLogEntry,
   summarizePlanLog,
-} from '../engine/plans';
+} from '../engine/types';
 import {
   CalibrationSummary,
   ConfidenceLevel,

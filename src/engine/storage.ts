@@ -1,6 +1,6 @@
 import { Color } from './core';
-import { LevelId } from './opponent';
-import { PlanLogEntry } from './plans';
+import { LevelId } from './types';
+import { PlanLogEntry } from './types';
 import {
   idbClearSavedGames,
   idbDeleteSavedGame,

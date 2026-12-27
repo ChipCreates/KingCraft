@@ -9,7 +9,6 @@ import {
   parseUciMove,
   Position,
 } from './core';
-import { search } from './search';
 
 export type MoveClassification = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 
@@ -136,8 +135,8 @@ export interface ReviewNodeEval {
   bestUci: string;
 }
 
-/** Node evaluator: production worker supplies Rust/WASM search; default is
- * the TypeScript fallback search. Classification/accuracy stay orchestration. */
+/** Node evaluator supplied by the worker (Rust/WASM search). Required:
+ * there is no TypeScript engine. Classification/accuracy are orchestration. */
 export type ReviewNodeEvaluator = (
   pos: Position,
   idx: number,
@@ -150,7 +149,7 @@ export function analyzeGame(
   startFen: string,
   uciMoves: string[],
   seed = 1337,
-  nodeEvaluator?: ReviewNodeEvaluator
+  nodeEvaluator: ReviewNodeEvaluator
 ): GameReviewReport | null {
   const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const parsed = parseFen(startFen);
@@ -199,37 +198,8 @@ export function analyzeGame(
 
   type NodeEval = ReviewNodeEval;
 
-  const evalNode = (pos: Position, idx: number): NodeEval => {
-    if (nodeEvaluator) {
-      return nodeEvaluator(pos, idx, maxDepth, maxNodes, (seed + idx * 37) >>> 0);
-    }
-    const st = gameStatus(pos);
-    if (st.kind === 'Checkmate') {
-      const whiteCp = st.winner === 'w' ? 10_000 : -10_000;
-      return { whiteCp, bestSan: '', bestUci: '' };
-    }
-    if (st.kind === 'Draw') {
-      return { whiteCp: 0, bestSan: '', bestUci: '' };
-    }
-    const res = search(
-      pos,
-      {
-        maxDepth,
-        maxNodes,
-        ttEntries: 16_384,
-        rootWindowMargin: 120,
-      },
-      (seed + idx * 37) >>> 0
-    );
-    const bestCand = res.candidates[0];
-    const bestScoreCp = bestCand?.scoreCp ?? res.staticEval.sideToMoveCp;
-    const whiteCp = pos.sideToMove === 'w' ? bestScoreCp : -bestScoreCp;
-    return {
-      whiteCp,
-      bestSan: bestCand?.san ?? '',
-      bestUci: res.bestMove ? moveUci(res.bestMove) : '',
-    };
-  };
+  const evalNode = (pos: Position, idx: number): NodeEval =>
+    nodeEvaluator(pos, idx, maxDepth, maxNodes, (seed + idx * 37) >>> 0);
 
   const nodeEvals: NodeEval[] = new Array(totalPlies + 1);
   for (let i = 0; i <= totalPlies; i++) {

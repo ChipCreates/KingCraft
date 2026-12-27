@@ -158,9 +158,11 @@ formulas, integer truncation); camelCase WASM DTOs matching TS interfaces;
 worker routes bot-move, bot-move-planned, hint, engine-move, lookahead-l2,
 evaluate-player-move through Rust/WASM; game review orchestrated in TS
 (status/classification/accuracy) with every node search computed by Rust;
-per-operation runtime reporting (`wasm` only when Rust executed it, TS
-fallback reports `typescript`); diagnostic last operation+runtime in
-workerClient.
+per-operation runtime reporting (`wasm` only when Rust executed it);
+diagnostic last operation+runtime in workerClient. TS fallback retired
+2026-12-27 (track B): worker/client require WASM, unavailable state +
+retry banner in UI, TS engine files deleted, tablebase ported to Rust,
+TypeScript strict mode on, Cargo.toml repository URL corrected.
 
 **Golden parity criteria:** exact Rust/TS move equality is not required
 (search implementations legitimately differ in tie-breaking); parity =
@@ -172,7 +174,7 @@ endgame, mate-in-1, promotion, castling, en passant history x 5 styles
 (`golden_parity_positions_legal_deterministic_honest` in chess-wasm tests,
 runs in CI quality gate via `cargo test --workspace`).
 
-Still open in v0.3.0: Elo anchoring, retiring TS fallback entirely. Android benchmark done (ONN tablet, see above).
+Still open in v0.3.0: Elo anchoring. Android benchmark done (ONN tablet, see above); TS fallback retired (see above).
 
 ## v0.2.0 status (2026-12-27, Chip directed proceed)
 

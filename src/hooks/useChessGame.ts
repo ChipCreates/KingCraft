@@ -19,9 +19,9 @@ import {
   startPosition,
   toFen,
 } from '../engine/core';
-import { evaluateFast, PIECE_VALUES } from '../engine/eval';
+import { PIECE_VALUES } from '../engine/types';
 import type { GameReviewReport } from '../engine/gameReview';
-import { getLevelConfig, HintDecision, LevelId, LevelMoveDecision } from '../engine/opponent';
+import { getLevelConfig, HintDecision, LevelId, LevelMoveDecision } from '../engine/types';
 import type { ImportedPositionResult } from '../engine/pgnImport';
 import {
   emptyPlanState,
@@ -29,7 +29,7 @@ import {
   PlanLogEntry,
   PlanState,
   summarizePlanLog,
-} from '../engine/plans';
+} from '../engine/types';
 import { TIME_CONTROLS, TimeControlId, useAppSettings } from '../engine/settings';
 import { playChessSound } from '../engine/sound';
 import {
@@ -276,9 +276,17 @@ export function useChessGame(archiveVersion: number) {
 
   const captured = useMemo(() => computeCapturedAndMaterial(displayedPosition), [displayedPosition]);
 
-  const displayedEvalWhiteCp = useMemo(() => {
-    const stmCp = evaluateFast(displayedPosition);
-    return displayedPosition.sideToMove === 'w' ? stmCp : -stmCp;
+  const [displayedEvalWhiteCp, setDisplayedEvalWhiteCp] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    void engineWorkerClient
+      .requestEvaluate({ fen: toFen(displayedPosition) })
+      .then((ev) => {
+        if (!cancelled && ev) setDisplayedEvalWhiteCp(ev.whiteCp);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [displayedPosition]);
 
   const persistFinishedGame = useCallback(
@@ -549,9 +557,16 @@ export function useChessGame(archiveVersion: number) {
     // and the bot is not winning (static eval for bot <= +50cp). A winning
     // bot plays on. Honesty log unaffected: no move is made.
     const botClaim = claimableDraw(livePosition);
-    if (botClaim.canClaim && botClaim.reason && evaluateFast(livePosition) <= 50) {
-      finishClaimedDraw(botClaim.reason, 'bot');
-      return;
+    if (botClaim.canClaim && botClaim.reason) {
+      const reason = botClaim.reason;
+      const plyAtClaim = history.length;
+      void engineWorkerClient.requestEvaluate({ fen: toFen(livePosition) }).then((ev) => {
+        if (ev && ev.sideToMoveCp <= 50 && history.length === plyAtClaim) {
+          finishClaimedDraw(reason, 'bot');
+        }
+      });
+      // Fall through: if the bot is winning it plays on; if it claims, the
+      // game ends before its move lands (token checks discard stale moves).
     }
 
     const gameToken = activeGameTokenRef.current;
@@ -1076,7 +1091,8 @@ export function useChessGame(archiveVersion: number) {
       setDrawNotice('Draw offers are evaluated after move 15 (30 plies).');
       return;
     }
-    const stmCp = evaluateFast(livePosition);
+    void engineWorkerClient.requestEvaluate({ fen: toFen(livePosition) }).then((ev) => {
+    const stmCp = ev?.sideToMoveCp ?? 0;
     const botColor = oppositeColor(playerColor);
     const botCp = livePosition.sideToMove === botColor ? stmCp : -stmCp;
     if (botCp <= 25) {
@@ -1108,6 +1124,7 @@ export function useChessGame(archiveVersion: number) {
     } else {
       setDrawNotice('KingCraft declined the draw offer and wants to play on.');
     }
+    });
   }, [
     activeGameId,
     activeLevelId,

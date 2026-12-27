@@ -16,16 +16,15 @@ import {
   toFen,
   validatePgn,
 } from '../engine/core';
-import { evaluate } from '../engine/eval';
-import { getLevelConfig, LevelId, LEVELS } from '../engine/opponent';
 import {
-  choosePlannedMove,
   emptyPlanState,
+  LevelId,
+  LEVELS,
   MAX_PLAN_EVAL_SACRIFICE_CP,
   PlanLogEntry,
-} from '../engine/plans';
-import { search } from '../engine/search';
-import { auditLesson, CORE_CURRICULUM, LessonAuditReport } from '../engine/tutor';
+  PlanState,
+} from '../engine/types';
+import { engineWorkerClient } from '../engine/workerClient';
 import { ChessBoard } from './ChessBoard';
 
 type CliTool =
@@ -140,8 +139,6 @@ export const CliRunnerView: React.FC = () => {
   const [spResult, setSpResult] = useState<string>('Ready');
   const spCancelRef = useRef<boolean>(false);
 
-  const [auditMarginCp, setAuditMarginCp] = useState<number>(50);
-  const [auditReports, setAuditReports] = useState<LessonAuditReport[]>([]);
 
   const [planLevelId, setPlanLevelId] = useState<LevelId>('club-beginner');
   const [planSeed, setPlanSeed] = useState<number>(42);
@@ -198,7 +195,7 @@ export const CliRunnerView: React.FC = () => {
     setDivideRows(perftDivide(parsed.position, Math.min(3, Math.max(1, perftDepth))));
   };
 
-  const runValidateFen = () => {
+  const runValidateFen = async () => {
     const parsed = parseFen(valFen);
     if (!parsed.ok) {
       setValFenOutput(`Status: INVALID\nReason: ${parsed.error}`);
@@ -206,7 +203,8 @@ export const CliRunnerView: React.FC = () => {
     }
     const pos = parsed.position;
     const legal = legalMoves(pos);
-    const ev = evaluate(pos);
+    const ev = await engineWorkerClient.requestEvaluate({ fen: toFen(pos) });
+    if (!ev) { setValFenOutput('Status: VALID\nStatic eval unavailable: Rust/WASM engine not running.'); return; }
     const st = gameStatus(pos);
     const statusText =
       st.kind === 'Ongoing'
@@ -269,7 +267,7 @@ export const CliRunnerView: React.FC = () => {
     setSpResult('Running...');
 
     let ply = 0;
-    const step = () => {
+    const step = async () => {
       if (spCancelRef.current) {
         setSpRunning(false);
         setSpResult(`Stopped at ply ${ply}`);
@@ -291,8 +289,10 @@ export const CliRunnerView: React.FC = () => {
         return;
       }
 
-      const res = search(cur, { maxDepth: spDepth, maxNodes: spNodes }, spSeed + ply);
-      if (!res.bestMove) {
+      const res = await engineWorkerClient.requestEngineMove({
+        fen: toFen(cur), maxDepth: spDepth, maxNodes: spNodes, seed: spSeed + ply,
+      });
+      if (!res?.bestMove) {
         setSpRunning(false);
         setSpResult('No legal move');
         return;
@@ -619,83 +619,19 @@ export const CliRunnerView: React.FC = () => {
 
       {/* CHECK-LESSONS TOOL */}
       {tool === 'check-lessons' && (
-        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#2B3B59]">
-            <div>
-              <h2 className="text-sm font-semibold text-[#F2F5FA]">
-                Lesson Pack Auditor (check-lessons)
-              </h2>
-              <p className="text-xs text-[#B4C0D4] mt-0.5">
-                Validates every lesson FEN and branch move, and flags unlisted legal moves scoring
-                within the centipawn margin of a marked{' '}
-                <code className="font-mono text-[#E5B84B]">correct: true</code> move.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <label className="flex items-center gap-1.5 text-xs text-[#B4C0D4]">
-                Margin (cp)
-                <input
-                  type="number"
-                  min={0}
-                  max={200}
-                  step={10}
-                  value={auditMarginCp}
-                  onChange={(e) => setAuditMarginCp(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-20 px-2 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() =>
-                  setAuditReports(
-                    CORE_CURRICULUM.lessons.map((l) => auditLesson(l, auditMarginCp, 42))
-                  )
-                }
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#E5B84B]/90 whitespace-nowrap cursor-pointer"
-              >
-                <Play className="w-3.5 h-3.5" />
-                Audit Curriculum Pack
-              </button>
-            </div>
-          </div>
-
-          {auditReports.length > 0 && (
-            <div className="border border-[#2B3B59] rounded-lg divide-y divide-[#2B3B59]/60 bg-[#080D18]">
-              {auditReports.map((rep) => (
-                <div key={rep.lessonId} className="p-3.5 text-xs space-y-1.5">
-                  <div className="flex items-center justify-between gap-3 font-mono">
-                    <span className="font-semibold text-[#F2F5FA]">{rep.lessonId}</span>
-                    <span
-                      className={`font-semibold ${
-                        rep.legalOk && rep.unlistedCloseMoves.length === 0
-                          ? 'text-[#8BC38A]'
-                          : !rep.legalOk
-                            ? 'text-[#FFB4AB]'
-                            : 'text-[#E5B84B]'
-                      }`}
-                    >
-                      {rep.legalOk && rep.unlistedCloseMoves.length === 0
-                        ? 'PASS (0 warnings)'
-                        : !rep.legalOk
-                          ? `FAIL (${rep.errors.length} errors)`
-                          : `WARN (${rep.unlistedCloseMoves.length} unlisted close moves)`}
-                    </span>
-                  </div>
-                  {rep.errors.map((err, i) => (
-                    <div key={i} className="text-[#FFB4AB] font-mono">
-                      error: {err}
-                    </div>
-                  ))}
-                  {rep.unlistedCloseMoves.map((w, i) => (
-                    <div key={i} className="text-[#E5B84B] font-mono tabular-nums">
-                      unlisted {w.unlistedSan} ({w.unlistedScoreCp} cp) within {w.deltaCp} cp of
-                      marked {w.correctSan} ({w.correctScoreCp} cp)
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          )}
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-[#F2F5FA]">Lesson Pack Auditor (check-lessons)</h2>
+          <p className="text-xs text-[#B4C0D4]">
+            The lesson audit runs in native Rust (there is no TypeScript engine). From a
+            checkout of the repository:
+          </p>
+          <pre className="text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg p-3 text-[#E5B84B] overflow-x-auto">
+            cargo run -p chess-cli -- check-lessons
+          </pre>
+          <p className="text-xs text-[#B4C0D4]">
+            It validates every lesson FEN and branch move at depth 5 and fails on defects;
+            CI runs it as a quality gate on every push.
+          </p>
         </div>
       )}
 
@@ -717,17 +653,25 @@ export const CliRunnerView: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => {
-                const cfg = getLevelConfig(planLevelId);
+              onClick={async () => {
                 let pos = startPosition();
-                let wState = emptyPlanState();
-                let bState = emptyPlanState();
+                let wState: PlanState = emptyPlanState();
+                let bState: PlanState = emptyPlanState();
                 const entries: PlanLogEntry[] = [];
+                const uciMoves: string[] = [];
                 for (let p = 0; p < planPlies; p++) {
                   if (gameStatus(pos).kind !== 'Ongoing') break;
                   const st = pos.sideToMove === 'w' ? wState : bState;
-                  const planned = choosePlannedMove(pos, cfg, st, p + 1, planSeed + p);
+                  const planned = await engineWorkerClient.requestBotMovePlanned({
+                    fen: toFen(pos), startFen: START_FEN, uciMoves: [...uciMoves],
+                    levelId: planLevelId, planState: st, ply: p + 1, seed: planSeed + p,
+                  });
                   if (!planned) break;
+                  uciMoves.push(
+                    `${'abcdefgh'[planned.decision.mv.from % 8]}${Math.floor(planned.decision.mv.from / 8) + 1}` +
+                    `${'abcdefgh'[planned.decision.mv.to % 8]}${Math.floor(planned.decision.mv.to / 8) + 1}` +
+                    `${planned.decision.mv.promotion ?? ''}`
+                  );
                   entries.push(planned.logEntry);
                   if (pos.sideToMove === 'w') wState = planned.planState;
                   else bState = planned.planState;
@@ -1037,7 +981,7 @@ export const CliRunnerView: React.FC = () => {
               <div className="font-semibold text-[#F2F5FA] mb-1">No Speculative UCI Trait</div>
               <p className="text-[#B4C0D4] leading-relaxed">
                 <code className="font-mono text-[#E5B84B]">chess-engine</code> exposes a pure
-                stateless <code className="font-mono text-[#E5B84B]">search()</code> function with
+                Rust/WASM <code className="font-mono text-[#E5B84B]">search</code> with
                 no UCI abstraction layer in v1.
               </p>
             </div>

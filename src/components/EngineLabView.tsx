@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowUpDown, Play, RotateCcw } from 'lucide-react';
 import {
   gameStatus,
@@ -10,8 +10,8 @@ import {
   START_FEN,
   toFen,
 } from '../engine/core';
-import { EvalTerms, sumEvalTerms } from '../engine/eval';
-import { CandidateMove, search, SearchResult } from '../engine/search';
+import { CandidateMove, EvalTerms, SearchResult, sumEvalTerms } from '../engine/types';
+import { engineWorkerClient } from '../engine/workerClient';
 import { BoardArrow, ChessBoard, fileIndexToLetter } from './ChessBoard';
 
 interface PresetPosition {
@@ -92,26 +92,25 @@ export const EngineLabView: React.FC = () => {
   const [maxNodes, setMaxNodes] = useState<number>(15_000);
   const [seed, setSeed] = useState<number>(42);
 
-  const [searchResult, setSearchResult] = useState<SearchResult>(() =>
-    search(
-      (() => {
-        const p = parseFen(PRESETS[2].fen);
-        if (!p.ok) throw new Error(p.error);
-        return p.position;
-      })(),
-      { maxDepth: 3, maxNodes: 15_000 },
-      42
-    )
-  );
+  const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
 
   const moves = useMemo(() => legalMoves(position), [position]);
   const status = useMemo(() => gameStatus(position), [position]);
 
   const runEngineSearch = (targetPos: Position, d = maxDepth, n = maxNodes, s = seed) => {
-    const res = search(targetPos, { maxDepth: d, maxNodes: n }, s);
-    setSearchResult(res);
-    setHoveredCandidate(null);
+    void engineWorkerClient
+      .requestEngineMove({ fen: toFen(targetPos), maxDepth: d, maxNodes: n, seed: s })
+      .then((res) => {
+        if (res) setSearchResult(res);
+        setHoveredCandidate(null);
+      });
   };
+
+  useEffect(() => {
+    runEngineSearch(position);
+    // Initial Rust/WASM search for the preset position.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const loadFen = (nextFen: string) => {
     setFenInput(nextFen);
@@ -155,16 +154,24 @@ export const EngineLabView: React.FC = () => {
     }
   };
 
-  const activeEval = hoveredCandidate ? hoveredCandidate.evalAfter : searchResult.staticEval;
+  const activeEval = hoveredCandidate?.evalAfter ?? searchResult?.staticEval ?? null;
   const activeEvalLabel = hoveredCandidate
     ? `Position after ${hoveredCandidate.san}`
     : 'Current root position';
-  const sumCheck = sumEvalTerms(activeEval.terms);
+  const sumCheck = activeEval ? sumEvalTerms(activeEval.terms) : 0;
 
   const arrows = useMemo<BoardArrow[]>(() => {
-    const mv = hoveredCandidate?.mv ?? searchResult.bestMove;
+    const mv = hoveredCandidate?.mv ?? searchResult?.bestMove;
     return mv ? [{ from: mv.from, to: mv.to, kind: 'gold' }] : [];
-  }, [hoveredCandidate, searchResult.bestMove]);
+  }, [hoveredCandidate, searchResult]);
+
+  if (!searchResult || !activeEval) {
+    return (
+      <div className="rounded-xl border border-[#2B3B59] bg-[#111B2E] p-5 text-sm text-[#B4C0D4]">
+        Running Rust/WASM engine search…
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

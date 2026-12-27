@@ -14,7 +14,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { LEVELS, LevelId, STYLES, StyleId } from '../engine/opponent';
+import { LEVELS, LevelId, STYLES, StyleId } from '../engine/types';
 import { WORKSPACE_FILES } from '../engine/rustFiles';
 import {
   BOARD_THEMES,
