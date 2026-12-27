@@ -1,0 +1,106 @@
+# KingCraft Remediation Plan
+
+**Date:** December 27, 2026
+**Source:** External complete code audit of `ab91d76` (source-level; build/tests not executed by auditor), verified against the code on Leviathan by Lotus the same day.
+**Status:** Approved direction by Chip, 2026-12-27. Decisions recorded below.
+
+## Verified findings
+
+The audit is substantially correct:
+
+1. **P0 — Rust does not drive normal gameplay.** The worker loads WASM and reports
+   `runtime: wasm`, but bot moves, planned moves, hints, search, look-ahead, and
+   game review execute in TypeScript. Only player-move evaluation delegates to Rust.
+   The five personality styles exist only in TypeScript.
+2. **Historic archive is 50 games, not 80** (20 core + 30 extended). The "80"
+   claim propagated into README, About, greyharbor.net Chapter Five, and launch
+   posts without a recount.
+3. **Backup import writes to the IndexedDB fallback** (`storage.ts` line ~195)
+   while reads hit SQLite first — imported games can be invisible.
+4. **Deletion does not sync the fallback archive** — deleted games can reappear
+   and remain after explicit deletion (privacy promise).
+5. **SQLite persistence is debounced 250 ms and errors are absorbed** — a save
+   can report success before the blob is durable.
+6. **Worker has no crash recovery** — failed worker reference and init flag are
+   never reset; no timeouts; cancellation discards responses but not computation.
+7. **FIDE adjudication gaps:** threefold/50-move treated as automatic (FIDE:
+   claimable); fivefold/75-move automatic draws missing; KNN vs K not recognized
+   as dead; timeout test counts minor pieces instead of mating possibility;
+   FEN parser accepts castling rights without king/rook and incomplete en
+   passant state (panic/corruption risk); null moves advance the halfmove clock.
+8. **Tauri CSP is `null`.** CI builds but runs no tests. npm install requires
+   `--legacy-peer-deps`. README "zero network calls" overclaims first-load/update
+   downloads. Elo labels are unanchored estimates. `analyzeGame()` truncates
+   silently on illegal UCI instead of failing with the offending ply.
+
+## Chip's decisions (2026-12-27)
+
+- **Historic games: author 30 more** so the advertised 80 becomes true, rather
+  than correcting the claim down to 50. Games chosen to teach; every move
+  sequence validated legal before shipping.
+- **Draws: FIDE-exact.** Claimable threefold and 50-move (Claim Draw action for
+  the player; bot claims when it benefits), automatic fivefold and 75-move.
+- **Plan doc first**, then implementation in release-sized phases.
+
+## Phase plan
+
+### v0.1.1 — Honesty and data safety (no gameplay change)
+
+- [ ] Author 30 additional historic games (total 80), annotations included,
+      legality-validated; update archive counts in UI/docs if derived.
+- [ ] Backup import through the authoritative SQLite path; validate the full
+      backup (games + tutor profile records) before committing anything.
+- [ ] Deletion/clear synchronized across SQLite and IndexedDB fallback.
+- [ ] Awaited SQLite persistence for important mutations; propagate errors;
+      lifecycle flush as secondary safeguard.
+- [ ] Worker crash recovery: terminate/reset failed worker, recreate on next
+      request, request timeouts, distinguish failure from null result.
+- [ ] README wording: "No accounts, advertisements, tracking, or third-party
+      runtime services. Works offline after its assets are installed."
+- [ ] CI quality gate: `cargo test --workspace`, `check-lessons`, tsc/lint in
+      GitHub Actions before Pages deploy and release builds.
+- [ ] `analyzeGame()` fails explicitly with offending ply on illegal UCI.
+
+### v0.2.0 — Rules correctness (FIDE-exact)
+
+- [ ] Claimable draws: threefold repetition and 50-move rule claimable by the
+      player (Claim Draw button) and by the bot when beneficial; automatic
+      fivefold repetition and 75-move rule. `FivefoldRepetition` and
+      `SeventyFiveMoveRule` result types; rules.md updated to match.
+- [ ] Insufficient material: add KNN vs K (and audit same-color bishops) in
+      Rust and TypeScript with regression tests.
+- [ ] Timeout adjudication: position-aware mating-possibility test replacing
+      the minor-piece count; FIDE edge-case tests.
+- [ ] FEN hardening: validate king/rook home squares for castling rights,
+      en passant target occupancy and captured pawn, duplicate flags,
+      malformed fields; errors, never panics; negative tests both runtimes.
+- [ ] Null-move search must not advance the real halfmove clock.
+- [ ] Repetition/draw/timeout test suites; canonical perft in CI.
+
+### v0.3.0 — One authoritative engine
+
+- [ ] Port all five personality styles (balanced, attacker, positional,
+      endgame, trickster) to Rust opponent.
+- [ ] Golden parity tests: fixed positions/seeds/levels/styles, Rust vs
+      TypeScript decisions compared before any routing change.
+- [ ] Route bot-move, bot-move-planned, hint, engine search, look-ahead, and
+      game review through Rust/WASM in the worker.
+- [ ] Runtime indicator reports the implementation actually used per operation.
+- [ ] TypeScript engine retained only as fallback/test reference, then retired
+      from production gameplay.
+- [ ] Cooperative cancellation for long searches; Android WASM benchmark.
+- [ ] Tauri restrictive CSP compatible with local WASM.
+- [ ] Resolve npm peer-dependency conflict; remove `--legacy-peer-deps`.
+- [ ] External Elo anchoring gauntlet; until then label tiers as approximate
+      difficulty estimates.
+
+## Principles
+
+- One authoritative chess engine. One authoritative game history. One
+  authoritative archive. Multiple presentations.
+- Protect the differentiators: confessed opponent plans with honesty log,
+  confidence calibration, connected offline learning environment.
+- No new feature sprawl during remediation. Documentation updated in the same
+  pass as every code change.
+- Each phase ships as its own release with verification (tests, perft,
+  check-lessons, live smoke) before being called done.
