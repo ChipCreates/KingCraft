@@ -38,6 +38,13 @@ pub enum BranchNode {
     },
 }
 
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExpectedResult {
+    Win,
+    Draw,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Lesson {
@@ -46,6 +53,8 @@ pub struct Lesson {
     pub stage: LessonStage,
     pub title: String,
     pub idea: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_result: Option<ExpectedResult>,
     pub example_fen: String,
     pub example_moves: Vec<String>,
     pub example_note: String,

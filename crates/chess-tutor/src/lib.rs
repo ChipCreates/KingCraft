@@ -7,7 +7,9 @@ pub mod lookahead;
 pub mod schema;
 
 use chess_core::Position;
-use chess_engine::{search, SearchLimits};
+use chess_engine::{
+    probe_tablebase, probe_tablebase_extra, search, SearchLimits, TablebaseResult, TablebaseWdl,
+};
 use serde::{Deserialize, Serialize};
 
 pub use lookahead::{
@@ -16,7 +18,8 @@ pub use lookahead::{
     OpponentCapture, LEVEL2_MARGIN_CP, LEVEL2_MAX_DEPTH, LEVEL2_MAX_NODES,
 };
 pub use schema::{
-    strip_san_suffix, AttemptOutcome, BranchNode, Lesson, LessonPack, LessonSession, LessonStage,
+    strip_san_suffix, AttemptOutcome, BranchNode, ExpectedResult, Lesson, LessonPack,
+    LessonSession, LessonStage,
 };
 
 /// Embedded core curriculum JSON pack (32 original CC BY-SA 4.0 lessons, 8 per stage).
@@ -78,6 +81,10 @@ pub fn audit_lesson(lesson: &Lesson, margin_cp: i32, seed: u64) -> LessonAuditRe
     audit_lesson_with_limits(lesson, margin_cp, seed, AUDIT_MAX_DEPTH, AUDIT_MAX_NODES)
 }
 
+fn probe_any_tablebase(pos: &Position) -> Option<TablebaseResult> {
+    probe_tablebase(pos).or_else(|| probe_tablebase_extra(pos))
+}
+
 /// Same audit with an explicit search budget (tests use a shallow budget:
 /// they gate on legality, and a deep audit of 64 lessons is a CLI job).
 pub fn audit_lesson_with_limits(
@@ -93,12 +100,57 @@ pub fn audit_lesson_with_limits(
     if let Err(e) = Position::from_fen(&lesson.example_fen) {
         errors.push(format!("Invalid exampleFen: {e}"));
     }
-    if let Err(e) = Position::from_fen(&lesson.play_out_fen) {
-        errors.push(format!("Invalid playOutFen: {e}"));
-    }
+    let play_out_pos = match Position::from_fen(&lesson.play_out_fen) {
+        Ok(p) => Some(p),
+        Err(e) => {
+            errors.push(format!("Invalid playOutFen: {e}"));
+            None
+        }
+    };
 
     match Position::from_fen(&lesson.fen) {
         Ok(root_pos) => {
+            // Exact tablebase result check when the starting position is covered
+            // by our KQ/KR/KP/KBN/KBB vs K retrograde tablebase.
+            if let Some(expected) = lesson.expected_result {
+                if let Some(tb) = probe_any_tablebase(&root_pos) {
+                    let ok = match expected {
+                        ExpectedResult::Win => tb.wdl == TablebaseWdl::Win,
+                        ExpectedResult::Draw => tb.wdl == TablebaseWdl::Draw,
+                    };
+                    if !ok {
+                        errors.push(format!(
+                            "Tablebase result mismatch at fen ({}): expected {:?}, exact tablebase says {:?}",
+                            tb.signature, expected, tb.wdl
+                        ));
+                    }
+                }
+                if let Some(ref po) = play_out_pos {
+                    if let Some(tb) = probe_any_tablebase(po) {
+                        // Convert tablebase WDL (side-to-move POV) to the lesson student's POV.
+                        let student_wdl = if po.side_to_move == root_pos.side_to_move {
+                            tb.wdl
+                        } else {
+                            match tb.wdl {
+                                TablebaseWdl::Win => TablebaseWdl::Loss,
+                                TablebaseWdl::Loss => TablebaseWdl::Win,
+                                TablebaseWdl::Draw => TablebaseWdl::Draw,
+                            }
+                        };
+                        let ok = match expected {
+                            ExpectedResult::Win => student_wdl == TablebaseWdl::Win,
+                            ExpectedResult::Draw => student_wdl == TablebaseWdl::Draw,
+                        };
+                        if !ok {
+                            errors.push(format!(
+                                "Tablebase result mismatch at playOutFen ({}): expected {:?} for student, exact tablebase says {:?}",
+                                tb.signature, expected, student_wdl
+                            ));
+                        }
+                    }
+                }
+            }
+
             let mut path = Vec::new();
             audit_branch_level(
                 &root_pos,
@@ -152,6 +204,31 @@ fn audit_branch_level(
                 match pos.parse_san(mv) {
                     Ok(parsed) => {
                         let next_pos = pos.make_move(parsed);
+                        // Exact tablebase move-correctness check: when both pre- and
+                        // post-move positions are in the tablebase, a `correct: true`
+                        // move must preserve a win (opponent must be Loss) and must
+                        // not blunder a draw into a loss (opponent must not be Win).
+                        if *correct {
+                            if let (Some(before_tb), Some(after_tb)) =
+                                (probe_any_tablebase(pos), probe_any_tablebase(&next_pos))
+                            {
+                                match before_tb.wdl {
+                                    TablebaseWdl::Win if after_tb.wdl != TablebaseWdl::Loss => {
+                                        errors.push(format!(
+                                            "Tablebase blunder at {:?}: move '{mv}' marked correct throws away a win (opponent becomes {:?})",
+                                            path, after_tb.wdl
+                                        ));
+                                    }
+                                    TablebaseWdl::Draw if after_tb.wdl == TablebaseWdl::Win => {
+                                        errors.push(format!(
+                                            "Tablebase blunder at {:?}: move '{mv}' marked correct turns a draw into a loss",
+                                            path
+                                        ));
+                                    }
+                                    _ => {}
+                                }
+                            }
+                        }
                         path.push(mv.clone());
                         audit_branch_level(
                             &next_pos, children, path, margin_cp, seed, max_depth, max_nodes,

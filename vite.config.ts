@@ -1,8 +1,23 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+
+function walkFiles(dir: string, baseDir: string, out: string[] = []): string[] {
+  for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkFiles(full, baseDir, out);
+    } else if (entry.isFile()) {
+      const rel = path.relative(baseDir, full).split(path.sep).join('/');
+      if (rel === 'sw.js' || rel.endsWith('.map')) continue;
+      out.push(rel);
+    }
+  }
+  return out;
+}
 
 export default defineConfig(() => {
   return {
@@ -26,6 +41,39 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+        },
+      },
+      // Generates the full offline precache manifest (HTML, JS, lazy chunks,
+      // worker, Rust/WASM, SQLite WASM, CSS, fonts, icons) into dist/sw.js at
+      // build time with a content-derived CACHE_VERSION.
+      {
+        name: 'generate-sw-precache',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) return;
+          const distDir = path.resolve(__dirname, 'dist');
+          const swPath = path.join(distDir, 'sw.js');
+          if (!fs.existsSync(distDir) || !fs.existsSync(swPath)) return;
+
+          const relFiles = walkFiles(distDir, distDir).sort();
+          const hasher = crypto.createHash('sha256');
+          for (const rel of relFiles) {
+            hasher.update(rel);
+            hasher.update(fs.readFileSync(path.join(distDir, rel)));
+          }
+          const cacheVersion = `kingcraft-${hasher.digest('hex').slice(0, 12)}`;
+          const precacheList = ['./', ...relFiles.map((f) => `./${f}`)];
+
+          let swSource = fs.readFileSync(swPath, 'utf8');
+          swSource = swSource.replace(
+            /const CACHE_VERSION = '[^']+';/,
+            `const CACHE_VERSION = '${cacheVersion}';`
+          );
+          swSource = swSource.replace(
+            /const CORE = \[[\s\S]*?\];/,
+            `const CORE = ${JSON.stringify(precacheList, null, 2)};`
+          );
+          fs.writeFileSync(swPath, swSource, 'utf8');
         },
       },
     ],
