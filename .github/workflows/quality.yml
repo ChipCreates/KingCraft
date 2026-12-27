@@ -30,6 +30,8 @@ jobs:
         run: cargo run -q -p chess-cli -- perft --suite
       - name: TypeScript lint
         run: npm run lint
+      - name: TS rules parity
+        run: npm run check-rules
       - name: Build WASM + web
         run: |
           npm run build:wasm

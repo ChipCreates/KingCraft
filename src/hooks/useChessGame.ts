@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  canPossiblyCheckmate,
+  claimableDraw,
   Color,
   gameStatus,
-  hasMatingMaterial,
   inCheck,
   legalMoves,
   makeMove,
@@ -366,7 +367,7 @@ export function useChessGame(archiveVersion: number) {
 
         const snap = liveGameRef.current;
         const winner = oppositeColor(loser);
-        const winnerCanMate = hasMatingMaterial(snap.livePosition, winner);
+        const winnerCanMate = canPossiblyCheckmate(snap.livePosition, winner);
         const finalOutcome: GameOutcome = winnerCanMate
           ? {
               result: winner === 'w' ? '1-0' : '0-1',
@@ -378,8 +379,8 @@ export function useChessGame(archiveVersion: number) {
             }
           : {
               result: '1/2-1/2',
-              headline: 'Draw — timeout vs. insufficient material',
-              termination: 'Timeout vs. insufficient material',
+              headline: 'Draw — timeout, mate impossible',
+              termination: 'Timeout vs. impossible checkmate',
             };
 
         setPhase('GAME_OVER');
@@ -441,6 +442,8 @@ export function useChessGame(archiveVersion: number) {
           Stalemate: 'Stalemate',
           FiftyMoveRule: '50-move rule',
           ThreefoldRepetition: 'Threefold repetition',
+          FivefoldRepetition: 'Fivefold repetition',
+          SeventyFiveMoveRule: '75-move rule',
           InsufficientMaterial: 'Insufficient material',
         };
         const label = labels[st.reason] ?? st.reason;
@@ -483,10 +486,73 @@ export function useChessGame(archiveVersion: number) {
     }
   }, []);
 
+  const finishClaimedDraw = useCallback(
+    (reason: string, claimedBy: 'player' | 'bot') => {
+      if (pendingBotTimerRef.current !== null) {
+        window.clearTimeout(pendingBotTimerRef.current);
+        pendingBotTimerRef.current = null;
+      }
+      activeGameTokenRef.current += 1;
+      const label =
+        reason === 'ThreefoldRepetition' ? 'Threefold repetition' : '50-move rule';
+      const finalOutcome: GameOutcome = {
+        result: '1/2-1/2',
+        headline:
+          claimedBy === 'player'
+            ? `Draw claimed — ${label.toLowerCase()}`
+            : `KingCraft claims the draw — ${label.toLowerCase()}`,
+        termination: `${label} (claimed)`,
+      };
+      setPhase('GAME_OVER');
+      setOutcome(finalOutcome);
+      setBotThinking(false);
+      setActiveHint(null);
+      setDrawNotice(null);
+      setSidebarTab('review');
+      playChessSound('game-end', soundEnabledRef.current);
+      persistFinishedGame(
+        activeGameId,
+        finalOutcome,
+        history,
+        playerColor,
+        activeLevelId,
+        activeSeed,
+        activeTimeControl.pgnTag
+      );
+    },
+    [
+      activeGameId,
+      activeLevelId,
+      activeSeed,
+      activeTimeControl.pgnTag,
+      history,
+      persistFinishedGame,
+      playerColor,
+    ]
+  );
+
+  const playerClaim = claimableDraw(livePosition);
+  const canClaimDrawNow =
+    phase === 'PLAYING' && isPlayerTurn && !botThinking && playerClaim.canClaim;
+
+  const handleClaimDraw = useCallback(() => {
+    if (!canClaimDrawNow || !playerClaim.reason) return;
+    finishClaimedDraw(playerClaim.reason, 'player');
+  }, [canClaimDrawNow, finishClaimedDraw, playerClaim.reason]);
+
   // Bot turn using shared singleton engineWorkerClient
   useEffect(() => {
     if (phase !== 'PLAYING') return;
     if (livePosition.sideToMove === playerColor) return;
+
+    // Bot draw-claim policy (FIDE 9.2/9.3): claim when a claim is available
+    // and the bot is not winning (static eval for bot <= +50cp). A winning
+    // bot plays on. Honesty log unaffected: no move is made.
+    const botClaim = claimableDraw(livePosition);
+    if (botClaim.canClaim && botClaim.reason && evaluateFast(livePosition) <= 50) {
+      finishClaimedDraw(botClaim.reason, 'bot');
+      return;
+    }
 
     const gameToken = activeGameTokenRef.current;
     const plyIndex = history.length;
@@ -577,6 +643,7 @@ export function useChessGame(archiveVersion: number) {
     activeTimeControl.incrementMs,
     checkAndHandleTermination,
     playMoveSound,
+    finishClaimedDraw,
   ]);
 
   const startNewGame = useCallback(
@@ -1450,6 +1517,9 @@ export function useChessGame(archiveVersion: number) {
     handleTakeBack,
     handleRequestHint,
     handleOfferDraw,
+    canClaimDrawNow,
+    claimDrawReason: playerClaim.reason,
+    handleClaimDraw,
     handleResign,
     handleSubmitPlanGuess,
     handleLoadSavedGameForReview,

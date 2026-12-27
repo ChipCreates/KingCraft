@@ -17,9 +17,22 @@ export interface Move {
 
 export type DrawReason =
   | 'Stalemate'
+  /** Claimable FIDE 9.3, not automatic. */
   | 'FiftyMoveRule'
+  /** Claimable FIDE 9.2, not automatic. */
   | 'ThreefoldRepetition'
+  /** Automatic FIDE 9.6.1. */
+  | 'FivefoldRepetition'
+  /** Automatic FIDE 9.6.2. */
+  | 'SeventyFiveMoveRule'
   | 'InsufficientMaterial';
+
+export interface ClaimableDraw {
+  threefoldRepetition: boolean;
+  fiftyMoveRule: boolean;
+  canClaim: boolean;
+  reason: DrawReason | null;
+}
 
 export type GameStatus =
   | { kind: 'Ongoing' }
@@ -194,12 +207,33 @@ export function parseFen(fen: string): { ok: true; position: Position } | { ok: 
 
   let castling = 0;
   if (parts[2] !== '-') {
+    if (parts[2].length === 0 || parts[2].length > 4) {
+      return { ok: false, error: `Invalid castling field '${parts[2]}'` };
+    }
     for (const ch of parts[2]) {
-      if (ch === 'K') castling |= CASTLE_WK;
-      else if (ch === 'Q') castling |= CASTLE_WQ;
-      else if (ch === 'k') castling |= CASTLE_BK;
-      else if (ch === 'q') castling |= CASTLE_BQ;
-      else return { ok: false, error: `Invalid castling flag '${ch}'` };
+      const bit =
+        ch === 'K' ? CASTLE_WK :
+        ch === 'Q' ? CASTLE_WQ :
+        ch === 'k' ? CASTLE_BK :
+        ch === 'q' ? CASTLE_BQ : 0;
+      if (!bit) return { ok: false, error: `Invalid castling flag '${ch}'` };
+      if (castling & bit) return { ok: false, error: `Duplicate castling flag '${ch}'` };
+      castling |= bit;
+    }
+    const rights: [number, Color, number, number, string][] = [
+      [CASTLE_WK, 'w', 4, 7, 'K'],
+      [CASTLE_WQ, 'w', 4, 0, 'Q'],
+      [CASTLE_BK, 'b', 60, 63, 'k'],
+      [CASTLE_BQ, 'b', 60, 56, 'q'],
+    ];
+    for (const [bit, color, kingSq, rookSq, label] of rights) {
+      if (castling & bit) {
+        const k = board[kingSq];
+        const r = board[rookSq];
+        if (!k || k.color !== color || k.kind !== 'k' || !r || r.color !== color || r.kind !== 'r') {
+          return { ok: false, error: `Castling right '${label}' without king/rook on home squares` };
+        }
+      }
     }
   }
 
@@ -212,9 +246,24 @@ export function parseFen(fen: string): { ok: true; position: Position } | { ok: 
     if ((sideToMove === 'w' && sqRank(sq) !== 5) || (sideToMove === 'b' && sqRank(sq) !== 2)) {
       return { ok: false, error: 'En passant square rank disagrees with side to move' };
     }
+    if (board[sq]) {
+      return { ok: false, error: 'En passant target square is occupied' };
+    }
+    const pawnSq = sideToMove === 'w' ? sq - 8 : sq + 8;
+    const originSq = sideToMove === 'w' ? sq + 8 : sq - 8;
+    const pawn = board[pawnSq];
+    if (!pawn || pawn.kind !== 'p' || pawn.color === sideToMove) {
+      return { ok: false, error: 'En passant square without the pawn that double-pushed' };
+    }
+    if (board[originSq]) {
+      return { ok: false, error: 'En passant origin square is occupied' };
+    }
     epSquare = sq;
   }
 
+  if (!/^\d+$/.test(parts[4]) || !/^\d+$/.test(parts[5])) {
+    return { ok: false, error: 'Invalid halfmove/fullmove number' };
+  }
   const halfmoveClock = Number(parts[4]);
   const fullmoveNumber = Number(parts[5]);
   if (!Number.isInteger(halfmoveClock) || halfmoveClock < 0) {
@@ -457,8 +506,9 @@ export function makeNullMove(pos: Position): Position {
     sideToMove: oppositeColor(pos.sideToMove),
     castling: pos.castling,
     epSquare: null,
-    halfmoveClock: pos.halfmoveClock + 1,
-    fullmoveNumber: pos.sideToMove === 'b' ? pos.fullmoveNumber + 1 : pos.fullmoveNumber,
+    // Null move is a search device: real clocks must not advance.
+    halfmoveClock: pos.halfmoveClock,
+    fullmoveNumber: pos.fullmoveNumber,
     hash,
     history: pos.history,
   };
@@ -746,55 +796,124 @@ export function positionFromMoveHistory(
   return { ok: true, position: cur };
 }
 
-export function isThreefoldRepetition(pos: Position): boolean {
+export function repetitionCount(pos: Position): number {
   let count = 0;
-  for (const h of pos.history) {
-    if (h === pos.hash) count++;
-  }
-  return count >= 3;
+  for (const h of pos.history) if (h === pos.hash) count++;
+  return count;
 }
 
+export function isThreefoldRepetition(pos: Position): boolean {
+  return repetitionCount(pos) >= 3;
+}
+
+export function isFivefoldRepetition(pos: Position): boolean {
+  return repetitionCount(pos) >= 5;
+}
+
+/** Claimable draw for side to move (FIDE 9.2/9.3); automatic draws prevail. */
+export function claimableDraw(pos: Position): ClaimableDraw {
+  if (gameStatus(pos).kind !== 'Ongoing') {
+    return { threefoldRepetition: false, fiftyMoveRule: false, canClaim: false, reason: null };
+  }
+  const threefoldRepetition = isThreefoldRepetition(pos);
+  const fiftyMoveRule = pos.halfmoveClock >= 100;
+  return {
+    threefoldRepetition,
+    fiftyMoveRule,
+    canClaim: threefoldRepetition || fiftyMoveRule,
+    reason: threefoldRepetition
+      ? 'ThreefoldRepetition'
+      : fiftyMoveRule
+        ? 'FiftyMoveRule'
+        : null,
+  };
+}
+
+export function canClaimDraw(pos: Position): boolean {
+  return claimableDraw(pos).canClaim;
+}
+
+/** FIDE 9.2.1/9.3.1 claim based on an announced legal move. */
+export function claimDrawWithMove(pos: Position, mv: Move): DrawReason | null {
+  if (!legalMoves(pos).some((m) => movesEqual(m, mv))) return null;
+  const after = makeMove(pos, mv);
+  if (gameStatus(after).kind !== 'Ongoing') return null;
+  if (isThreefoldRepetition(after)) return 'ThreefoldRepetition';
+  if (after.halfmoveClock >= 100) return 'FiftyMoveRule';
+  return null;
+}
+
+/** Dead position FIDE 5.2.2. KNN vs K is NOT dead. */
 export function isInsufficientMaterial(pos: Position): boolean {
-  let wb = 0;
-  let bb = 0;
-  let wn = 0;
-  let bn = 0;
-  let wbSq = -1;
-  let bbSq = -1;
+  let bishops = 0;
+  let knights = 0;
+  let bishopColours = 0;
   for (let sq = 0; sq < 64; sq++) {
     const p = pos.board[sq];
     if (!p || p.kind === 'k') continue;
     if (p.kind === 'p' || p.kind === 'r' || p.kind === 'q') return false;
     if (p.kind === 'b') {
-      if (p.color === 'w') { wb++; wbSq = sq; }
-      else { bb++; bbSq = sq; }
-    } else if (p.kind === 'n') {
-      if (p.color === 'w') wn++;
-      else bn++;
-    }
+      bishops++;
+      bishopColours |= 1 << ((sqFile(sq) + sqRank(sq)) % 2);
+    } else knights++;
   }
-  const total = wb + bb + wn + bn;
-  if (total <= 1) return true;
-  if (total === 2 && wb === 1 && bb === 1) {
-    const wLight = (sqFile(wbSq) + sqRank(wbSq)) % 2 === 1;
-    const bLight = (sqFile(bbSq) + sqRank(bbSq)) % 2 === 1;
-    return wLight === bLight;
+  if (bishops + knights <= 1) return true;
+  if (knights === 0) return bishopColours !== 0b11;
+  return false;
+}
+
+/**
+ * FIDE 6.9 timeout test: can `attacker` mate by some possible legal
+ * sequence (cooperation allowed)? Position-aware, not a material count.
+ */
+export function canPossiblyCheckmate(pos: Position, attacker: Color): boolean {
+  if (isInsufficientMaterial(pos)) return false;
+  const count = (color: Color, kind: PieceKind) =>
+    pos.board.filter((p) => p && p.color === color && p.kind === kind).length;
+  const heavy = (['p', 'r', 'q'] as PieceKind[]).some(
+    (k) => count('w', k) + count('b', k) > 0
+  );
+  if (!heavy) return count(attacker, 'n') + count(attacker, 'b') >= 1;
+  if (count(attacker, 'q') + count(attacker, 'r') > 0) return true;
+  if (count(attacker, 'p') + count(attacker, 'n') + count(attacker, 'b') === 0) return false;
+  // Any attacker pawn move (in either side-to-move variant) can promote.
+  for (const stm of [attacker, oppositeColor(attacker)] as Color[]) {
+    if (stm !== attacker) continue;
+    const probe: Position = { ...pos, sideToMove: stm, epSquare: null };
+    if (legalMoves(probe).some((mv) => probe.board[mv.from]?.kind === 'p')) return true;
+  }
+  return cooperativeMateSearch(pos, attacker, 20000);
+}
+
+function cooperativeMateSearch(pos: Position, attacker: Color, budget: number): boolean {
+  const defender = oppositeColor(attacker);
+  const seen = new Set<string>();
+  const root: Position = { ...pos, history: [pos.hash] };
+  const stack: Position[] = [root];
+  let nodes = 0;
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    const key = `${cur.hash.toString()}:${cur.sideToMove}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (++nodes > budget) return true; // conservative for timeout wins
+    const moves = legalMoves(cur);
+    if (moves.length === 0) {
+      if (cur.sideToMove === defender && inCheck(cur)) return true;
+      continue;
+    }
+    for (const mv of moves) {
+      if (cur.sideToMove === defender && mv.isCapture) continue;
+      const next = makeMove(cur, mv);
+      stack.push({ ...next, history: [next.hash] });
+    }
   }
   return false;
 }
 
-/** FIDE timeout helper: returns true if `color` still has material that can theoretically force or construct mate. */
+/** @deprecated Use canPossiblyCheckmate (FIDE 6.9 position-aware test). */
 export function hasMatingMaterial(pos: Position, color: Color): boolean {
-  let bishops = 0;
-  let knights = 0;
-  for (let sq = 0; sq < 64; sq++) {
-    const p = pos.board[sq];
-    if (!p || p.color !== color || p.kind === 'k') continue;
-    if (p.kind === 'p' || p.kind === 'r' || p.kind === 'q') return true;
-    if (p.kind === 'b') bishops++;
-    if (p.kind === 'n') knights++;
-  }
-  return bishops + knights >= 2;
+  return canPossiblyCheckmate(pos, color);
 }
 
 export function gameStatus(pos: Position): GameStatus {
@@ -805,8 +924,8 @@ export function gameStatus(pos: Position): GameStatus {
     }
     return { kind: 'Draw', reason: 'Stalemate' };
   }
-  if (pos.halfmoveClock >= 100) return { kind: 'Draw', reason: 'FiftyMoveRule' };
-  if (isThreefoldRepetition(pos)) return { kind: 'Draw', reason: 'ThreefoldRepetition' };
+  if (isFivefoldRepetition(pos)) return { kind: 'Draw', reason: 'FivefoldRepetition' };
+  if (pos.halfmoveClock >= 150) return { kind: 'Draw', reason: 'SeventyFiveMoveRule' };
   if (isInsufficientMaterial(pos)) return { kind: 'Draw', reason: 'InsufficientMaterial' };
   return { kind: 'Ongoing' };
 }

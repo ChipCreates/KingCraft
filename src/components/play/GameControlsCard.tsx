@@ -6,11 +6,14 @@ interface GameControlsProps {
   canRequestHint: boolean;
   hintLoading: boolean;
   canOfferDraw: boolean;
+  canClaimDraw?: boolean;
+  claimDrawReason?: string | null;
   canResign: boolean;
   onNewGame: () => void;
   onTakeBack: () => void;
   onRequestHint: () => void;
   onOfferDraw: () => void;
+  onClaimDraw?: () => void;
   onResign: () => void;
   onFlipBoard: () => void;
   onOpenLoadModal: () => void;
@@ -21,11 +24,14 @@ export const GameControlsCard: React.FC<GameControlsProps> = ({
   canRequestHint,
   hintLoading,
   canOfferDraw,
+  canClaimDraw,
+  claimDrawReason,
   canResign,
   onNewGame,
   onTakeBack,
   onRequestHint,
   onOfferDraw,
+  onClaimDraw,
   onResign,
   onFlipBoard,
   onOpenLoadModal,
@@ -74,6 +80,17 @@ export const GameControlsCard: React.FC<GameControlsProps> = ({
         <Handshake className="w-4 h-4 text-[#B4C0D4] shrink-0" />
         Offer Draw
       </button>
+
+      {canClaimDraw && (
+        <button
+          type="button"
+          onClick={onClaimDraw}
+          className="w-full px-3 py-2 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#EFC663] flex items-center gap-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+        >
+          <Handshake className="w-4 h-4 shrink-0" />
+          Claim Draw{claimDrawReason === 'ThreefoldRepetition' ? ' (threefold)' : ' (50-move)'}
+        </button>
+      )}
 
       <button
         type="button"

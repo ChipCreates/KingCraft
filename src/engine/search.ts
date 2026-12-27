@@ -465,6 +465,8 @@ export function search(pos: Position, limits: SearchLimits, seed: number): Searc
     }
     nodes++;
 
+    // Automatic draws terminal 0; claimable threefold/50-move also score 0
+    // in search (side to move can claim). Root claims handled by orchestration.
     if (
       ply > 0 &&
       (p.halfmoveClock >= 100 || isThreefoldRepetition(p) || isInsufficientMaterial(p))
