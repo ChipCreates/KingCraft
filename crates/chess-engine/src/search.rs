@@ -133,7 +133,7 @@ pub fn search(pos: &Position, limits: SearchLimits, seed: u64) -> SearchResult {
         aborted: false,
     };
 
-    let mut best_candidates: Vec<(Move, i32, Vec<Move>)> = legal_moves
+    let mut best_candidates: Vec<(Move, i32, Vec<Move>, bool)> = legal_moves
         .iter()
         .map(|&mv| {
             let next = pos.make_move(mv);
@@ -146,7 +146,7 @@ pub fn search(pos: &Position, limits: SearchLimits, seed: u64) -> SearchResult {
             } else {
                 -evaluate_fast(&next)
             };
-            (mv, score, vec![mv])
+            (mv, score, vec![mv], true)
         })
         .collect();
     sort_root_scores(&mut best_candidates, &tie_keys);
@@ -158,8 +158,8 @@ pub fn search(pos: &Position, limits: SearchLimits, seed: u64) -> SearchResult {
             break;
         }
 
-        let ordered_root: Vec<Move> = best_candidates.iter().map(|(m, _, _)| *m).collect();
-        let mut iter_scores: Vec<(Move, i32, Vec<Move>)> = Vec::with_capacity(ordered_root.len());
+        let ordered_root: Vec<Move> = best_candidates.iter().map(|(m, _, _, _)| *m).collect();
+        let mut iter_scores: Vec<(Move, i32, Vec<Move>, bool)> = Vec::with_capacity(ordered_root.len());
         let mut best_root_score = -INF;
 
         for (i, &mv) in ordered_root.iter().enumerate() {
@@ -170,13 +170,17 @@ pub fn search(pos: &Position, limits: SearchLimits, seed: u64) -> SearchResult {
             let next = pos.make_move(mv);
             let mut child_pv = Vec::new();
 
-            let score = match (i, limits.root_window_margin, depth) {
-                (0, _, _) | (_, None, _) | (_, _, 1) => {
-                    -ctx.negamax(&next, depth - 1, -INF, INF, 1, &mut child_pv, true)
-                }
-                (_, Some(_), _) if best_root_score <= -MATE_THRESHOLD => {
-                    -ctx.negamax(&next, depth - 1, -INF, INF, 1, &mut child_pv, true)
-                }
+            // Null-window/bounded results are upper bounds, not exact
+            // scores; track exactness so bounds never tie with exact scores.
+            let (score, exact) = match (i, limits.root_window_margin, depth) {
+                (0, _, _) | (_, None, _) | (_, _, 1) => (
+                    -ctx.negamax(&next, depth - 1, -INF, INF, 1, &mut child_pv, true),
+                    true,
+                ),
+                (_, Some(_), _) if best_root_score <= -MATE_THRESHOLD => (
+                    -ctx.negamax(&next, depth - 1, -INF, INF, 1, &mut child_pv, true),
+                    true,
+                ),
                 (_, Some(0), _) => {
                     let mut sc = -ctx.negamax(
                         &next,
@@ -187,6 +191,7 @@ pub fn search(pos: &Position, limits: SearchLimits, seed: u64) -> SearchResult {
                         &mut child_pv,
                         true,
                     );
+                    let mut exact = false;
                     if !ctx.aborted && sc > best_root_score {
                         sc = -ctx.negamax(
                             &next,
@@ -197,12 +202,14 @@ pub fn search(pos: &Position, limits: SearchLimits, seed: u64) -> SearchResult {
                             &mut child_pv,
                             true,
                         );
+                        exact = true;
                     }
-                    sc
+                    (sc, exact)
                 }
                 (_, Some(margin), _) => {
                     let floor_alpha = (best_root_score - margin - 1).max(-INF + 1);
-                    -ctx.negamax(&next, depth - 1, -INF, -floor_alpha, 1, &mut child_pv, true)
+                    let sc = -ctx.negamax(&next, depth - 1, -INF, -floor_alpha, 1, &mut child_pv, true);
+                    (sc, sc > floor_alpha)
                 }
             };
 
@@ -216,19 +223,19 @@ pub fn search(pos: &Position, limits: SearchLimits, seed: u64) -> SearchResult {
             let mut pv = Vec::with_capacity(child_pv.len() + 1);
             pv.push(mv);
             pv.extend(child_pv);
-            iter_scores.push((mv, score, pv));
+            iter_scores.push((mv, score, pv, exact));
         }
 
         if !ctx.aborted && iter_scores.len() == ordered_root.len() {
             sort_root_scores(&mut iter_scores, &tie_keys);
-            if let Some(&(best_mv, best_sc, _)) = iter_scores.first() {
+            if let Some(&(best_mv, best_sc, _, _)) = iter_scores.first() {
                 ctx.tt
                     .store(pos.hash, depth, best_sc, 0, Bound::Exact, Some(best_mv));
             }
             best_candidates = iter_scores;
             depth_reached = depth;
 
-            if let Some(&(_, top_score, _)) = best_candidates.first() {
+            if let Some(&(_, top_score, _, _)) = best_candidates.first() {
                 if top_score.abs() > MATE_THRESHOLD {
                     break;
                 }
@@ -240,7 +247,7 @@ pub fn search(pos: &Position, limits: SearchLimits, seed: u64) -> SearchResult {
 
     let candidates: Vec<CandidateMove> = best_candidates
         .into_iter()
-        .map(|(mv, score_cp, pv)| {
+        .map(|(mv, score_cp, pv, _exact)| {
             let after = pos.make_move(mv);
             CandidateMove {
                 mv,
@@ -762,9 +769,9 @@ fn deterministic_move_tie_key(seed: u64, pos_hash: u64, mv: Move) -> u64 {
     x ^ (x >> 31)
 }
 
-fn sort_root_scores(scores: &mut [(Move, i32, Vec<Move>)], tie_keys: &[(Move, u64)]) {
+fn sort_root_scores(scores: &mut [(Move, i32, Vec<Move>, bool)], tie_keys: &[(Move, u64)]) {
     scores.sort_by(|a, b| {
-        b.1.cmp(&a.1).then_with(|| {
+        b.3.cmp(&a.3).then_with(|| b.1.cmp(&a.1)).then_with(|| {
             let ka = tie_keys.iter().find(|(m, _)| *m == a.0).map(|(_, k)| *k).unwrap_or(0);
             let kb = tie_keys.iter().find(|(m, _)| *m == b.0).map(|(_, k)| *k).unwrap_or(0);
             kb.cmp(&ka)

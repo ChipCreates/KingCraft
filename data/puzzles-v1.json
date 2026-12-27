@@ -4,73 +4,160 @@
  "generatedFrom": "Historic games (public domain scores) mined with KingCraft engine + curriculum lessons",
  "puzzles": [
   {
-   "id": "hist-immortal-1851-p35",
-   "fen": "rnb1k1nr/p2p1ppp/3B4/1pbN1N1P/4P1P1/3P1Q2/PqP5/R4KR1 b kq - 1 18",
+   "id": "hist-opera-1858-p30",
+   "fen": "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16",
    "solutionSan": [
-    "Qxa1+",
-    "Ke2",
-    "Qxg1"
+    "Qb8+",
+    "Nxb8",
+    "Rd8#"
    ],
-   "rating": 882,
+   "rating": 1150,
+   "themes": [
+    "mate",
+    "check"
+   ],
+   "source": "Paul Morphy vs Duke Karl & Count Isouard, 1858"
+  },
+  {
+   "id": "hist-opera-1858-p32",
+   "fen": "1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 17",
+   "solutionSan": [
+    "Rd8#"
+   ],
+   "rating": 900,
+   "themes": [
+    "mate"
+   ],
+   "source": "Paul Morphy vs Duke Karl & Count Isouard, 1858"
+  },
+  {
+   "id": "hist-labourdonnais-mcdonnell-1834-p38",
+   "fen": "r1bq1rk1/pp4pp/3b1nN1/3p3Q/3P1p2/1B2B2P/PP3PP1/4RRK1 w - - 0 20",
+   "solutionSan": [
+    "Bxd5+",
+    "Nxd5",
+    "Qxd5+"
+   ],
+   "rating": 1048,
    "themes": [
     "capture",
     "check"
    ],
-   "source": "Adolf Anderssen vs Lionel Kieseritzky, 1851"
+   "source": "Louis-Charles de La Bourdonnais vs Alexander McDonnell, 1834"
   },
   {
-   "id": "hist-immortal-1851-p37",
-   "fen": "rnb1k1nr/p2p1ppp/3B4/1p1NPN1P/6P1/3P1Q2/PqP5/R4Kb1 b kq - 0 19",
+   "id": "hist-labourdonnais-mcdonnell-1834-p40",
+   "fen": "r1bq1rk1/pp4pp/3b2N1/3n3Q/3P1p2/4B2P/PP3PP1/4RRK1 w - - 0 21",
    "solutionSan": [
-    "Qxa1+",
-    "Kg2",
-    "Kd8"
+    "Qxd5+",
+    "Rf7",
+    "Ne5"
    ],
-   "rating": 1001,
+   "rating": 1037,
    "themes": [
     "capture",
     "check"
    ],
-   "source": "Adolf Anderssen vs Lionel Kieseritzky, 1851"
+   "source": "Louis-Charles de La Bourdonnais vs Alexander McDonnell, 1834"
   },
   {
-   "id": "hist-immortal-1851-p39",
-   "fen": "rnb1k1nr/p2p1ppp/3B4/1p1NPN1P/6P1/3P1Q2/P1P1K3/q5b1 b kq - 1 20",
+   "id": "hist-labourdonnais-mcdonnell-1834-p44",
+   "fen": "r2q2k1/pp3rpp/3bb3/3QN3/3P1p2/4B2P/PP3PP1/4RRK1 w - - 3 23",
    "solutionSan": [
-    "Na6",
-    "Nxg7+",
-    "Kd8"
+    "Qxe6",
+    "Bxe5",
+    "Qxe5"
    ],
-   "rating": 890,
-   "themes": [
-    "tactic"
-   ],
-   "source": "Adolf Anderssen vs Lionel Kieseritzky, 1851"
-  },
-  {
-   "id": "hist-evergreen-1852-p39",
-   "fen": "1r2k1r1/pbppRp1p/1bn2P2/8/Q7/B1PB1q2/P4PPP/3R2K1 b - - 0 20",
-   "solutionSan": [
-    "Nxe7",
-    "Be4",
-    "Rxg2+"
-   ],
-   "rating": 1149,
+   "rating": 876,
    "themes": [
     "capture"
+   ],
+   "source": "Louis-Charles de La Bourdonnais vs Alexander McDonnell, 1834"
+  },
+  {
+   "id": "hist-immortal-1851-p40",
+   "fen": "r1b1k1nr/p2p1ppp/n2B4/1p1NPN1P/6P1/3P1Q2/P1P1K3/q5b1 w kq - 2 21",
+   "solutionSan": [
+    "Nxg7+",
+    "Kd8",
+    "Qf6+",
+    "Ne7",
+    "Bxe7#"
+   ],
+   "rating": 1400,
+   "themes": [
+    "mate",
+    "capture",
+    "check"
+   ],
+   "source": "Adolf Anderssen vs Lionel Kieseritzky, 1851"
+  },
+  {
+   "id": "hist-immortal-1851-p42",
+   "fen": "r1bk2nr/p2p1pNp/n2B4/1p1NP2P/6P1/3P1Q2/P1P1K3/q5b1 w - - 1 22",
+   "solutionSan": [
+    "Qf6+",
+    "Nxf6",
+    "Be7#"
+   ],
+   "rating": 1150,
+   "themes": [
+    "mate",
+    "check"
+   ],
+   "source": "Adolf Anderssen vs Lionel Kieseritzky, 1851"
+  },
+  {
+   "id": "hist-immortal-1851-p44",
+   "fen": "r1bk3r/p2p1pNp/n2B1n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1 w - - 0 23",
+   "solutionSan": [
+    "Be7#"
+   ],
+   "rating": 900,
+   "themes": [
+    "mate"
+   ],
+   "source": "Adolf Anderssen vs Lionel Kieseritzky, 1851"
+  },
+  {
+   "id": "hist-evergreen-1852-p42",
+   "fen": "1r4r1/pbpknp1p/1b3P2/8/8/B1PB1q2/P4PPP/3R2K1 w - - 0 22",
+   "solutionSan": [
+    "Bf5+",
+    "Ke8",
+    "Bd7+",
+    "Kd8"
+   ],
+   "rating": 1400,
+   "themes": [
+    "mate",
+    "check"
    ],
    "source": "Adolf Anderssen vs Jean Dufresne, 1852"
   },
   {
-   "id": "hist-evergreen-1852-p41",
-   "fen": "1r2k1r1/pbpQnp1p/1b3P2/8/8/B1PB1q2/P4PPP/3R2K1 b - - 0 21",
+   "id": "hist-evergreen-1852-p44",
+   "fen": "1r2k1r1/pbp1np1p/1b3P2/5B2/8/B1P2q2/P4PPP/3R2K1 w - - 2 23",
    "solutionSan": [
-    "Kxd7",
-    "Bf5+",
-    "Ke8"
+    "Bd7+",
+    "Kd8"
    ],
-   "rating": 2100,
+   "rating": 1150,
    "themes": [
+    "mate",
+    "check"
+   ],
+   "source": "Adolf Anderssen vs Jean Dufresne, 1852"
+  },
+  {
+   "id": "hist-evergreen-1852-p46",
+   "fen": "1r3kr1/pbpBnp1p/1b3P2/8/8/B1P2q2/P4PPP/3R2K1 w - - 4 24",
+   "solutionSan": [
+    "Bxe7#"
+   ],
+   "rating": 900,
+   "themes": [
+    "mate",
     "capture"
    ],
    "source": "Adolf Anderssen vs Jean Dufresne, 1852"
@@ -83,7 +170,7 @@
     "Rg6+",
     "Kh1"
    ],
-   "rating": 1104,
+   "rating": 1117,
    "themes": [
     "capture"
    ],
@@ -95,9 +182,9 @@
    "solutionSan": [
     "Kxa4",
     "Bd7+",
-    "Bb5"
+    "Ka5"
    ],
-   "rating": 1208,
+   "rating": 1234,
    "themes": [
     "capture"
    ],
@@ -111,39 +198,111 @@
     "Nf6",
     "Nf3"
    ],
-   "rating": 968,
+   "rating": 953,
    "themes": [
     "capture"
    ],
    "source": "Carl Hamppe vs Philipp Meitner, 1872"
   },
   {
-   "id": "hist-zukertort-blackburne-1883-p55",
-   "fen": "2r4k/pb2q2P/1p6/3Pp3/1Q2p3/1P2R3/PBr3PP/5RK1 b - - 1 28",
+   "id": "hist-hamppe-meitner-1872-p24",
+   "fen": "r1b1k2r/1pp1nppp/8/p1Kpp3/8/P7/1PPP2PP/R1BQ1BNR w kq - 1 13",
    "solutionSan": [
-    "Qxb4",
-    "Bxe5+",
-    "Kxh7"
+    "Bb5+",
+    "Kf8",
+    "Bc6"
    ],
-   "rating": 927,
+   "rating": 1101,
+   "themes": [
+    "check"
+   ],
+   "source": "Carl Hamppe vs Philipp Meitner, 1872"
+  },
+  {
+   "id": "hist-hamppe-meitner-1872-p30",
+   "fen": "r1bk3r/2p2ppp/1pn5/pK1pp3/8/P7/1PPP2PP/R1BQ2NR w - - 0 16",
+   "solutionSan": [
+    "Kxc6",
+    "d4",
+    "Nf3"
+   ],
+   "rating": 2100,
    "themes": [
     "capture"
+   ],
+   "source": "Carl Hamppe vs Philipp Meitner, 1872"
+  },
+  {
+   "id": "hist-hamppe-meitner-1872-p32",
+   "fen": "r2k3r/1bp2ppp/1pK5/p2pp3/8/P7/1PPP2PP/R1BQ2NR w - - 1 17",
+   "solutionSan": [
+    "Kxb7",
+    "Ke7",
+    "Qg4"
+   ],
+   "rating": 997,
+   "themes": [
+    "capture"
+   ],
+   "source": "Carl Hamppe vs Philipp Meitner, 1872"
+  },
+  {
+   "id": "hist-zukertort-blackburne-1883-p58",
+   "fen": "5R2/pb2q2k/1p6/2rPp3/1Q2p3/1P2R3/PBr3PP/6K1 w - - 0 30",
+   "solutionSan": [
+    "Qxe4+",
+    "Kg7",
+    "Rf2"
+   ],
+   "rating": 959,
+   "themes": [
+    "capture",
+    "check"
    ],
    "source": "Johannes Zukertort vs Joseph Henry Blackburne, 1883"
   },
   {
-   "id": "hist-lasker-bauer-1889-p33",
-   "fen": "r4rk1/1b2bpB1/ppq1p3/2pp3Q/5P2/1P2P3/P1PP2PP/R4RK1 b - - 0 17",
+   "id": "hist-zukertort-blackburne-1883-p60",
+   "fen": "5R2/pb2q1k1/1p6/2rPp3/4Q3/1P2R3/PBr3PP/6K1 w - - 1 31",
    "solutionSan": [
-    "Kxg7",
-    "Qg4+",
-    "Kh8"
+    "Bxe5+",
+    "Kxf8",
+    "Bg7+"
    ],
-   "rating": 1037,
+   "rating": 1006,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Johannes Zukertort vs Joseph Henry Blackburne, 1883"
+  },
+  {
+   "id": "hist-zukertort-blackburne-1883-p62",
+   "fen": "5k2/pb2q3/1p6/2rPB3/4Q3/1P2R3/P1r3PP/6K1 w - - 0 32",
+   "solutionSan": [
+    "Bg7+",
+    "Kg8",
+    "Qxe7"
+   ],
+   "rating": 1079,
+   "themes": [
+    "check"
+   ],
+   "source": "Johannes Zukertort vs Joseph Henry Blackburne, 1883"
+  },
+  {
+   "id": "hist-zukertort-blackburne-1883-p64",
+   "fen": "6k1/pb2q1B1/1p6/2rP4/4Q3/1P2R3/P1r3PP/6K1 w - - 2 33",
+   "solutionSan": [
+    "Qxe7",
+    "Rc1+",
+    "Kf2"
+   ],
+   "rating": 1223,
    "themes": [
     "capture"
    ],
-   "source": "Emanuel Lasker vs Johann Hermann Bauer, 1889"
+   "source": "Johannes Zukertort vs Joseph Henry Blackburne, 1883"
   },
   {
    "id": "hist-rubinstein-immortal-1907-p44",
@@ -153,53 +312,450 @@
     "Bxe4+",
     "Qxe4"
    ],
-   "rating": 1071,
+   "rating": 1007,
    "themes": [
     "capture"
    ],
    "source": "Georg Rotlewi vs Akiba Rubinstein, 1907"
   },
   {
-   "id": "hist-rubinstein-immortal-1907-p46",
-   "fen": "6k1/1b3ppp/pb2p3/1p2P3/1P2BPnP/P1r5/1B1rQ2P/R4R1K w - - 1 24",
+   "id": "hist-reti-tartakower-1910-p16",
+   "fen": "rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 9",
    "solutionSan": [
-    "Bxb7",
-    "Rxe2",
-    "Bxc3"
+    "Qd8+",
+    "Kxd8",
+    "Bg5+",
+    "Kc7"
    ],
-   "rating": 981,
+   "rating": 1400,
+   "themes": [
+    "mate",
+    "check"
+   ],
+   "source": "Richard Réti vs Savielly Tartakower, 1910"
+  },
+  {
+   "id": "hist-reti-tartakower-1910-p18",
+   "fen": "rnbk1b1r/pp3ppp/2p5/4q3/4n3/8/PPPB1PPP/2KR1BNR w - - 0 10",
+   "solutionSan": [
+    "Bg5+",
+    "Kc7",
+    "Bd8#"
+   ],
+   "rating": 1150,
+   "themes": [
+    "mate",
+    "check"
+   ],
+   "source": "Richard Réti vs Savielly Tartakower, 1910"
+  },
+  {
+   "id": "hist-reti-tartakower-1910-p20",
+   "fen": "rnb2b1r/ppk2ppp/2p5/4q1B1/4n3/8/PPP2PPP/2KR1BNR w - - 2 11",
+   "solutionSan": [
+    "Bd8#"
+   ],
+   "rating": 900,
+   "themes": [
+    "mate"
+   ],
+   "source": "Richard Réti vs Savielly Tartakower, 1910"
+  },
+  {
+   "id": "hist-capablanca-marshall-1918-p70",
+   "fen": "5rk1/1P3pp1/R6p/3B4/6P1/2B1rQ2/2K3P1/6q1 w - - 1 36",
+   "solutionSan": [
+    "Bxf7+",
+    "Rxf7",
+    "b8=Q+"
+   ],
+   "rating": 1081,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "José Raúl Capablanca vs Frank Marshall, 1918"
+  },
+  {
+   "id": "hist-adams-torre-1920-p34",
+   "fen": "2r1r1k1/1p1q1ppp/3p1b2/p2P4/3Q4/5N2/PP2RPPP/4R1K1 w - - 0 18",
+   "solutionSan": [
+    "Qg4",
+    "Qb5",
+    "a4"
+   ],
+   "rating": 946,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Edwin Ziegler Adams vs Carlos Torre Repetto, 1920"
+  },
+  {
+   "id": "hist-adams-torre-1920-p38",
+   "fen": "2r1r1k1/1p1q1ppp/3p1b2/p2P4/2Q5/5N2/PP2RPPP/4R1K1 w - - 4 20",
+   "solutionSan": [
+    "Qg4",
+    "Qb5",
+    "a4"
+   ],
+   "rating": 897,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Edwin Ziegler Adams vs Carlos Torre Repetto, 1920"
+  },
+  {
+   "id": "hist-adams-torre-1920-p40",
+   "fen": "2r1r1k1/1pQ2ppp/3p1b2/pq1P4/8/5N2/PP2RPPP/4R1K1 w - - 6 21",
+   "solutionSan": [
+    "Qxb7",
+    "Qa4",
+    "b3"
+   ],
+   "rating": 956,
    "themes": [
     "capture"
    ],
-   "source": "Georg Rotlewi vs Akiba Rubinstein, 1907"
+   "source": "Edwin Ziegler Adams vs Carlos Torre Repetto, 1920"
   },
   {
-   "id": "hist-geller-euwe-1953-p44",
-   "fen": "2r1n2r/pb1p1kpQ/4qp1B/1p6/3P3R/P5N1/6PP/R5K1 w - - 3 23",
+   "id": "hist-adams-torre-1920-p44",
+   "fen": "2r1r1k1/1pQ2ppp/3p1b2/pq1P4/4R3/5N2/1P3PPP/4R1K1 w - - 2 23",
    "solutionSan": [
-    "Qxh8",
-    "gxh6",
-    "Rxh6"
+    "Qxb7",
+    "Rxe4",
+    "Qxc8+"
    ],
-   "rating": 1050,
+   "rating": 1047,
    "themes": [
     "capture"
    ],
-   "source": "Efim Geller vs Max Euwe, 1953"
+   "source": "Edwin Ziegler Adams vs Carlos Torre Repetto, 1920"
   },
   {
-   "id": "hist-tal-smyslov-1959-p37",
-   "fen": "r1bb1r1k/p4Qpp/2p2n1N/8/2p5/2B2N2/qPP2PPP/2KR3R b - - 0 19",
+   "id": "hist-torre-lasker-1925-p50",
+   "fen": "r3rnk1/pb3pp1/3ppB1p/7q/1P1P4/4N1R1/P4PPP/4R1K1 w - - 0 26",
    "solutionSan": [
-    "Qa1+",
-    "Kd2",
-    "Ne4+"
+    "Rxg7+",
+    "Kh8",
+    "Rxf7+"
    ],
-   "rating": 1312,
+   "rating": 1338,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Carlos Torre Repetto vs Emanuel Lasker, 1925"
+  },
+  {
+   "id": "hist-torre-lasker-1925-p54",
+   "fen": "r3rnk1/pb3R2/3ppB1p/7q/1P1P4/4N3/P4PPP/4R1K1 w - - 1 28",
+   "solutionSan": [
+    "Rg7+",
+    "Kh8",
+    "Rxb7+"
+   ],
+   "rating": 1232,
    "themes": [
     "check"
    ],
+   "source": "Carlos Torre Repetto vs Emanuel Lasker, 1925"
+  },
+  {
+   "id": "hist-torre-lasker-1925-p58",
+   "fen": "r3rnk1/pR6/3ppB1p/7q/1P1P4/4N3/P4PPP/4R1K1 w - - 1 30",
+   "solutionSan": [
+    "Rg7+",
+    "Kh8",
+    "Rg5+"
+   ],
+   "rating": 1160,
+   "themes": [
+    "check"
+   ],
+   "source": "Carlos Torre Repetto vs Emanuel Lasker, 1925"
+  },
+  {
+   "id": "hist-torre-lasker-1925-p62",
+   "fen": "r3rn2/p6k/3ppB1p/6Rq/1P1P4/4N3/P4PPP/4R1K1 w - - 5 32",
+   "solutionSan": [
+    "Rg7+",
+    "Kh8",
+    "Rg5+"
+   ],
+   "rating": 931,
+   "themes": [
+    "check"
+   ],
+   "source": "Carlos Torre Repetto vs Emanuel Lasker, 1925"
+  },
+  {
+   "id": "hist-torre-lasker-1925-p84",
+   "fen": "1r6/3n4/3pR3/3r2k1/2NP1R2/P7/5PPP/6K1 w - - 1 43",
+   "solutionSan": [
+    "g3",
+    "Rb1+",
+    "Kg2"
+   ],
+   "rating": 906,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Carlos Torre Repetto vs Emanuel Lasker, 1925"
+  },
+  {
+   "id": "hist-peruvian-immortal-1934-p22",
+   "fen": "2kr2nr/pp1n1ppp/2p1p3/8/1P1P1B2/2N2Q1P/1PP1BPP1/q3K2R w K - 0 12",
+   "solutionSan": [
+    "Kd2",
+    "Ne7",
+    "Rxa1"
+   ],
+   "rating": 1266,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Esteban Canal vs Amateur, 1934"
+  },
+  {
+   "id": "hist-peruvian-immortal-1934-p24",
+   "fen": "2kr2nr/pp1n1ppp/2p1p3/8/1P1P1B2/2N2Q1P/1PPKBPP1/7q w - - 0 13",
+   "solutionSan": [
+    "Qxc6+",
+    "bxc6",
+    "Ba6#"
+   ],
+   "rating": 1150,
+   "themes": [
+    "mate",
+    "capture",
+    "check"
+   ],
+   "source": "Esteban Canal vs Amateur, 1934"
+  },
+  {
+   "id": "hist-peruvian-immortal-1934-p26",
+   "fen": "2kr2nr/p2n1ppp/2p1p3/8/1P1P1B2/2N4P/1PPKBPP1/7q w - - 0 14",
+   "solutionSan": [
+    "Ba6#"
+   ],
+   "rating": 900,
+   "themes": [
+    "mate"
+   ],
+   "source": "Esteban Canal vs Amateur, 1934"
+  },
+  {
+   "id": "hist-euwe-alekhine-1935-p72",
+   "fen": "5r1k/p3r2p/1p2N3/2pPq3/2P2P2/8/PP5P/6RK w - - 0 37",
+   "solutionSan": [
+    "fxe5",
+    "Rf2",
+    "Rg2"
+   ],
+   "rating": 1113,
+   "themes": [
+    "capture"
+   ],
+   "source": "Max Euwe vs Alexander Alekhine, 1935"
+  },
+  {
+   "id": "hist-botvinnik-capablanca-1938-p78",
+   "fen": "6k1/p3P2p/1p3Q2/3p4/2pPq2K/1nP5/6PP/8 w - - 3 40",
+   "solutionSan": [
+    "g4",
+    "Qxe7",
+    "Qxe7"
+   ],
+   "rating": 889,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Mikhail Botvinnik vs José Raúl Capablanca, 1938"
+  },
+  {
+   "id": "hist-botvinnik-capablanca-1938-p80",
+   "fen": "6k1/p3P2p/1p3Q2/3p4/2pP2PK/1nP5/7P/4q3 w - - 1 41",
+   "solutionSan": [
+    "Kh5",
+    "Qxe7",
+    "Qxe7"
+   ],
+   "rating": 1066,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Mikhail Botvinnik vs José Raúl Capablanca, 1938"
+  },
+  {
+   "id": "hist-tal-smyslov-1959-p40",
+   "fen": "r1bb3k/p4rpp/2p2n1N/8/2p5/2B2N2/1PPK1PPP/q2R3R w - - 0 21",
+   "solutionSan": [
+    "Nxf7+",
+    "Kg8",
+    "Nh6+"
+   ],
+   "rating": 1053,
+   "themes": [
+    "capture",
+    "check"
+   ],
    "source": "Mikhail Tal vs Vasily Smyslov, 1959"
+  },
+  {
+   "id": "hist-spassky-bronstein-1960-p44",
+   "fen": "r3rn2/ppp1q1pk/7p/2P1N3/3P1Q2/1B6/PP4PP/5RK1 w - - 1 23",
+   "solutionSan": [
+    "Qe4+",
+    "Ng6",
+    "Bf7"
+   ],
+   "rating": 916,
+   "themes": [
+    "check"
+   ],
+   "source": "Boris Spassky vs David Bronstein, 1960"
+  },
+  {
+   "id": "hist-tal-larsen-1965-p50",
+   "fen": "r5k1/1b2q1pp/p2p4/3PP1P1/1p1B3P/5r2/PPP1Q3/2K4R w - - 0 26",
+   "solutionSan": [
+    "Qxf3",
+    "dxe5",
+    "Re1"
+   ],
+   "rating": 1000,
+   "themes": [
+    "capture"
+   ],
+   "source": "Mikhail Tal vs Bent Larsen, 1965"
+  },
+  {
+   "id": "hist-tal-larsen-1965-p58",
+   "fen": "5rk1/1b4pp/p2q4/3PR1P1/1p1B1Q1P/8/PPP5/2K5 w - - 3 30",
+   "solutionSan": [
+    "Qe4",
+    "Qd7",
+    "c4"
+   ],
+   "rating": 913,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Mikhail Tal vs Bent Larsen, 1965"
+  },
+  {
+   "id": "hist-tal-larsen-1965-p62",
+   "fen": "6k1/1b4pp/p2q4/3PR1P1/3BQ2P/1P6/1PP5/2K2r2 w - - 1 32",
+   "solutionSan": [
+    "Kd2",
+    "Qb4+",
+    "c3"
+   ],
+   "rating": 1060,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Mikhail Tal vs Bent Larsen, 1965"
+  },
+  {
+   "id": "hist-tal-larsen-1965-p64",
+   "fen": "6k1/1b4pp/p7/3PR1P1/1q1BQ2P/1P6/1PPK4/5r2 w - - 3 33",
+   "solutionSan": [
+    "c3",
+    "Qxb3",
+    "Re8+"
+   ],
+   "rating": 905,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Mikhail Tal vs Bent Larsen, 1965"
+  },
+  {
+   "id": "hist-tal-larsen-1965-p68",
+   "fen": "6k1/1b4pp/p7/2qPR1P1/4Q2P/1PP5/1P1K4/5r2 w - - 0 35",
+   "solutionSan": [
+    "Re8+",
+    "Rf8",
+    "Qe6+"
+   ],
+   "rating": 1021,
+   "themes": [
+    "check"
+   ],
+   "source": "Mikhail Tal vs Bent Larsen, 1965"
+  },
+  {
+   "id": "hist-tal-larsen-1965-p70",
+   "fen": "4Rrk1/1b4pp/p7/2qP2P1/4Q2P/1PP5/1P1K4/8 w - - 2 36",
+   "solutionSan": [
+    "Qe6+",
+    "Kh8",
+    "Qf7"
+   ],
+   "rating": 963,
+   "themes": [
+    "check"
+   ],
+   "source": "Mikhail Tal vs Bent Larsen, 1965"
+  },
+  {
+   "id": "hist-tal-larsen-1965-p72",
+   "fen": "4Rr1k/1b4pp/p3Q3/2qP2P1/7P/1PP5/1P1K4/8 w - - 4 37",
+   "solutionSan": [
+    "Qf7",
+    "Qxd5+",
+    "Qxd5"
+   ],
+   "rating": 947,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Mikhail Tal vs Bent Larsen, 1965"
+  },
+  {
+   "id": "hist-petrosian-spassky-1966-p56",
+   "fen": "6k1/r4r1p/p2NB3/nppP2q1/2P5/1P2N3/PQ5P/7K w - - 3 29",
+   "solutionSan": [
+    "Bxf7+",
+    "Rxf7",
+    "Qh8+"
+   ],
+   "rating": 962,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Tigran Petrosian vs Boris Spassky, 1966"
+  },
+  {
+   "id": "hist-petrosian-spassky-1966-p58",
+   "fen": "6k1/5r1p/p2N4/nppP2q1/2P5/1P2N3/PQ5P/7K w - - 0 30",
+   "solutionSan": [
+    "Qh8+",
+    "Kxh8",
+    "Nxf7+"
+   ],
+   "rating": 971,
+   "themes": [
+    "check"
+   ],
+   "source": "Tigran Petrosian vs Boris Spassky, 1966"
+  },
+  {
+   "id": "hist-larsen-spassky-1970-p24",
+   "fen": "2kr3r/ppp1qpp1/2p5/2b2b2/2P1pPnp/1P2P1PP/PBQPB3/RN2K2R w KQ - 0 13",
+   "solutionSan": [
+    "hxg4",
+    "Bh7",
+    "Bxg7"
+   ],
+   "rating": 889,
+   "themes": [
+    "capture"
+   ],
+   "source": "Bent Larsen vs Boris Spassky, 1970"
   },
   {
    "id": "hist-larsen-spassky-1970-p28",
@@ -209,7 +765,7 @@
     "g2",
     "Rg1"
    ],
-   "rating": 957,
+   "rating": 924,
    "themes": [
     "capture"
    ],
@@ -244,74 +800,90 @@
    "source": "Vassily Ivanchuk vs Artur Yusupov, 1991"
   },
   {
-   "id": "hist-kasparov-anand-1995-g10-p33",
-   "fen": "r3kb1r/2p3pp/p3p3/1p2P3/3n2Q1/1Bq5/P4PPP/R1B2RK1 b kq - 2 17",
+   "id": "hist-ivanchuk-yusupov-1991-p56",
+   "fen": "r6k/pQ3pb1/2NB2rp/5N2/2PP1pn1/4p3/P3P1Bq/R2R1K2 w - - 5 29",
    "solutionSan": [
-    "Qxa1",
-    "Bxe6",
-    "Nxe6"
+    "Qxa8+",
+    "Kh7",
+    "Nce7"
    ],
-   "rating": 886,
+   "rating": 962,
    "themes": [
-    "capture"
+    "capture",
+    "check"
    ],
-   "source": "Garry Kasparov vs Viswanathan Anand, 1995"
+   "source": "Vassily Ivanchuk vs Artur Yusupov, 1991"
   },
   {
-   "id": "hist-kasparov-immortal-1999-p47",
-   "fen": "b2r3r/k4p1p/p2q1np1/NppP4/3R1Q2/P4PPB/1PP4P/1K2R3 b - - 0 24",
+   "id": "hist-ivanchuk-yusupov-1991-p62",
+   "fen": "8/p3Npbk/3B2rp/5N2/2PP1pn1/4p3/P3P1Bq/R2R1K2 w - - 2 32",
    "solutionSan": [
-    "cxd4",
-    "Qxd4+",
-    "Kb8"
+    "Nxg6",
+    "fxg6",
+    "Nxg7"
    ],
-   "rating": 922,
+   "rating": 1023,
    "themes": [
     "capture"
    ],
-   "source": "Garry Kasparov vs Veselin Topalov, 1999"
+   "source": "Vassily Ivanchuk vs Artur Yusupov, 1991"
   },
   {
-   "id": "hist-kasparov-immortal-1999-p49",
-   "fen": "b2r3r/k3Rp1p/p2q1np1/Np1P4/3p1Q2/P4PPB/1PP4P/1K6 b - - 1 25",
+   "id": "hist-ivanchuk-yusupov-1991-p74",
+   "fen": "7k/pR6/4N1pp/8/2PP4/4p2n/P3P1Bq/R4K2 w - - 6 38",
    "solutionSan": [
-    "Qxe7",
-    "Qxd4+",
-    "Kb8"
+    "Rb8+",
+    "Qxb8",
+    "Bxh3"
    ],
-   "rating": 921,
+   "rating": 1032,
    "themes": [
-    "capture"
+    "check"
    ],
-   "source": "Garry Kasparov vs Veselin Topalov, 1999"
+   "source": "Vassily Ivanchuk vs Artur Yusupov, 1991"
   },
   {
-   "id": "hist-kasparov-immortal-1999-p51",
-   "fen": "b2r3r/4Rp1p/pk1q1np1/Np1P4/3Q4/P4PPB/1PP4P/1K6 b - - 0 26",
+   "id": "hist-aronian-anand-2013-p38",
+   "fen": "2rq1Nk1/pb4p1/4p3/1p3p2/3b1Pn1/P1N5/1PQ3PP/R1B2R1K w - f6 0 20",
    "solutionSan": [
-    "Kxa5",
-    "Qc3+",
-    "Ka4"
+    "Nxe6",
+    "Be4",
+    "Qb3"
    ],
-   "rating": 1084,
+   "rating": 980,
    "themes": [
     "capture"
    ],
-   "source": "Garry Kasparov vs Veselin Topalov, 1999"
+   "source": "Levon Aronian vs Viswanathan Anand, 2013"
   },
   {
-   "id": "hist-weiyi-bruzon-2015-p43",
-   "fen": "3qr1k1/1b1rbR2/p2p2p1/1p1np3/4P3/P2BB2Q/1PP3PP/4R2K b - - 0 22",
+   "id": "hist-carlsen-karjakin-2016-p98",
+   "fen": "2R5/4bppk/1p1p4/5R1P/4PQ2/5P2/r4q1P/7K w - - 5 50",
    "solutionSan": [
-    "Kxf7",
-    "Qh7+",
-    "Ke6"
+    "Qh6+",
+    "Kxh6",
+    "Rh8#"
    ],
-   "rating": 946,
+   "rating": 1150,
    "themes": [
-    "capture"
+    "mate",
+    "check"
    ],
-   "source": "Wei Yi vs Lázaro Bruzón Batista, 2015"
+   "source": "Magnus Carlsen vs Sergey Karjakin, 2016"
+  },
+  {
+   "id": "hist-ding-immortal-2017-p54",
+   "fen": "r7/pp2bpk1/2n5/4Nb1K/2P1nBp1/1Q2P2P/P2r1PP1/5B1R w - - 3 28",
+   "solutionSan": [
+    "Bh6+",
+    "Kg8",
+    "Qxb7"
+   ],
+   "rating": 928,
+   "themes": [
+    "check"
+   ],
+   "source": "Bai Jinshi vs Ding Liren, 2017"
   },
   {
    "id": "lesson-basics-hanging-01",

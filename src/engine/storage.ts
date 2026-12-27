@@ -13,6 +13,17 @@ import {
   idbUpdateSavedGamePlanGuess,
 } from './storageDb';
 import {
+  sqliteClearSavedGames,
+  sqliteDeleteSavedGame,
+  sqliteGetAnalysisCache,
+  sqliteGetSavedGamesCount,
+  sqliteLoadSavedGames,
+  sqlitePutAnalysisCache,
+  sqliteSaveGameRecord,
+  sqliteSaveManyGameRecords,
+  sqliteUpdateSavedGamePlanGuess,
+} from './sqliteStore';
+import {
   importTutorProfileJson,
   PlanGuessRecord,
   TutorProfile,
@@ -59,16 +70,48 @@ export function loadSavedGames(): SavedGameRecord[] {
   }
 }
 
-/** Primary IndexedDB-backed archive API (no 50-game limit, auto-migrates legacy localStorage). */
-export const loadSavedGamesAsync = idbLoadSavedGames;
-export const saveGameRecordAsync = idbSaveGameRecord;
-export const saveManyGameRecordsAsync = idbSaveManyGameRecords;
-export const updateSavedGamePlanGuessAsync = idbUpdateSavedGamePlanGuess;
-export const deleteSavedGameAsync = idbDeleteSavedGame;
-export const clearSavedGamesAsync = idbClearSavedGames;
-export const getSavedGamesCountAsync = idbGetSavedGamesCount;
-export const getAnalysisCacheAsync = idbGetAnalysisCache;
-export const putAnalysisCacheAsync = idbPutAnalysisCache;
+/** SQLite primary store (sql.js) with IndexedDB fallback. */
+async function withSqliteFallback<T>(
+  sqliteFn: () => Promise<T>,
+  idbFn: () => Promise<T>
+): Promise<T> {
+  try {
+    return await sqliteFn();
+  } catch {
+    return idbFn();
+  }
+}
+
+export const loadSavedGamesAsync = () =>
+  withSqliteFallback(sqliteLoadSavedGames, idbLoadSavedGames);
+export const saveGameRecordAsync = (record: SavedGameRecord) =>
+  withSqliteFallback(() => sqliteSaveGameRecord(record), () => idbSaveGameRecord(record));
+export const saveManyGameRecordsAsync = (records: SavedGameRecord[]) =>
+  withSqliteFallback(
+    () => sqliteSaveManyGameRecords(records),
+    () => idbSaveManyGameRecords(records)
+  );
+export const updateSavedGamePlanGuessAsync = (
+  gameId: string,
+  guess: Parameters<typeof idbUpdateSavedGamePlanGuess>[1]
+) =>
+  withSqliteFallback(
+    () => sqliteUpdateSavedGamePlanGuess(gameId, guess),
+    () => idbUpdateSavedGamePlanGuess(gameId, guess)
+  );
+export const deleteSavedGameAsync = (gameId: string) =>
+  withSqliteFallback(() => sqliteDeleteSavedGame(gameId), () => idbDeleteSavedGame(gameId));
+export const clearSavedGamesAsync = () =>
+  withSqliteFallback(sqliteClearSavedGames, idbClearSavedGames);
+export const getSavedGamesCountAsync = () =>
+  withSqliteFallback(sqliteGetSavedGamesCount, idbGetSavedGamesCount);
+export const getAnalysisCacheAsync = <T = unknown>(gameId: string) =>
+  withSqliteFallback(() => sqliteGetAnalysisCache<T>(gameId), () => idbGetAnalysisCache<T>(gameId));
+export const putAnalysisCacheAsync = <T = unknown>(gameId: string, payload: T) =>
+  withSqliteFallback(
+    () => sqlitePutAnalysisCache(gameId, payload),
+    () => idbPutAnalysisCache(gameId, payload)
+  );
 
 export function saveGameRecord(record: SavedGameRecord): SavedGameRecord[] {
   const existing = loadSavedGames();

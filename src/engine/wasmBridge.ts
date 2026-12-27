@@ -27,6 +27,7 @@ export interface ChessWasmModule {
     maxNodes: number,
     seed: number
   ) => string;
+  store_statement_json?: (op: string, payloadJson: string) => string;
   evaluate_player_move_json?: (
     startFen: string,
     uciMovesJson: string,

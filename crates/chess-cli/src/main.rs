@@ -843,6 +843,7 @@ fn cmd_gauntlet(args: &[String]) -> Result<(), String> {
     let mut games_per_pair: u32 = 10;
     let mut max_plies: u16 = 120;
     let mut seed: u64 = 2026;
+    let mut pair_filter: Option<String> = None;
 
     let mut i = 0;
     while i < args.len() {
@@ -858,6 +859,10 @@ fn cmd_gauntlet(args: &[String]) -> Result<(), String> {
             "--seed" => {
                 i += 1;
                 seed = args.get(i).ok_or("--seed needs value")?.parse().map_err(|_| "bad --seed")?;
+            }
+            "--pair" => {
+                i += 1;
+                pair_filter = Some(args.get(i).ok_or("--pair needs strong:weak")?.clone());
             }
             flag => return Err(format!("Unknown gauntlet flag '{flag}'")),
         }
@@ -878,6 +883,12 @@ fn cmd_gauntlet(args: &[String]) -> Result<(), String> {
     for pair in ladder.windows(2) {
         let weak = level_config(pair[0]);
         let strong = level_config(pair[1]);
+        if let Some(filter) = &pair_filter {
+            let want = format!("{}:{}", strong.name.to_lowercase().replace(' ', "-"), weak.name.to_lowercase().replace(' ', "-"));
+            if &want != filter {
+                continue;
+            }
+        }
         let mut strong_pts = 0.0f64;
         let mut wins = 0u32;
         let mut losses = 0u32;

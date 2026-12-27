@@ -434,6 +434,15 @@ mod wasm_exports {
         serde_json::to_string(&res).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
+    /// Rust-driven SQLite: schema and every statement come from chess-store;
+    /// the browser host only executes them against sql.js.
+    #[wasm_bindgen]
+    pub fn store_statement_json(op: &str, payload_json: &str) -> Result<String, JsValue> {
+        let statement = chess_store::sql::statement_for(op, payload_json)
+            .map_err(|e| JsValue::from_str(&e))?;
+        serde_json::to_string(&statement).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
     #[wasm_bindgen]
     pub fn evaluate_player_move_json(
         start_fen: &str,

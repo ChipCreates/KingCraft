@@ -271,3 +271,14 @@ Accessibility: high-contrast colorblind-safe theme, keyboard SAN/UCI
 entry, premoves, richer board aria labels. PGN export button.
 Gauntlet prints implied Elo diff; 4-game sample: tiers ordered
 except Master 0-4 vs Advanced (small sample, flagged for larger run).
+
+Master gauntlet fix (2026-12-27): root null-window bounds were recorded
+as exact scores, tying every candidate and letting tie-break pick Kd2
+over castling (Master 0-16 vs Advanced). Exact/bound tracking added to
+Rust+TS search; rerun Master +8 -0 =8 (75%, implied +191 Elo).
+Repo/folder renamed KingCraft- -> KingCraft same day.
+SQLite storage (2026-12-27): Rust chess-store owns schema + statements
+(sql.rs, store_statement_json via chess-wasm); browser executes them on
+sql.js WASM (self-hosted /sql-wasm.wasm, SW-precached), DB file persisted
+as IndexedDB blob, plain IndexedDB fallback if SQLite unavailable,
+one-time migration of existing archive. Puzzle pack 126 (late mining).

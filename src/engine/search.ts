@@ -620,10 +620,13 @@ export function search(pos: Position, limits: SearchLimits, seed: number): Searc
     return bestScore;
   };
 
-  type RootScore = { mv: Move; score: number; pv: Move[] };
+  type RootScore = { mv: Move; score: number; pv: Move[]; exact: boolean };
 
   const sortRoot = (arr: RootScore[]) => {
     arr.sort((a, b) => {
+      // Null-window/bounded scores are upper bounds, not exact scores:
+      // an exact score always outranks a bound at the same value.
+      if (a.exact !== b.exact) return a.exact ? -1 : 1;
       if (b.score !== a.score) return b.score - a.score;
       const ka = tieKeys.get(`${a.mv.from}-${a.mv.to}-${a.mv.promotion ?? ''}`) ?? 0n;
       const kb = tieKeys.get(`${b.mv.from}-${b.mv.to}-${b.mv.promotion ?? ''}`) ?? 0n;
@@ -640,7 +643,7 @@ export function search(pos: Position, limits: SearchLimits, seed: number): Searc
           ? MATE_SCORE - 1
           : 0
         : -evaluateFast(next);
-    return { mv, score, pv: [mv] };
+    return { mv, score, pv: [mv], exact: true };
   });
   sortRoot(bestCandidates);
 
@@ -663,27 +666,33 @@ export function search(pos: Position, limits: SearchLimits, seed: number): Searc
       const next = makeMove(pos, mv);
       const childPv: Move[] = [];
       let score: number;
+      let exact = true;
 
       if (i === 0 || rootMargin === undefined || depth === 1 || bestRootScore <= -MATE_THRESHOLD) {
         score = -negamax(next, depth - 1, -INF, INF, 1, childPv, true);
       } else if (rootMargin === 0) {
-        // Pure PVS root search when only the single best move is needed
+        // Pure PVS root search when only the single best move is needed.
+        // A fail-low result is an upper bound (<= bestRootScore), not an
+        // exact score; recording it as exact ties every move at the bound.
         score = -negamax(next, depth - 1, -bestRootScore - 1, -bestRootScore, 1, childPv, true);
         if (!aborted && score > bestRootScore) {
           score = -negamax(next, depth - 1, -INF, -bestRootScore, 1, childPv, true);
+        } else {
+          exact = false;
         }
       } else {
         // Bounded root window: exact scores for all candidates within `rootMargin` cp of best,
         // immediate fail-low cutoff for moves strictly worse than `bestRootScore - rootMargin`.
         const floorAlpha = Math.max(-INF + 1, bestRootScore - rootMargin - 1);
         score = -negamax(next, depth - 1, -INF, -floorAlpha, 1, childPv, true);
+        exact = score > floorAlpha;
       }
 
       if (aborted) break;
       if (score > bestRootScore) {
         bestRootScore = score;
       }
-      iterScores.push({ mv, score, pv: [mv, ...childPv] });
+      iterScores.push({ mv, score, pv: [mv, ...childPv], exact });
     }
 
     if (!aborted && iterScores.length === ordered.length) {

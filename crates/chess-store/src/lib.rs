@@ -4,6 +4,7 @@
 pub mod confidence;
 pub mod plan_review;
 pub mod review;
+pub mod sql;
 
 use serde::{Deserialize, Serialize};
 
