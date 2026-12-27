@@ -359,6 +359,385 @@ pub fn evaluate_player_move_history(
     }))
 }
 
+
+// ---------------------------------------------------------------------------
+// UI DTOs (camelCase, matching the TypeScript interfaces in src/engine/*).
+// These are the documented JSON shapes the Web Worker consumes; Rust is the
+// single authoritative engine, TS only presents/orchestrates.
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MoveDto {
+    pub from: u8,
+    pub to: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub promotion: Option<String>,
+    pub is_capture: bool,
+    pub is_en_passant: bool,
+    pub is_castle: bool,
+}
+
+impl From<Move> for MoveDto {
+    fn from(mv: Move) -> Self {
+        MoveDto {
+            from: mv.from.0,
+            to: mv.to.0,
+            promotion: mv
+                .promotion
+                .map(|p| p.san_char().to_ascii_lowercase().to_string()),
+            is_capture: mv.is_capture,
+            is_en_passant: mv.is_en_passant,
+            is_castle: mv.is_castle,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EvalTermsDto {
+    pub material: i32,
+    pub piece_square: i32,
+    pub mobility: i32,
+    pub pawn_structure: i32,
+    pub king_safety: i32,
+    pub file_control: i32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PositionFeaturesDto {
+    pub open_files: Vec<u8>,
+    pub semi_open_files_white: Vec<u8>,
+    pub semi_open_files_black: Vec<u8>,
+    pub passed_pawns_white: Vec<String>,
+    pub passed_pawns_black: Vec<String>,
+    pub white_king_pressure: i32,
+    pub black_king_pressure: i32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EvalBreakdownDto {
+    pub white_cp: i32,
+    pub side_to_move_cp: i32,
+    pub phase: u8,
+    pub terms: EvalTermsDto,
+    pub features: PositionFeaturesDto,
+}
+
+impl From<&EvalBreakdown> for EvalBreakdownDto {
+    fn from(e: &EvalBreakdown) -> Self {
+        EvalBreakdownDto {
+            white_cp: e.white_cp,
+            side_to_move_cp: e.side_to_move_cp,
+            phase: e.phase,
+            terms: EvalTermsDto {
+                material: e.terms.material,
+                piece_square: e.terms.piece_square,
+                mobility: e.terms.mobility,
+                pawn_structure: e.terms.pawn_structure,
+                king_safety: e.terms.king_safety,
+                file_control: e.terms.file_control,
+            },
+            features: PositionFeaturesDto {
+                open_files: e.features.open_files.clone(),
+                semi_open_files_white: e.features.semi_open_files_white.clone(),
+                semi_open_files_black: e.features.semi_open_files_black.clone(),
+                passed_pawns_white: e
+                    .features
+                    .passed_pawns_white
+                    .iter()
+                    .map(|sq| sq.to_algebraic())
+                    .collect(),
+                passed_pawns_black: e
+                    .features
+                    .passed_pawns_black
+                    .iter()
+                    .map(|sq| sq.to_algebraic())
+                    .collect(),
+                white_king_pressure: e.features.white_king_pressure,
+                black_king_pressure: e.features.black_king_pressure,
+            },
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CandidateDto {
+    pub mv: MoveDto,
+    pub san: String,
+    pub score_cp: i32,
+    pub mate_in: Option<i16>,
+    pub pv: Vec<MoveDto>,
+    pub pv_san: Vec<String>,
+    pub eval_after: EvalBreakdownDto,
+}
+
+fn candidate_dto(pos: &Position, c: &chess_engine::CandidateMove) -> CandidateDto {
+    let mut cur = pos.clone();
+    let mut pv_san = Vec::new();
+    for pv_mv in &c.pv {
+        pv_san.push(cur.move_to_san(*pv_mv));
+        cur = cur.make_move(*pv_mv);
+    }
+    CandidateDto {
+        mv: c.mv.into(),
+        san: c.san.clone(),
+        score_cp: c.score_cp,
+        mate_in: c.mate_in,
+        pv: c.pv.iter().map(|m| (*m).into()).collect(),
+        pv_san,
+        eval_after: EvalBreakdownDto::from(&c.eval_after),
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResultDto {
+    pub best_move: Option<MoveDto>,
+    pub candidates: Vec<CandidateDto>,
+    pub depth_reached: u8,
+    pub nodes: u64,
+    pub qnodes: u64,
+    pub tt_hits: u64,
+    pub seed: u64,
+    pub elapsed_ms: u64,
+    pub static_eval: EvalBreakdownDto,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelMoveDecisionDto {
+    pub mv: MoveDto,
+    pub san: String,
+    pub level_id: LevelId,
+    pub best_score_cp: i32,
+    pub chosen_score_cp: i32,
+    pub eval_drop_cp: i32,
+    pub candidates_considered: usize,
+    pub depth_reached: u8,
+    pub nodes: u64,
+    pub seed: u64,
+    pub eval_after: EvalBreakdownDto,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub from_book: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opening_name: Option<String>,
+}
+
+impl From<&LevelMoveDecision> for LevelMoveDecisionDto {
+    fn from(d: &LevelMoveDecision) -> Self {
+        LevelMoveDecisionDto {
+            mv: d.mv.into(),
+            san: d.san.clone(),
+            level_id: d.level_id,
+            best_score_cp: d.best_score_cp,
+            chosen_score_cp: d.chosen_score_cp,
+            eval_drop_cp: d.eval_drop_cp,
+            candidates_considered: d.candidates_considered,
+            depth_reached: d.depth_reached,
+            nodes: d.nodes,
+            seed: d.seed,
+            eval_after: EvalBreakdownDto::from(&d.eval_after),
+            from_book: d.from_book,
+            opening_name: d.opening_name.clone(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlannedMoveDecisionDto {
+    pub decision: LevelMoveDecisionDto,
+    pub plan_state: PlanState,
+    pub log_entry: chess_opponent::PlanLogEntry,
+}
+
+impl From<&PlannedMoveDecision> for PlannedMoveDecisionDto {
+    fn from(p: &PlannedMoveDecision) -> Self {
+        PlannedMoveDecisionDto {
+            decision: LevelMoveDecisionDto::from(&p.decision),
+            plan_state: p.plan_state.clone(),
+            log_entry: p.log_entry.clone(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HintDecisionDto {
+    pub mv: MoveDto,
+    pub san: String,
+    pub score_cp: i32,
+    pub mate_in: Option<i16>,
+    pub primary_reason: String,
+    pub eval_after: EvalBreakdownDto,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AcceptableReplyDto {
+    pub mv: MoveDto,
+    pub san: String,
+    pub score_cp: i32,
+    pub delta_from_best_cp: i32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Level2ChallengeDto {
+    pub best_score_cp: i32,
+    pub margin_cp: i32,
+    pub acceptable_replies: Vec<AcceptableReplyDto>,
+    pub seed: u64,
+}
+
+/// History-aware styled bot move (production path).
+pub fn bot_move_history_styled(
+    start_fen: &str,
+    uci_moves: &[String],
+    level_id: LevelId,
+    seed: u64,
+    style: chess_opponent::StyleId,
+) -> Result<LevelMoveDecisionDto, String> {
+    let pos = position_from_history(start_fen, uci_moves)?;
+    let cfg = level_config(level_id);
+    let decision = chess_opponent::choose_level_move_styled(&pos, &cfg, seed, style)
+        .ok_or_else(|| "No legal moves available for opponent".to_string())?;
+    Ok(LevelMoveDecisionDto::from(&decision))
+}
+
+/// History-aware styled planned bot move (production path).
+pub fn bot_move_with_plan_history_styled(
+    start_fen: &str,
+    uci_moves: &[String],
+    level_id: LevelId,
+    plan_state: &PlanState,
+    ply: u16,
+    seed: u64,
+    style: chess_opponent::StyleId,
+) -> Result<PlannedMoveDecisionDto, String> {
+    let pos = position_from_history(start_fen, uci_moves)?;
+    let cfg = level_config(level_id);
+    let planned =
+        chess_opponent::choose_planned_move_styled(&pos, &cfg, plan_state, ply, seed, style)
+            .ok_or_else(|| "No legal moves available for opponent".to_string())?;
+    Ok(PlannedMoveDecisionDto::from(&planned))
+}
+
+/// Hint at TS parity budget (depth 4 / 20k nodes / margin 40).
+pub fn compute_hint_dto_history(
+    start_fen: &str,
+    uci_moves: &[String],
+    seed: u64,
+) -> Result<HintDecisionDto, String> {
+    let pos = position_from_history(start_fen, uci_moves)?;
+    let before = evaluate(&pos);
+    let res = search(
+        &pos,
+        SearchLimits {
+            max_depth: 4,
+            max_nodes: 20_000,
+            tt_entries: 16_384,
+            root_window_margin: Some(40),
+        },
+        seed,
+    );
+    let best = res
+        .candidates
+        .first()
+        .ok_or_else(|| "No legal moves available".to_string())?;
+    Ok(HintDecisionDto {
+        mv: best.mv.into(),
+        san: best.san.clone(),
+        score_cp: best.score_cp,
+        mate_in: best.mate_in,
+        primary_reason: explain_dominant_term_delta(
+            &pos,
+            &before,
+            &best.eval_after,
+            best.mv,
+            best.mate_in,
+        ),
+        eval_after: EvalBreakdownDto::from(&best.eval_after),
+    })
+}
+
+/// Search DTO with optional root window margin (negative = none).
+pub fn search_dto_history(
+    start_fen: &str,
+    uci_moves: &[String],
+    max_depth: u8,
+    max_nodes: u64,
+    seed: u64,
+    root_window_margin: Option<i32>,
+) -> Result<SearchResultDto, String> {
+    let pos = position_from_history(start_fen, uci_moves)?;
+    let res = search(
+        &pos,
+        SearchLimits {
+            max_depth,
+            max_nodes,
+            tt_entries: 32_768,
+            root_window_margin,
+        },
+        seed,
+    );
+    Ok(SearchResultDto {
+        best_move: res.best_move.map(|m| m.into()),
+        candidates: res.candidates.iter().map(|c| candidate_dto(&pos, c)).collect(),
+        depth_reached: res.depth_reached,
+        nodes: res.nodes,
+        qnodes: res.qnodes,
+        tt_hits: res.tt_hits,
+        seed: res.seed,
+        elapsed_ms: 0,
+        static_eval: EvalBreakdownDto::from(&res.static_eval),
+    })
+}
+
+/// Look-Ahead Level 2 challenge (TS parity: depth 3 / 12k / margin 30+20).
+pub fn level2_challenge_history(
+    start_fen: &str,
+    uci_moves: &[String],
+    seed: u64,
+) -> Result<Option<Level2ChallengeDto>, String> {
+    let pos = position_from_history(start_fen, uci_moves)?;
+    let res = search(
+        &pos,
+        SearchLimits {
+            max_depth: 3,
+            max_nodes: 12_000,
+            tt_entries: 16_384,
+            root_window_margin: Some(50),
+        },
+        seed,
+    );
+    let best = match res.candidates.first() {
+        Some(b) => b,
+        None => return Ok(None),
+    };
+    let acceptable = res
+        .candidates
+        .iter()
+        .filter(|c| best.score_cp - c.score_cp <= 30)
+        .map(|c| AcceptableReplyDto {
+            mv: c.mv.into(),
+            san: c.san.clone(),
+            score_cp: c.score_cp,
+            delta_from_best_cp: (best.score_cp - c.score_cp).max(0),
+        })
+        .collect();
+    Ok(Some(Level2ChallengeDto {
+        best_score_cp: best.score_cp,
+        margin_cp: 30,
+        acceptable_replies: acceptable,
+        seed,
+    }))
+}
+
 #[cfg(feature = "wasm")]
 mod wasm_exports {
     use super::*;
@@ -384,6 +763,22 @@ mod wasm_exports {
     }
 
     #[wasm_bindgen]
+    pub fn bot_move_json(
+        start_fen: &str,
+        uci_moves_json: &str,
+        level_id: &str,
+        seed: u32,
+        style_id: &str,
+    ) -> Result<String, JsValue> {
+        let uci_moves = parse_uci_list(uci_moves_json)?;
+        let lvl = parse_level_id(level_id)?;
+        let style = chess_opponent::StyleId::from_str_or_balanced(style_id);
+        let decision = bot_move_history_styled(start_fen, &uci_moves, lvl, seed as u64, style)
+            .map_err(|e| JsValue::from_str(&e))?;
+        serde_json::to_string(&decision).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    #[wasm_bindgen]
     pub fn bot_move_with_plan_json(
         start_fen: &str,
         uci_moves_json: &str,
@@ -391,15 +786,36 @@ mod wasm_exports {
         plan_state_json: &str,
         ply: u16,
         seed: u32,
+        style_id: &str,
     ) -> Result<String, JsValue> {
         let uci_moves = parse_uci_list(uci_moves_json)?;
         let lvl = parse_level_id(level_id)?;
         let plan_state: PlanState = serde_json::from_str(plan_state_json)
             .map_err(|e| JsValue::from_str(&format!("Invalid plan_state JSON: {e}")))?;
-        let (_, planned) =
-            bot_move_with_plan_history(start_fen, &uci_moves, lvl, &plan_state, ply, seed as u64)
-                .map_err(|e| JsValue::from_str(&e))?;
+        let style = chess_opponent::StyleId::from_str_or_balanced(style_id);
+        let planned = bot_move_with_plan_history_styled(
+            start_fen,
+            &uci_moves,
+            lvl,
+            &plan_state,
+            ply,
+            seed as u64,
+            style,
+        )
+        .map_err(|e| JsValue::from_str(&e))?;
         serde_json::to_string(&planned).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    #[wasm_bindgen]
+    pub fn lookahead_l2_json(
+        start_fen: &str,
+        uci_moves_json: &str,
+        seed: u32,
+    ) -> Result<String, JsValue> {
+        let uci_moves = parse_uci_list(uci_moves_json)?;
+        let challenge = level2_challenge_history(start_fen, &uci_moves, seed as u64)
+            .map_err(|e| JsValue::from_str(&e))?;
+        serde_json::to_string(&challenge).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
     #[wasm_bindgen]
@@ -409,7 +825,7 @@ mod wasm_exports {
         seed: u32,
     ) -> Result<String, JsValue> {
         let uci_moves = parse_uci_list(uci_moves_json)?;
-        let hint = compute_hint_history(start_fen, &uci_moves, seed as u64)
+        let hint = compute_hint_dto_history(start_fen, &uci_moves, seed as u64)
             .map_err(|e| JsValue::from_str(&e))?;
         serde_json::to_string(&hint).map_err(|e| JsValue::from_str(&e.to_string()))
     }
@@ -421,14 +837,21 @@ mod wasm_exports {
         max_depth: u8,
         max_nodes: u32,
         seed: u32,
+        root_window_margin: i32,
     ) -> Result<String, JsValue> {
         let uci_moves = parse_uci_list(uci_moves_json)?;
-        let res = search_position_history(
+        let margin = if root_window_margin < 0 {
+            None
+        } else {
+            Some(root_window_margin)
+        };
+        let res = search_dto_history(
             start_fen,
             &uci_moves,
             max_depth,
             max_nodes as u64,
             seed as u64,
+            margin,
         )
         .map_err(|e| JsValue::from_str(&e))?;
         serde_json::to_string(&res).map_err(|e| JsValue::from_str(&e.to_string()))
@@ -471,6 +894,66 @@ mod tests {
             bot_move_for_level(&after_player.fen, LevelId::Casual, 42).unwrap();
         assert_eq!(after_bot.side_to_move, "w");
         assert!(!decision.san.is_empty());
+    }
+
+    #[test]
+    fn golden_parity_positions_legal_deterministic_honest() {
+        // Golden set: start, tactical middlegame, endgame, mate-in-2,
+        // promotion, castling, en passant. Criteria (documented in
+        // REMEDIATION_PLAN.md): legal move, determinism, eval drop within
+        // level cap, plan honesty fields consistent and <=75cp.
+        let cases: &[(&str, &[&str])] = &[
+            (START_FEN, &[]),
+            ("r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP2BPPP/R1BQ1RK1 b - - 0 8", &[]),
+            ("8/5k2/3p4/1p1Pp2p/pP2Pp1P/P4P1K/8/8 b - - 0 1", &[]),
+            ("6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1", &[]),
+            ("8/P7/8/8/8/8/k6K/8 w - - 0 1", &[]),
+            ("r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1", &[]),
+            (START_FEN, &["e2e4", "a7a6", "e4e5", "d7d5"]),
+        ];
+        for (fen, hist) in cases {
+            let hist: Vec<String> = hist.iter().map(|s| s.to_string()).collect();
+            let pos = position_from_history(fen, &hist).unwrap();
+            let legal: Vec<String> = pos.legal_moves().iter().map(|m| m.uci()).collect();
+            for style in [
+                chess_opponent::StyleId::Balanced,
+                chess_opponent::StyleId::Attacker,
+                chess_opponent::StyleId::Positional,
+                chess_opponent::StyleId::Endgame,
+                chess_opponent::StyleId::Trickster,
+            ] {
+                let a = bot_move_history_styled(fen, &hist, LevelId::Steady, 42, style).unwrap();
+                let b = bot_move_history_styled(fen, &hist, LevelId::Steady, 42, style).unwrap();
+                assert_eq!(a.san, b.san);
+                assert_eq!(a.chosen_score_cp, b.chosen_score_cp);
+                let uci = format!(
+                    "{}{}{}",
+                    chess_core::Square(a.mv.from).to_algebraic(),
+                    chess_core::Square(a.mv.to).to_algebraic(),
+                    a.mv.promotion.clone().unwrap_or_default()
+                );
+                assert!(legal.contains(&uci), "{fen} style {style:?} illegal {uci}");
+                assert!(a.eval_drop_cp <= 20, "steady cap exceeded");
+            }
+            let planned = bot_move_with_plan_history_styled(
+                fen,
+                &hist,
+                LevelId::ClubIntermediate,
+                &PlanState::default(),
+                12,
+                42,
+                chess_opponent::StyleId::Attacker,
+            )
+            .unwrap();
+            assert!(planned.log_entry.eval_given_up <= 75);
+            assert_eq!(
+                planned.log_entry.plan_changed_choice,
+                planned.log_entry.mv_san != planned.log_entry.baseline_move
+            );
+            let search = search_dto_history(fen, &hist, 3, 15_000, 42, None).unwrap();
+            assert!(!search.candidates.is_empty());
+            assert!(search.candidates[0].score_cp >= search.candidates.last().unwrap().score_cp - 10_000);
+        }
     }
 
     #[test]

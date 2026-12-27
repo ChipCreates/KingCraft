@@ -132,6 +132,68 @@ pub const LEVELS: &[LevelConfig] = &[
     },
 ];
 
+/// Bot personality. Ported 2026-12-27 from TS `StyleId`/`styleBonusCp`
+/// (src/engine/opponent.ts) so Rust is the single authoritative engine;
+/// bonus values/formulas are equivalent (integer truncation vs TS float).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StyleId {
+    #[default]
+    Balanced,
+    Attacker,
+    Positional,
+    Endgame,
+    Trickster,
+}
+
+impl StyleId {
+    pub fn from_str_or_balanced(s: &str) -> Self {
+        match s {
+            "attacker" => StyleId::Attacker,
+            "positional" => StyleId::Positional,
+            "endgame" => StyleId::Endgame,
+            "trickster" => StyleId::Trickster,
+            _ => StyleId::Balanced,
+        }
+    }
+}
+
+/// Style preference bonus in centipawns, applied within the level's eval-drop cap.
+/// Equivalent to TS `styleBonusCp`.
+pub fn style_bonus_cp(pos: &Position, cand: &CandidateMove, style: StyleId) -> i32 {
+    if style == StyleId::Balanced {
+        return 0;
+    }
+    let san = &cand.san;
+    let terms = &cand.eval_after.terms;
+    let sign = if pos.side_to_move == chess_core::Color::White { 1 } else { -1 };
+    let clamp_term = |value: i32, pct: i32, cap: i32| -> i32 {
+        (sign * value * pct / 100).clamp(0, cap)
+    };
+    match style {
+        StyleId::Balanced => 0,
+        StyleId::Attacker => {
+            (if san.contains('+') { 28 } else { 0 })
+                + (if san.contains('x') { 16 } else { 0 })
+                + clamp_term(terms.king_safety, 15, 24)
+        }
+        StyleId::Positional => {
+            clamp_term(terms.pawn_structure + terms.file_control, 12, 24)
+                + (if san.contains('x') { -6 } else { 8 })
+        }
+        StyleId::Endgame => {
+            (if san.contains('x') { 14 } else { 0 })
+                + (if cand.mv.promotion.is_some() { 30 } else { 0 })
+                + clamp_term(terms.pawn_structure, 10, 20)
+        }
+        StyleId::Trickster => {
+            (if san.contains('+') { 20 } else { 0 })
+                + (if san.contains('x') { 12 } else { 0 })
+                + clamp_term(terms.mobility, 10, 20)
+        }
+    }
+}
+
 pub fn level_config(id: LevelId) -> LevelConfig {
     LEVELS
         .iter()
@@ -215,6 +277,16 @@ pub(crate) fn select_baseline_from_search(
     seed: u64,
     result: &chess_engine::SearchResult,
 ) -> Option<LevelMoveDecision> {
+    select_baseline_from_search_styled(pos, level, seed, result, StyleId::Balanced)
+}
+
+pub(crate) fn select_baseline_from_search_styled(
+    pos: &Position,
+    level: &LevelConfig,
+    seed: u64,
+    result: &chess_engine::SearchResult,
+    style: StyleId,
+) -> Option<LevelMoveDecision> {
     let best = result.candidates.first()?;
 
     if level.always_play_mate_in_one && best.mate_in == Some(1) {
@@ -233,10 +305,17 @@ pub(crate) fn select_baseline_from_search(
         .take(6)
         .collect();
 
-    let chosen = if pool.len() <= 1 || level.max_eval_drop_cp <= 0 {
-        best
+    // Style bias re-ranks within the eval-drop-capped pool (TS parity).
+    let mut styled: Vec<(&CandidateMove, i32)> = pool
+        .iter()
+        .map(|c| (*c, c.score_cp + style_bonus_cp(pos, c, style)))
+        .collect();
+    styled.sort_by(|a, b| b.1.cmp(&a.1));
+    let styled_best_score = styled.first().map(|(_, sc)| *sc).unwrap_or(best.score_cp);
+    let chosen = if styled.len() <= 1 || level.max_eval_drop_cp <= 0 {
+        styled.first().map(|(c, _)| *c).unwrap_or(best)
     } else {
-        pick_weighted_candidate(&pool, best.score_cp, level.temperature_cp, seed, pos.hash)
+        pick_weighted_styled(&styled, styled_best_score, level.temperature_cp, seed, pos.hash)
     };
 
     Some(build_decision(level.id, best, chosen, pool.len(), result))
@@ -247,6 +326,16 @@ pub fn choose_level_move(
     pos: &Position,
     level: &LevelConfig,
     seed: u64,
+) -> Option<LevelMoveDecision> {
+    choose_level_move_styled(pos, level, seed, StyleId::Balanced)
+}
+
+/// Styled variant: personality bias applied within the eval-drop cap.
+pub fn choose_level_move_styled(
+    pos: &Position,
+    level: &LevelConfig,
+    seed: u64,
+    style: StyleId,
 ) -> Option<LevelMoveDecision> {
     let ply = estimated_ply_from_position(pos);
     if let Some(hit) = probe_opening_book(pos, ply, level.max_book_ply, seed) {
@@ -274,7 +363,7 @@ pub fn choose_level_move(
     }
 
     let result = run_level_search(pos, level, seed, None);
-    select_baseline_from_search(pos, level, seed, &result)
+    select_baseline_from_search_styled(pos, level, seed, &result, style)
 }
 
 fn build_decision(
@@ -332,6 +421,35 @@ pub(crate) fn pick_weighted_candidate<'a>(
     pool[0]
 }
 
+pub(crate) fn pick_weighted_styled<'a>(
+    pool: &[(&'a CandidateMove, i32)],
+    best_cp: i32,
+    temperature_cp: i32,
+    seed: u64,
+    pos_hash: u64,
+) -> &'a CandidateMove {
+    let temp = temperature_cp.max(10) as u64;
+    let mut weights: Vec<u64> = Vec::with_capacity(pool.len());
+    let mut total: u64 = 0;
+    for (_, score) in pool {
+        let drop = (best_cp - score).max(0) as u64;
+        let scaled = (drop * 10) / temp;
+        let denom = 100 + scaled * scaled;
+        let w = (1_000_000 / denom).max(1);
+        weights.push(w);
+        total += w;
+    }
+    let draw = splitmix64(seed.wrapping_mul(0x517c_c1b7_2722_0a95) ^ pos_hash) % total;
+    let mut acc = 0u64;
+    for ((cand, _), w) in pool.iter().zip(weights.iter()) {
+        acc += *w;
+        if draw < acc {
+            return cand;
+        }
+    }
+    pool[0].0
+}
+
 pub(crate) const fn splitmix64(mut x: u64) -> u64 {
     x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
     x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -367,6 +485,29 @@ mod tests {
             let decision = choose_level_move(&pos, &cfg, 123).unwrap();
             assert_eq!(decision.san, "Re8#");
             assert_eq!(decision.eval_drop_cp, 0);
+        }
+    }
+
+    #[test]
+    fn every_style_returns_legal_deterministic_move_within_cap() {
+        let pos = Position::from_fen(
+            "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4",
+        )
+        .unwrap();
+        let legal: Vec<String> = pos.legal_moves().iter().map(|m| m.uci()).collect();
+        for style in [
+            StyleId::Balanced,
+            StyleId::Attacker,
+            StyleId::Positional,
+            StyleId::Endgame,
+            StyleId::Trickster,
+        ] {
+            let cfg = level_config(LevelId::ClubIntermediate);
+            let a = choose_level_move_styled(&pos, &cfg, 7, style).unwrap();
+            let b = choose_level_move_styled(&pos, &cfg, 7, style).unwrap();
+            assert_eq!(a, b, "style {style:?} not deterministic");
+            assert!(legal.contains(&a.mv.uci()), "style {style:?} illegal");
+            assert!(a.eval_drop_cp <= cfg.max_eval_drop_cp);
         }
     }
 

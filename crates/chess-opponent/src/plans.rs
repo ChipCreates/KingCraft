@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::book::probe_opening_book;
 use crate::levels::{
-    pick_weighted_candidate, run_level_search, select_baseline_from_search, splitmix64,
-    LevelConfig, LevelId, LevelMoveDecision,
+    pick_weighted_candidate, run_level_search, select_baseline_from_search_styled, splitmix64,
+    style_bonus_cp, LevelConfig, LevelId, LevelMoveDecision, StyleId,
 };
 
 pub const INITIAL_PLAN_HOLD_PLIES: u16 = 8;
@@ -435,6 +435,19 @@ pub fn choose_planned_move(
     ply: u16,
     seed: u64,
 ) -> Option<PlannedMoveDecision> {
+    choose_planned_move_styled(pos, level, prev_state, ply, seed, StyleId::Balanced)
+}
+
+/// Styled variant: baseline selection and plan bonus both include the
+/// personality bias, matching the former TS `choosePlannedMove(..., style)`.
+pub fn choose_planned_move_styled(
+    pos: &Position,
+    level: &LevelConfig,
+    prev_state: &PlanState,
+    ply: u16,
+    seed: u64,
+    style: StyleId,
+) -> Option<PlannedMoveDecision> {
     let bot = pos.side_to_move;
     let before_eval = evaluate(pos);
 
@@ -527,7 +540,7 @@ pub fn choose_planned_move(
     let raw_best = search_res.candidates.first()?;
 
     // Run #1 (Baseline — NO plan bonus) with `seed`
-    let baseline = select_baseline_from_search(pos, level, seed, &search_res)?;
+    let baseline = select_baseline_from_search_styled(pos, level, seed, &search_res, style)?;
 
     // Forced mate-in-1 always overrides plan preferences
     let (chosen_cand, chosen_bonus) = if level.always_play_mate_in_one && raw_best.mate_in == Some(1) {
@@ -546,7 +559,8 @@ pub fn choose_planned_move(
                 if baseline_not_mated && c.score_cp <= -MATE_THRESHOLD {
                     return None;
                 }
-                let bonus = compute_plan_move_bonus(pos, &before_eval, c, &active_plan, bot);
+                let bonus = compute_plan_move_bonus(pos, &before_eval, c, &active_plan, bot)
+                    + style_bonus_cp(pos, c, style);
                 let mut adjusted = c.clone();
                 adjusted.score_cp = c.score_cp + bonus;
                 Some((adjusted, c.score_cp, bonus))
