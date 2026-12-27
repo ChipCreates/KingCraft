@@ -205,3 +205,15 @@ puzzle pack expanded 126 -> 252 (`scripts/mine-puzzles.py`, forcing
 sequences from historic scores + lesson main lines, all solutions
 replay-validated legal/canonical SAN, FEN-deduped, ratings by documented
 depth/sacrifice/alternatives heuristic).
+
+## Curriculum also-good burn-down (2026-12-27)
+
+Basics (59a3c76): 72 authored, backlog 1623 -> 1451 (Basics 276 -> 104).
+Openings (0fa89df): 117 authored, backlog 1451 -> 1140 (Openings 557 -> 246).
+Middlegame (b922cdc): 87 authored, backlog 1140 -> 913 (Middlegame 476 -> 249).
+Endgames: 99 authored, backlog 913 -> 802 (Endgames 314 -> 203).
+Cap ~8 alternatives/lesson prioritized by engine score, lesson-by-lesson
+feedback, root alternatives that skip the taught idea marked not-correct
+with steering feedback, every authored move legality/SAN-validated with
+python-chess, check-lessons 0 defects at each stage. Remainder is mostly
+waiting moves in already-decided positions.
