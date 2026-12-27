@@ -8,6 +8,7 @@ import {
   BookOpen,
   GraduationCap,
   History,
+  Info,
   Lightbulb,
   Maximize2,
   Minimize2,
@@ -43,9 +44,12 @@ const RustSourceView = lazy(() =>
 const SettingsView = lazy(() =>
   import('./components/SettingsDrawer').then((m) => ({ default: m.SettingsView }))
 );
+const AboutView = lazy(() =>
+  import('./components/AboutView').then((m) => ({ default: m.AboutView }))
+);
 import { SettingsProvider } from './engine/settings';
 
-type Tab = 'play' | 'historic' | 'tutor' | 'train' | 'lab' | 'settings';
+type Tab = 'play' | 'historic' | 'tutor' | 'train' | 'lab' | 'settings' | 'about';
 type LabSubTab = 'engine' | 'analysis' | 'cli' | 'source';
 
 const CONTEXT_TIPS: Record<Tab, string> = {
@@ -55,6 +59,7 @@ const CONTEXT_TIPS: Record<Tab, string> = {
   train: 'Tip: Mistake cards repeat on a 1/3/7/21-day schedule until they stick',
   lab: 'Tip: Hover candidate moves in Engine Lab to inspect separated evaluation terms',
   settings: 'Sovereign offline mode · All preferences and games stay on this device',
+  about: 'KingCraft · Sovereign offline chess — no ads, no accounts, no tracking',
 };
 
 function CoastalTwilightBackdrop() {
@@ -196,6 +201,20 @@ function AppShell() {
                 <History className="w-4 h-4" />
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => handleSelectTab(activeTab === 'about' ? 'play' : 'about')}
+              aria-label="About KingCraft"
+              title="About"
+              className={`inline-flex items-center justify-center w-10 h-10 rounded-lg border transition-colors cursor-pointer ${
+                activeTab === 'about'
+                  ? 'bg-[#E5B84B] text-[#1E1404] border-[#9C6D16]'
+                  : 'bg-[#17243D]/90 border-[#2B3B59] text-[#B4C0D4] hover:text-[#F2F5FA] hover:bg-[#1E2E4D]'
+              }`}
+            >
+              <Info className="w-4 h-4" />
+            </button>
 
             <button
               type="button"
@@ -347,6 +366,8 @@ function AppShell() {
             {labSubTab === 'source' && <RustSourceView />}
           </div>
         )}
+
+        {activeTab === 'about' && <AboutView />}
 
         {activeTab === 'settings' && (
           <SettingsView

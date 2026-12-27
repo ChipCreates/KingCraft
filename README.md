@@ -1,34 +1,123 @@
+<div align="center">
+
+<img src="public/pwa-192x192.png" alt="KingCraft" width="96" height="96" />
+
 # KingCraft
 
-Sovereign, offline-first chess: play, learn, and study classic games
-with zero network calls, accounts, ads, subscriptions, or tracking.
-Everything runs on your device — a clean-room Rust engine compiled to
-WebAssembly, with a TypeScript fallback engine in a Web Worker.
+**Sovereign, offline-first chess — play, learn, and study classic games
+with zero network calls, accounts, ads, subscriptions, or tracking.**
+
+[![Play online](https://img.shields.io/badge/play-online-E5B84B?style=flat-square)](https://chipcreates.github.io/KingCraft/)
+[![Pages deploy](https://img.shields.io/github/actions/workflow/status/ChipCreates/KingCraft/pages.yml?branch=main&style=flat-square&label=pages)](https://github.com/ChipCreates/KingCraft/actions/workflows/pages.yml)
+[![Release build](https://img.shields.io/github/actions/workflow/status/ChipCreates/KingCraft/release.yml?style=flat-square&label=release)](https://github.com/ChipCreates/KingCraft/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/ChipCreates/KingCraft?style=flat-square)](https://github.com/ChipCreates/KingCraft/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![Rust](https://img.shields.io/badge/engine-Rust%20%2B%20WASM-dea584?style=flat-square)](crates/)
+[![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?style=flat-square)](https://chipcreates.github.io/KingCraft/)
+
+### ▶ [Play KingCraft in your browser](https://chipcreates.github.io/KingCraft/)
+
+</div>
+
+![KingCraft play screen](docs-assets/screenshots/play.png)
+
+Most chess software wants something from you: an account, a
+subscription, your attention for ads, your data for tracking. KingCraft
+wants none of it. It is a complete chess game, tutor, and training hall
+that runs entirely on your device — a clean-room Rust engine compiled
+to WebAssembly, lessons and historic games bundled in, and your game
+archive stored in a local SQLite database that never leaves the
+machine. Install it as a PWA, download a desktop or Android build, or
+just open the page: after first load it works fully offline, forever,
+with no toll booths.
+
+Two ideas make KingCraft different:
+
+- **The opponent confesses.** Chess bots love explaining themselves
+  with plausible text. KingCraft proves it mechanically: every planned
+  move is dual-run against the engine's baseline, and an honesty log
+  records when a plan actually changed the move and exactly how much
+  evaluation was given up for it (capped at 75 centipawns). If the plan
+  didn't matter, the log says so.
+- **Confidence calibration.** In lessons you rate how sure you are
+  *before* you move. Over time KingCraft shows whether your certainty
+  matches your accuracy — the skill that decides when to calculate
+  deeper and when to trust your gut.
+
+## How to play
+
+1. Open [the game](https://chipcreates.github.io/KingCraft/) (or a
+   downloaded build) and pick a tier — Novice (~600) to Master
+   (~2100) — plus a personality: balanced, attacker, positional,
+   endgame grinder, or trickster.
+2. Choose your color and clock (six time controls, Fischer increments,
+   real flagging). Move by **dragging**, **clicking**, or **typing**
+   SAN/UCI (`Nf3`, `g1f3`). Right-click-drag draws arrows;
+   right-click marks squares. Premoves, keyboard entry, and a
+   high-contrast colorblind-safe theme live in Settings.
+3. Watch the plan panel: the bot tells you what it's trying to do, and
+   the honesty log shows what that plan cost.
+4. After the game, **Review** grades every move — accuracy,
+   classifications, turning points — and your blunders can be sent to
+   the **Train** tab, where they return as spaced-repetition cards
+   until they stick.
+5. New to chess? Start in **Learn**: 64 lessons from hanging pieces to
+   the Lucena position, each ending in positions you play, not videos
+   you watch.
 
 ## What's inside
 
-- **Play** — seven opponent tiers (Novice to Master) with real clocks,
-  Fischer increments, drag-and-drop, arrows, and wooden move audio.
-  The bot confesses its plans: a dual-run honesty log records when a
-  plan changed its move and what evaluation it gave up (capped at 75 cp).
-- **Tutor** — 64 lessons (16 each: Basics, Openings, Middlegame, Endgames), rated puzzle trainer, mistake trainer with spaced repetition, opening explorer/repertoire, progress dashboard, analysis board with exact KQ/KR/KP tablebase, bot personalities, keyboard entry/premoves/high-contrast theme, PGN export with
-  first-attempt confidence calibration and Look-Ahead Levels 1 and 2.
-- **Historic games** — 50 classic games (1834–2017) to study or spar
-  from any position.
-- **Review** — post-game accuracy, classifications, and turning points.
-- **Engine lab / CLI runner** — live evaluation breakdown, perft,
-  self-play, gauntlets, and the lesson auditor, in the browser or
-  from the terminal.
+| | |
+|---|---|
+| **Play** | 7 tiers × 5 personalities, real clocks, opening book, variation branching, FEN/PGN import, PGN export, wooden move audio |
+| **Learn** | 64 lessons (Basics / Openings / Middlegame / Endgames), confidence calibration, Look-Ahead Levels 1–2, traps from both sides |
+| **Train** | 126 rated puzzles mined from master games, mistake trainer with 1/3/7/21-day SRS, opening explorer + repertoire, progress dashboard |
+| **Historic** | 80 masterpieces (1834–computer age): replay, guess-the-move at the critical moment, or spar from any position |
+| **Analysis** | Multi-PV lines, eval graph, exact KQ/KR/KP tablebase, FEN loading |
+| **Engine Lab** | Live eval breakdown, perft, self-play gauntlets, lesson auditor — in the browser or via `chess-cli` |
+
+![Historic games with fixed archive sidebar](docs-assets/screenshots/historic.png)
+
+![Learn — 64-lesson curriculum](docs-assets/screenshots/learn.png)
+
+![Train — puzzles, mistakes, openings, progress](docs-assets/screenshots/train.png)
+
+## Sovereign by design
+
+- **No network at runtime.** Fonts, engine WASM, SQLite WASM, lessons,
+  puzzles, and the opening book are all bundled or self-hosted. The
+  service worker precaches everything; after first load, airplane mode
+  is fine.
+- **Your data stays yours.** Games and analysis live in a Rust-driven
+  SQLite database (schema and statements owned by `chess-store`,
+  executed by sql.js in the browser, persisted locally) with an
+  IndexedDB fallback. Export PGN any time.
+- **Deterministic.** Every bot decision reproduces from
+  `(FEN, seed, level)` — node budgets and a SplitMix64 seed, never
+  wall-clock luck. Self-play gauntlets verify the tiers order
+  correctly (Master scores 75% vs Advanced, implied +191 Elo).
 
 ## Architecture
 
 Rust workspace (7 crates): `chess-core` (FIDE rules, bitboards,
-Zobrist) → `chess-engine` (alpha-beta, PVS, SEE, null-move, LMR,
-tapered eval) → `chess-opponent` / `chess-tutor` → `chess-store` /
-`chess-wasm` / `chess-cli`. Front end is React 19 + Vite + TypeScript.
-Deterministic by design: decisions reproduce from `(FEN, seed, level)`.
+incremental Zobrist) → `chess-engine` (alpha-beta, PVS, SEE with
+X-ray, null-move pruning, LMR, tapered eval) → `chess-opponent` /
+`chess-tutor` → `chess-store` / `chess-wasm` / `chess-cli`. Front end
+is React 19 + Vite + TypeScript; the WASM engine runs in a Web Worker
+with a TypeScript fallback engine. Desktop and Android builds wrap
+the same app in Tauri 2 (`src-tauri/`).
 
-## Build
+## Downloads & releases
+
+- **Web/PWA:** https://chipcreates.github.io/KingCraft/ (deployed from
+  `main` on every push)
+- **Windows / Linux / macOS / Android:** see
+  [Releases](https://github.com/ChipCreates/KingCraft/releases).
+  Pushing a `v*` tag builds all platforms plus a Web/PWA zip via
+  `.github/workflows/release.yml`. Android is debug-signed and desktop
+  builds are unsigned until signing secrets are configured.
+
+## Build from source
 
 ```sh
 npm install --legacy-peer-deps   # esbuild/vite peer conflict; see below
@@ -43,35 +132,27 @@ peer-dependency conflict; `--legacy-peer-deps` works.
 ## Verify
 
 ```sh
-cargo test --workspace           # 27 tests
+cargo test --workspace           # engine, tutor, store tests
 cargo run --release -p chess-cli -- perft --suite
 cargo run --release -p chess-cli -- check-lessons
+cargo run --release -p chess-cli -- gauntlet --pair master:advanced --games 16
 npm run lint                     # tsc --noEmit
 ```
 
-`check-lessons` audits every lesson at depth 5. A **defect** (unlisted
-move outclassing the marked-correct move while correct is not already
-winning) fails the gate; **also-good alternatives** are reported as a
-content backlog.
+The lesson auditor searches every lesson position at depth 5 and fails
+the build if an unlisted move outclasses the taught move by more than
+the margin in a non-winning position — the curriculum is
+engine-checked, not just written.
 
-## Offline
+## Licenses
 
-Fonts are self-hosted, a service worker caches the app shell and
-bundles after first load, and the app makes no third-party requests.
-Installable as a PWA.
+- Code: MIT
+- Lessons: CC BY-SA 4.0
+- Fonts (Alata, Instrument Sans, Source Code Pro): SIL OFL 1.1
+- Historic game scores: public domain
 
-## License
+---
 
-MIT. Lessons are CC BY-SA 4.0. Fonts: Alata, Instrument Sans, and
-Source Code Pro under the SIL Open Font License 1.1.
-
-## Play online / releases
-
-- **Web/PWA:** https://chipcreates.github.io/KingCraft/ (GitHub Pages,
-  deployed from `main` by `.github/workflows/pages.yml`)
-- **Desktop/Android releases:** push a `v*` tag; `.github/workflows/release.yml`
-  builds Windows, Linux, macOS (universal), Android APK, and a Web/PWA zip
-  via Tauri 2 (`src-tauri/`), attaching desktop installers to a draft
-  GitHub Release. Android is debug-signed until a release keystore is
-  configured in repo secrets; macOS/Windows builds are unsigned until
-  signing certificates are added.
+*KingCraft is part of [Grey Harbor](https://greyharbor.net/) — free
+browser games with no ads, accounts, subscriptions, or tracking.
+Come in from the cold. The toll booths are closed.*
