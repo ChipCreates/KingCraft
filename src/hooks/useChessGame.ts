@@ -586,7 +586,9 @@ export function useChessGame(archiveVersion: number) {
           return;
         }
 
-        const waitMs = Math.max(0, 450 - (performance.now() - startedAt));
+        // Small floor so instant book moves don't feel robotic; tuned
+        // 450 -> 180ms after ONN tablet playtest (2026-12-27).
+        const waitMs = Math.max(0, 180 - (performance.now() - startedAt));
         pendingBotTimerRef.current = window.setTimeout(() => {
           if (controller.signal.aborted || activeGameTokenRef.current !== gameToken) return;
           const nextPos = makeMove(livePosition, planned.decision.mv);

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   BookOpen,
   GraduationCap,
@@ -20,9 +20,11 @@ import {
 import { PlayBoardView } from './components/PlayBoardView';
 
 // Non-play views are code-split so first paint only ships the board.
-const HistoricGamesView = lazy(() =>
+const HistoricGamesView = memo(lazy(() =>
   import('./components/HistoricGamesView').then((m) => ({ default: m.HistoricGamesView }))
-);
+));
+// Memoized so tab switches don't re-render the kept-alive board tree.
+const PlayBoardViewMemo = memo(PlayBoardView);
 const TutorView = lazy(() =>
   import('./components/TutorView').then((m) => ({ default: m.TutorView }))
 );
@@ -120,6 +122,9 @@ function CoastalTwilightBackdrop() {
 
 function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>('play');
+  // Keep-alive: Play/Historic stay mounted (hidden) after first visit so
+  // returning doesn't pay board remount (~90-350ms on low-end Android).
+  const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<Tab>>(() => new Set<Tab>(['play']));
   const [labSubTab, setLabSubTab] = useState<LabSubTab>('engine');
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
   const [archiveVersion, setArchiveVersion] = useState(0);
@@ -146,10 +151,13 @@ function AppShell() {
     }
   };
 
-  const handleSelectTab = (tab: Tab) => {
+  const handleSelectTab = useCallback((tab: Tab) => {
+    setVisitedTabs((prev) => (prev.has(tab) ? prev : new Set(prev).add(tab)));
     setActiveTab(tab);
     setMobileHistoryOpen(false);
-  };
+  }, []);
+  const closeMobileHistory = useCallback(() => setMobileHistoryOpen(false), []);
+  const openSettings = useCallback(() => handleSelectTab('settings'), [handleSelectTab]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0B1220] text-[#F2F5FA]">
@@ -304,20 +312,26 @@ function AppShell() {
       {/* Main Content Stage */}
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-2.5 sm:px-4 lg:px-6 pt-3 pb-20 lg:py-4">
         <Suspense fallback={<div className="py-16 text-center text-sm text-[#B4C0D4]">Loading…</div>}>
-        {activeTab === 'play' && (
-          <PlayBoardView
-            mobileHistoryOpen={mobileHistoryOpen}
-            onCloseMobileHistory={() => setMobileHistoryOpen(false)}
-            onOpenSettings={() => handleSelectTab('settings')}
-            archiveVersion={archiveVersion}
-          />
+        {visitedTabs.has('play') && (
+          <div className={activeTab === 'play' ? undefined : 'hidden'} aria-hidden={activeTab !== 'play'}>
+            <PlayBoardViewMemo
+              mobileHistoryOpen={mobileHistoryOpen}
+              onCloseMobileHistory={closeMobileHistory}
+              onOpenSettings={openSettings}
+              archiveVersion={archiveVersion}
+            />
+          </div>
         )}
 
-        {activeTab === 'historic' && (
-          <HistoricGamesView
-            mobileHistoryOpen={mobileHistoryOpen}
-            onCloseMobileHistory={() => setMobileHistoryOpen(false)}
-          />
+        {visitedTabs.has('historic') && (
+          <div className={activeTab === 'historic' ? undefined : 'hidden'} aria-hidden={activeTab !== 'historic'}>
+            <Suspense fallback={<div className="py-16 text-center text-sm text-[#B4C0D4]">Loading…</div>}>
+              <HistoricGamesView
+                mobileHistoryOpen={mobileHistoryOpen}
+                onCloseMobileHistory={closeMobileHistory}
+              />
+            </Suspense>
+          </div>
         )}
 
         {activeTab === 'tutor' && (
