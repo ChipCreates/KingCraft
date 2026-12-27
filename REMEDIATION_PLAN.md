@@ -104,3 +104,48 @@ The audit is substantially correct:
   pass as every code change.
 - Each phase ships as its own release with verification (tests, perft,
   check-lessons, live smoke) before being called done.
+
+## Engineering contracts (added 2026-12-27, external review + Lotus verification)
+
+1. **Atomic backup import:** validation completes before any persistent change;
+   games + tutor records import in one SQLite transaction; any write failure
+   rolls back the whole import. IndexedDB fallback updates only after the
+   authoritative commit; a fallback failure is reported and recoverable and
+   must not make the SQLite import appear failed.
+2. **Deletion semantics:** success means absent from the authoritative archive
+   and unable to reappear via fallback recovery. Fallback sync failure is
+   surfaced and marks reconciliation necessary — never silent success.
+3. **Worker failure is a distinct result:** explicit success / invalid-request /
+   timeout / cancellation / worker-failure outcomes. `null` is never overloaded
+   to mean failure. Diagnostic output records the implementation actually used
+   per engine operation.
+4. **FIDE edge cases:** draw claims tested both on the current position and on
+   an announced legal move creating the repetition/halfmove count; bot claims
+   only when beneficial under its policy; automatic fivefold/75-move take
+   precedence. Timeout uses the FIDE possible-checkmate-by-any-legal-sequence
+   test, not a material count.
+5. **Historic games are authored content:** provenance, legal move sequence,
+   annotations, teaching objective per game; validation replays every ply from
+   the initial position, rejects illegal moves, verifies final position,
+   result, and annotation move references.
+
+### Correction: KNN vs K
+
+The audit and follow-up review call KNN vs K a dead position. Under FIDE
+Art. 5.2.2 that is not correct: a dead position requires that checkmate be
+impossible by *any* legal sequence, and KNN can deliver checkmate with
+cooperation (mate positions exist; it cannot be *forced*). USCF treats KNN
+as insufficient material, FIDE does not make it an automatic draw. Since
+Chip chose FIDE-exact, KNN vs K must NOT become an automatic draw, and a
+timeout against KNN stands as a win for the KNN side under the
+possible-checkmate test. Same-colour-bishop positions remain dead only where
+mate is genuinely impossible by any legal sequence. This supersedes the
+v0.2.0 KNN checkbox above: replace with tests pinning FIDE behavior.
+
+## Release gates (mandatory before tagging)
+
+| Release | Required evidence |
+|---|---|
+| v0.1.1 | Backup round-trip + rollback tests, deletion/recovery tests, worker restart tests, all 80 games legally replayed, CI green |
+| v0.2.0 | Rust + TypeScript rules tests, canonical perft, draw-claim + timeout edge cases, malformed-FEN tests |
+| v0.3.0 | Golden parity results, all gameplay ops confirmed on Rust/WASM, cancellation tests, Android benchmark, restrictive CSP smoke test |
