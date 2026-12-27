@@ -953,10 +953,66 @@
                  "correct": true,
                  "feedback": "Fianchetto the bishop to its long diagonal. Black is fully developed with no weaknesses.",
                  "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "Bh6",
+                 "correct": true,
+                 "feedback": "That works too: the bishop comes to h6 and develops. Nearly as strong as Bg7, and consistent with the plan — Bg7 completes the fianchetto and guards the long diagonal the queen was eyeing.",
+                 "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "Be7",
+                 "correct": true,
+                 "feedback": "That works too: the bishop comes to e7 and develops. Nearly as strong as Bg7, and consistent with the plan — Bg7 completes the fianchetto and guards the long diagonal the queen was eyeing.",
+                 "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "Nd4",
+                 "correct": true,
+                 "feedback": "That works too: the knight comes to d4 with central influence. Nearly as strong as Bg7, and consistent with the plan — Bg7 completes the fianchetto and guards the long diagonal the queen was eyeing.",
+                 "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "Qe7",
+                 "correct": true,
+                 "feedback": "That works too: the queen comes to e7. Nearly as strong as Bg7, and consistent with the plan — Bg7 completes the fianchetto and guards the long diagonal the queen was eyeing.",
+                 "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "Nb4",
+                 "correct": true,
+                 "feedback": "Acceptable: the knight comes to b4. A shade less precise than Bg7, but the position holds because Bg7 completes the fianchetto and guards the long diagonal the queen was eyeing.",
+                 "children": []
                 }
                ]
               }
              ]
+            },
+            {
+             "role": "player",
+             "move": "Bg7",
+             "correct": true,
+             "feedback": "That works too: the bishop comes to g7 and develops. Nearly as strong as d6, and consistent with the plan — Bg7 completes the fianchetto and guards the long diagonal the queen was eyeing.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bb4",
+             "correct": true,
+             "feedback": "Acceptable: the bishop comes to b4 and develops. A shade less precise than d6, but the position holds because Bg7 completes the fianchetto and guards the long diagonal the queen was eyeing.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Be7",
+             "correct": true,
+             "feedback": "Acceptable: the bishop comes to e7 and develops. A shade less precise than d6, but the position holds because Bg7 completes the fianchetto and guards the long diagonal the queen was eyeing.",
+             "children": []
             }
            ]
           }
@@ -1069,10 +1125,52 @@
              "correct": true,
              "feedback": "Develop the second knight toward the center. White leads in development and space.",
              "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bb5+",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop comes to b5 and develops, with check, so the reply is forced. It keeps faith with the idea — Nf3 develops toward the center and prepares castling while the queen still has no good square — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bc4",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop comes to c4 with central influence and develops. It keeps faith with the idea — Nf3 develops toward the center and prepares castling while the queen still has no good square — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Be2",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop comes to e2 and develops. It keeps faith with the idea — Nf3 develops toward the center and prepares castling while the queen still has no good square — so take it with confidence.",
+             "children": []
             }
            ]
           }
          ]
+        },
+        {
+         "role": "player",
+         "move": "Bb5+",
+         "correct": true,
+         "feedback": "Acceptable: the bishop comes to b5 and develops, with check, so the reply is forced. A shade less precise than d4, but the position holds because Nf3 develops toward the center and prepares castling while the queen still has no good square.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Nf3",
+         "correct": true,
+         "feedback": "That works too: the knight comes to f3 with central influence and develops. Nearly as strong as d4, and consistent with the plan — Nf3 develops toward the center and prepares castling while the queen still has no good square.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Bc4",
+         "correct": true,
+         "feedback": "Acceptable: the bishop comes to c4 with central influence and develops. A shade less precise than d4, but the position holds because Nf3 develops toward the center and prepares castling while the queen still has no good square.",
+         "children": []
         }
        ]
       }
@@ -1090,6 +1188,20 @@
      "move": "d4",
      "correct": false,
      "feedback": "d4 claims space, though Nc3 hits the queen first so you can play d4 next with an extra tempo.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Ne2",
+     "correct": false,
+     "feedback": "Playable — the knight comes to e2 and develops — but it sidesteps the lesson: Nf3 develops toward the center and prepares castling while the queen still has no good square. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "d3",
+     "correct": false,
+     "feedback": "Playable — the d3-pawn steps forward — but it sidesteps the lesson: Nf3 develops toward the center and prepares castling while the queen still has no good square. Find that first; this can wait.",
      "children": []
     }
    ]
@@ -1146,10 +1258,52 @@
              "correct": true,
              "feedback": "Gain more kingside space and break the pin for good — your king is safe, so pawn pushes come free.",
              "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bf4",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop comes to f4 with central influence and develops. It keeps faith with the idea — O-O gets the king out of the center before the e-file opens, which is the whole point here — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bb5",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop comes to b5. It keeps faith with the idea — O-O gets the king out of the center before the e-file opens, which is the whole point here — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Be3",
+             "correct": true,
+             "feedback": "Acceptable: the bishop comes to e3 with central influence and develops. A shade less precise than g4, but the position holds because O-O gets the king out of the center before the e-file opens, which is the whole point here.",
+             "children": []
             }
            ]
           }
          ]
+        },
+        {
+         "role": "player",
+         "move": "Bf4",
+         "correct": true,
+         "feedback": "Acceptable: the bishop comes to f4 with central influence and develops. A shade less precise than h3, but the position holds because O-O gets the king out of the center before the e-file opens, which is the whole point here.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Bb5",
+         "correct": true,
+         "feedback": "That works too: the bishop comes to b5. Nearly as strong as h3, and consistent with the plan — O-O gets the king out of the center before the e-file opens, which is the whole point here.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Bg5",
+         "correct": true,
+         "feedback": "Acceptable: the bishop comes to g5 and develops. A shade less precise than h3, but the position holds because O-O gets the king out of the center before the e-file opens, which is the whole point here.",
+         "children": []
         }
        ]
       }
@@ -1167,6 +1321,20 @@
      "move": "h3",
      "correct": false,
      "feedback": "h3 prevents Bg4, but getting your king off the open e-file with O-O is the top priority.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Bf4",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to f4 with central influence and develops — but it sidesteps the lesson: O-O gets the king out of the center before the e-file opens, which is the whole point here. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Bd2",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to d2 and develops — but it sidesteps the lesson: O-O gets the king out of the center before the e-file opens, which is the whole point here. Find that first; this can wait.",
      "children": []
     }
    ]
@@ -1223,10 +1391,31 @@
              "correct": true,
              "feedback": "Recapture toward the center, hitting the b5-bishop. The knight lunge is refuted and Black stands better.",
              "children": []
+            },
+            {
+             "role": "player",
+             "move": "Nxc6",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the knight captures the pawn on c6. It keeps faith with the idea — the counterattack on the c4-bishop seizes the initiative instead of grabbing material into Nxf7 — so take it with confidence.",
+             "children": []
             }
            ]
           }
          ]
+        },
+        {
+         "role": "player",
+         "move": "Bd7",
+         "correct": true,
+         "feedback": "That works too: the bishop comes to d7 and develops. Nearly as strong as c6, and consistent with the plan — the counterattack on the c4-bishop seizes the initiative instead of grabbing material into Nxf7.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Ke7",
+         "correct": true,
+         "feedback": "That works too: the king comes to e7. Nearly as strong as c6, and consistent with the plan — the counterattack on the c4-bishop seizes the initiative instead of grabbing material into Nxf7.",
+         "children": []
         }
        ]
       }
@@ -1251,6 +1440,41 @@
      "move": "Nxd5",
      "correct": false,
      "feedback": "Dangerous trap! 5...Nxd5 lets White unleash 6.Nxf7! Kxf7 7.Qf3+ (the Fried Liver Attack) with a fierce king hunt.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Qxd5",
+     "correct": false,
+     "feedback": "Playable — the queen captures the pawn on d5 — but it sidesteps the lesson: the counterattack on the c4-bishop seizes the initiative instead of grabbing material into Nxf7. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Bh3",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to h3 and develops — but it sidesteps the lesson: the counterattack on the c4-bishop seizes the initiative instead of grabbing material into Nxf7. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Bd6",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to d6 with central influence and develops — but it sidesteps the lesson: the counterattack on the c4-bishop seizes the initiative instead of grabbing material into Nxf7. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Be6",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to e6 with central influence and develops — but it sidesteps the lesson: the counterattack on the c4-bishop seizes the initiative instead of grabbing material into Nxf7. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Bf5",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to f5 with central influence and develops — but it sidesteps the lesson: the counterattack on the c4-bishop seizes the initiative instead of grabbing material into Nxf7. Find that first; this can wait.",
      "children": []
     }
    ]
@@ -1324,6 +1548,62 @@
                ]
               }
              ]
+            },
+            {
+             "role": "player",
+             "move": "Kxd8",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the king captures the bishop on d8. It keeps faith with the idea — Bxd2+ cashes the zwischenzug, winning the queen's defender with check before recapturing — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Ba3",
+             "correct": true,
+             "feedback": "Acceptable: the bishop comes to a3. A shade less precise than Bxd2+, but the position holds because Bxd2+ cashes the zwischenzug, winning the queen's defender with check before recapturing.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "g5",
+             "correct": true,
+             "feedback": "Acceptable: the g5-pawn steps forward and gains space. A shade less precise than Bxd2+, but the position holds because Bxd2+ cashes the zwischenzug, winning the queen's defender with check before recapturing.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Nc5",
+             "correct": true,
+             "feedback": "Acceptable: the knight comes to c5 with central influence. A shade less precise than Bxd2+, but the position holds because Bxd2+ cashes the zwischenzug, winning the queen's defender with check before recapturing.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Ba5",
+             "correct": true,
+             "feedback": "Acceptable: the bishop comes to a5. A shade less precise than Bxd2+, but the position holds because Bxd2+ cashes the zwischenzug, winning the queen's defender with check before recapturing.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Ne3",
+             "correct": true,
+             "feedback": "Acceptable: the knight comes to e3 with central influence. A shade less precise than Bxd2+, but the position holds because Bxd2+ cashes the zwischenzug, winning the queen's defender with check before recapturing.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "b6",
+             "correct": true,
+             "feedback": "Acceptable: the b6-pawn steps forward. A shade less precise than Bxd2+, but the position holds because Bxd2+ cashes the zwischenzug, winning the queen's defender with check before recapturing.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "N5b6",
+             "correct": true,
+             "feedback": "Acceptable: the knight comes to b6. A shade less precise than Bxd2+, but the position holds because Bxd2+ cashes the zwischenzug, winning the queen's defender with check before recapturing.",
+             "children": []
             }
            ]
           }
@@ -1407,10 +1687,31 @@
                  "correct": true,
                  "feedback": "Develop and defend e4. White has the open game the Sicilian player wanted to avoid.",
                  "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "Bg5",
+                 "correct": true,
+                 "feedback": "Acceptable: the bishop comes to g5 and develops. A shade less precise than Nc3, but the position holds because d4 cracks the Sicilian center open and trades the flank pawn for central space.",
+                 "children": []
                 }
                ]
               }
              ]
+            },
+            {
+             "role": "player",
+             "move": "Bb5+",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop comes to b5 and develops, with check, so the reply is forced. It keeps faith with the idea — d4 cracks the Sicilian center open and trades the flank pawn for central space — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Nf3",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the knight comes to f3 with central influence. It keeps faith with the idea — d4 cracks the Sicilian center open and trades the flank pawn for central space — so take it with confidence.",
+             "children": []
             }
            ]
           }
@@ -1421,6 +1722,20 @@
          "move": "Qxd4",
          "correct": false,
          "feedback": "Qxd4 allows 4...Nc6 chasing your queen immediately. Recapture with Nxd4 instead.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Bb5+",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the bishop comes to b5 and develops, with check, so the reply is forced. It keeps faith with the idea — d4 cracks the Sicilian center open and trades the flank pawn for central space — so take it with confidence.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Bc4",
+         "correct": true,
+         "feedback": "That works too: the bishop comes to c4 with central influence and develops. Nearly as strong as Nxd4, and consistent with the plan — d4 cracks the Sicilian center open and trades the flank pawn for central space.",
          "children": []
         }
        ]
@@ -1439,6 +1754,27 @@
      "move": "Nc3",
      "correct": true,
      "feedback": "Flexible development that can still transpose into 4.d4 next move.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Bc4",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to c4 with central influence and develops — but it sidesteps the lesson: d4 cracks the Sicilian center open and trades the flank pawn for central space. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Bd3",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to d3 with central influence and develops — but it sidesteps the lesson: d4 cracks the Sicilian center open and trades the flank pawn for central space. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Be2",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to e2 and develops — but it sidesteps the lesson: d4 cracks the Sicilian center open and trades the flank pawn for central space. Find that first; this can wait.",
      "children": []
     }
    ]
@@ -1495,10 +1831,66 @@
              "correct": true,
              "feedback": "Develop the last queenside piece. White has center, development, and the pawn back.",
              "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bxb5",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop captures the pawn on b5. It keeps faith with the idea — Qf3 strikes the weakened a8-h1 diagonal before Black can consolidate the extra pawn — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Qxc6+",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the queen captures the knight on c6, with check, so the reply is forced. It keeps faith with the idea — Qf3 strikes the weakened a8-h1 diagonal before Black can consolidate the extra pawn — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Qxf7+",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the queen captures the pawn on f7, with check, so the reply is forced. It keeps faith with the idea — Qf3 strikes the weakened a8-h1 diagonal before Black can consolidate the extra pawn — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bxe6",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop captures the pawn on e6. It keeps faith with the idea — Qf3 strikes the weakened a8-h1 diagonal before Black can consolidate the extra pawn — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Rxa7",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the rook captures the pawn on a7. It keeps faith with the idea — Qf3 strikes the weakened a8-h1 diagonal before Black can consolidate the extra pawn — so take it with confidence.",
+             "children": []
             }
            ]
           }
          ]
+        },
+        {
+         "role": "player",
+         "move": "Qxc6+",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the queen captures the knight on c6, with check, so the reply is forced. It keeps faith with the idea — Qf3 strikes the weakened a8-h1 diagonal before Black can consolidate the extra pawn — so take it with confidence.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Qxf7+",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the queen captures the pawn on f7, with check, so the reply is forced. It keeps faith with the idea — Qf3 strikes the weakened a8-h1 diagonal before Black can consolidate the extra pawn — so take it with confidence.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Rxa7",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the rook captures the pawn on a7. It keeps faith with the idea — Qf3 strikes the weakened a8-h1 diagonal before Black can consolidate the extra pawn — so take it with confidence.",
+         "children": []
         }
        ]
       }
@@ -3118,6 +3510,27 @@
              "feedback": "The quiet Italian: d3 supports e4 and prepares c3-d4. Patience is the plan.",
              "move": "d3",
              "role": "player"
+            },
+            {
+             "role": "player",
+             "move": "b3",
+             "correct": true,
+             "feedback": "Acceptable: the b3-pawn steps forward. A shade less precise than d3, but the position holds because the quiet build-up — Nc3, castle, d3 — earns the right to break with d4 later.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bd5",
+             "correct": true,
+             "feedback": "Acceptable: the bishop comes to d5 with central influence. A shade less precise than d3, but the position holds because the quiet build-up — Nc3, castle, d3 — earns the right to break with d4 later.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Rb1",
+             "correct": true,
+             "feedback": "Acceptable: the rook comes to b1. A shade less precise than d3, but the position holds because the quiet build-up — Nc3, castle, d3 — earns the right to break with d4 later.",
+             "children": []
             }
            ],
            "feedback": "Black castles too. Both kings are safe; now the maneuvering begins.",
@@ -3129,6 +3542,27 @@
          "feedback": "Castle before opening lines — king safety first, center break second.",
          "move": "O-O",
          "role": "player"
+        },
+        {
+         "role": "player",
+         "move": "d3",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the d3-pawn steps forward. It keeps faith with the idea — the quiet build-up — Nc3, castle, d3 — earns the right to break with d4 later — so take it with confidence.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Bb3",
+         "correct": true,
+         "feedback": "Acceptable: the bishop comes to b3. A shade less precise than O-O, but the position holds because the quiet build-up — Nc3, castle, d3 — earns the right to break with d4 later.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Qe2",
+         "correct": true,
+         "feedback": "Acceptable: the queen comes to e2. A shade less precise than O-O, but the position holds because the quiet build-up — Nc3, castle, d3 — earns the right to break with d4 later.",
+         "children": []
         }
        ],
        "feedback": "Black shores up e5 and opens the c8-bishop.",
@@ -3154,6 +3588,20 @@
      "feedback": "Ng5 lunges at f7, but Black castles and the knight is just exposed. Develop Nc3 instead.",
      "move": "Ng5",
      "role": "player"
+    },
+    {
+     "role": "player",
+     "move": "d3",
+     "correct": false,
+     "feedback": "Playable — the d3-pawn steps forward — but it sidesteps the lesson: the quiet build-up — Nc3, castle, d3 — earns the right to break with d4 later. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Qe2",
+     "correct": false,
+     "feedback": "Playable — the queen comes to e2 — but it sidesteps the lesson: the quiet build-up — Nc3, castle, d3 — earns the right to break with d4 later. Find that first; this can wait.",
+     "children": []
     }
    ],
    "source": "classical opening theory (Italian Game)",
@@ -3195,6 +3643,20 @@
              "feedback": "Complete the pyramid: Bd3 aims at h7, ready for Qc2 and a kingside build-up.",
              "move": "Bd3",
              "role": "player"
+            },
+            {
+             "role": "player",
+             "move": "Nd2",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the knight comes to d2 and develops. It keeps faith with the idea — Ne5 plants the knight on the outpost the whole London pyramid was built to support — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "dxc5",
+             "correct": true,
+             "feedback": "That works too: the pawn captures the pawn on c5. Nearly as strong as Bd3, and consistent with the plan — Ne5 plants the knight on the outpost the whole London pyramid was built to support.",
+             "children": []
             }
            ],
            "feedback": "Forced recapture. The London structure is intact.",
@@ -3206,6 +3668,27 @@
          "feedback": "Trade on your terms: Black's bishop must recapture and leave the c8-h3 diagonal.",
          "move": "Nxd7",
          "role": "player"
+        },
+        {
+         "role": "player",
+         "move": "Bb5",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the bishop comes to b5 and develops. It keeps faith with the idea — Ne5 plants the knight on the outpost the whole London pyramid was built to support — so take it with confidence.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Nd2",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the knight comes to d2 and develops. It keeps faith with the idea — Ne5 plants the knight on the outpost the whole London pyramid was built to support — so take it with confidence.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Be2",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the bishop comes to e2 and develops. It keeps faith with the idea — Ne5 plants the knight on the outpost the whole London pyramid was built to support — so take it with confidence.",
+         "children": []
         }
        ],
        "feedback": "Black challenges the knight with the other knight.",
@@ -3231,6 +3714,27 @@
      "feedback": "Releasing the center tension lets Black develop freely. Keep the pyramid and take e5.",
      "move": "dxc5",
      "role": "player"
+    },
+    {
+     "role": "player",
+     "move": "Bb5+",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to b5 and develops, with check, so the reply is forced — but it sidesteps the lesson: Ne5 plants the knight on the outpost the whole London pyramid was built to support. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Nbd2",
+     "correct": false,
+     "feedback": "Playable — the knight comes to d2 and develops — but it sidesteps the lesson: Ne5 plants the knight on the outpost the whole London pyramid was built to support. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Qa4+",
+     "correct": false,
+     "feedback": "Playable — the queen comes to a4, with check, so the reply is forced — but it sidesteps the lesson: Ne5 plants the knight on the outpost the whole London pyramid was built to support. Find that first; this can wait.",
+     "children": []
     }
    ],
    "source": "classical opening theory (London System)",
@@ -3272,6 +3776,20 @@
              "feedback": "Recapture with the bishop and complete development. The chain is undermined and Black is active.",
              "move": "Bxc5",
              "role": "player"
+            },
+            {
+             "role": "player",
+             "move": "Bd7",
+             "correct": true,
+             "feedback": "Acceptable: the bishop comes to d7 and develops. A shade less precise than Bxc5, but the position holds because c5 attacks the base of the pawn chain; everything in the French flows from undermining d4.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "a6",
+             "correct": true,
+             "feedback": "Acceptable: the a6-pawn steps forward. A shade less precise than Bxc5, but the position holds because c5 attacks the base of the pawn chain; everything in the French flows from undermining d4.",
+             "children": []
             }
            ],
            "feedback": "White develops and defends e5.",
@@ -3283,6 +3801,20 @@
          "feedback": "Develop with pressure on e5 before recapturing — tempo first.",
          "move": "Nc6",
          "role": "player"
+        },
+        {
+         "role": "player",
+         "move": "Bxc5",
+         "correct": true,
+         "feedback": "That works too: the bishop captures the pawn on c5. Nearly as strong as Nc6, and consistent with the plan — c5 attacks the base of the pawn chain; everything in the French flows from undermining d4.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Nd7",
+         "correct": true,
+         "feedback": "Acceptable: the knight comes to d7 and develops. A shade less precise than Nc6, but the position holds because c5 attacks the base of the pawn chain; everything in the French flows from undermining d4.",
+         "children": []
         }
        ],
        "feedback": "White captures, opening the d-file and the c1-bishop's diagonal.",
@@ -3308,6 +3840,34 @@
      "feedback": "Developing is fine, but without c5 the chain stands forever. Strike the base now.",
      "move": "Nc6",
      "role": "player"
+    },
+    {
+     "role": "player",
+     "move": "Bd7",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to d7 and develops — but it sidesteps the lesson: c5 attacks the base of the pawn chain; everything in the French flows from undermining d4. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Ne7",
+     "correct": false,
+     "feedback": "Playable — the knight comes to e7 and develops — but it sidesteps the lesson: c5 attacks the base of the pawn chain; everything in the French flows from undermining d4. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Nd7",
+     "correct": false,
+     "feedback": "Playable — the knight comes to d7 and develops — but it sidesteps the lesson: c5 attacks the base of the pawn chain; everything in the French flows from undermining d4. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Nh6",
+     "correct": false,
+     "feedback": "Playable — the knight comes to h6 and develops — but it sidesteps the lesson: c5 attacks the base of the pawn chain; everything in the French flows from undermining d4. Find that first; this can wait.",
+     "children": []
     }
    ],
    "source": "classical opening theory (French Defense)",
@@ -3349,6 +3909,20 @@
              "feedback": "Complete the setup. From g2 the bishop anchors the English position.",
              "move": "Bg2",
              "role": "player"
+            },
+            {
+             "role": "player",
+             "move": "Nf3",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the knight comes to f3 with central influence and develops. It keeps faith with the idea — Nc3 and the fianchetto pressure d5 from the flank while keeping every break in reserve — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Nh3",
+             "correct": true,
+             "feedback": "That works too: the knight comes to h3 and develops. Nearly as strong as Bg2, and consistent with the plan — Nc3 and the fianchetto pressure d5 from the flank while keeping every break in reserve.",
+             "children": []
             }
            ],
            "feedback": "Black fianchettoes in reply, contesting the long diagonal.",
@@ -3360,6 +3934,27 @@
          "feedback": "Prepare the fianchetto. The g2-bishop will pressure d5 and b7 all game.",
          "move": "g3",
          "role": "player"
+        },
+        {
+         "role": "player",
+         "move": "Nf3",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the knight comes to f3 with central influence and develops. It keeps faith with the idea — Nc3 and the fianchetto pressure d5 from the flank while keeping every break in reserve — so take it with confidence.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Nh3",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the knight comes to h3 and develops. It keeps faith with the idea — Nc3 and the fianchetto pressure d5 from the flank while keeping every break in reserve — so take it with confidence.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "e4",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the e4-pawn steps forward and stakes a claim in the center. It keeps faith with the idea — Nc3 and the fianchetto pressure d5 from the flank while keeping every break in reserve — so take it with confidence.",
+         "children": []
         }
        ],
        "feedback": "Black mirrors, fighting for d4 and e5.",
@@ -3385,6 +3980,27 @@
      "feedback": "d4 opens the center before you are developed. The English controls first and breaks later.",
      "move": "d4",
      "role": "player"
+    },
+    {
+     "role": "player",
+     "move": "Nf3",
+     "correct": false,
+     "feedback": "Playable — the knight comes to f3 with central influence and develops — but it sidesteps the lesson: Nc3 and the fianchetto pressure d5 from the flank while keeping every break in reserve. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Na3",
+     "correct": false,
+     "feedback": "Playable — the knight comes to a3 and develops — but it sidesteps the lesson: Nc3 and the fianchetto pressure d5 from the flank while keeping every break in reserve. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "d3",
+     "correct": false,
+     "feedback": "Playable — the d3-pawn steps forward — but it sidesteps the lesson: Nc3 and the fianchetto pressure d5 from the flank while keeping every break in reserve. Find that first; this can wait.",
+     "children": []
     }
    ],
    "source": "classical opening theory (English Opening)",
@@ -4575,10 +5191,45 @@
              "correct": true,
              "feedback": "Consolidate and prepare d4. The Stafford trap is defused.",
              "children": []
+            },
+            {
+             "role": "player",
+             "move": "Nc3",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the knight comes to c3 with central influence and develops. It keeps faith with the idea — d3 declines the e5 bait and keeps the gambit pawn without opening f2 — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Nd2",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the knight comes to d2 and develops. It keeps faith with the idea — d3 declines the e5 bait and keeps the gambit pawn without opening f2 — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Be3",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop comes to e3 with central influence and develops. It keeps faith with the idea — d3 declines the e5 bait and keeps the gambit pawn without opening f2 — so take it with confidence.",
+             "children": []
             }
            ]
           }
          ]
+        },
+        {
+         "role": "player",
+         "move": "Be3",
+         "correct": true,
+         "feedback": "That works too: the bishop comes to e3 with central influence and develops. Nearly as strong as Be2, and consistent with the plan — d3 declines the e5 bait and keeps the gambit pawn without opening f2.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "h3",
+         "correct": true,
+         "feedback": "That works too: the h3-pawn steps forward. Nearly as strong as Be2, and consistent with the plan — d3 declines the e5 bait and keeps the gambit pawn without opening f2.",
+         "children": []
         }
        ]
       }
@@ -4596,6 +5247,27 @@
      "move": "Nc3",
      "correct": false,
      "feedback": "Developing is playable, but d3 first kills the ...Ne4 idea outright.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Bd3",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to d3 with central influence and develops — but it sidesteps the lesson: d3 declines the e5 bait and keeps the gambit pawn without opening f2. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Be2",
+     "correct": false,
+     "feedback": "Playable — the bishop comes to e2 and develops — but it sidesteps the lesson: d3 declines the e5 bait and keeps the gambit pawn without opening f2. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "f3",
+     "correct": false,
+     "feedback": "Playable — the f3-pawn steps forward — but it sidesteps the lesson: d3 declines the e5 bait and keeps the gambit pawn without opening f2. Find that first; this can wait.",
      "children": []
     }
    ]
@@ -4652,10 +5324,38 @@
              "correct": true,
              "feedback": "Open the center on your terms, with your king already safe.",
              "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bxd5",
+             "correct": true,
+             "feedback": "Acceptable: the bishop captures the pawn on d5. A shade less precise than exd5, but the position holds because Nxd4 takes the bait knight and castles; greed for e5 is what the trap feeds on.",
+             "children": []
             }
            ]
           }
          ]
+        },
+        {
+         "role": "player",
+         "move": "Na3",
+         "correct": true,
+         "feedback": "That works too: the knight comes to a3 and develops. Nearly as strong as O-O, and consistent with the plan — Nxd4 takes the bait knight and castles; greed for e5 is what the trap feeds on.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Qh5",
+         "correct": true,
+         "feedback": "Also good, arguably stronger: the queen comes to h5. It keeps faith with the idea — Nxd4 takes the bait knight and castles; greed for e5 is what the trap feeds on — so take it with confidence.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Qe2",
+         "correct": true,
+         "feedback": "That works too: the queen comes to e2. Nearly as strong as O-O, and consistent with the plan — Nxd4 takes the bait knight and castles; greed for e5 is what the trap feeds on.",
+         "children": []
         }
        ]
       }
@@ -4673,6 +5373,34 @@
      "move": "O-O",
      "correct": false,
      "feedback": "Castling is safe, but Nxd4 wins the tempo battle too. Take the knight first.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Bxf7+",
+     "correct": false,
+     "feedback": "Playable — the bishop captures the pawn on f7, with check, so the reply is forced — but it sidesteps the lesson: Nxd4 takes the bait knight and castles; greed for e5 is what the trap feeds on. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Na3",
+     "correct": false,
+     "feedback": "Playable — the knight comes to a3 and develops — but it sidesteps the lesson: Nxd4 takes the bait knight and castles; greed for e5 is what the trap feeds on. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Nc3",
+     "correct": false,
+     "feedback": "Playable — the knight comes to c3 with central influence and develops — but it sidesteps the lesson: Nxd4 takes the bait knight and castles; greed for e5 is what the trap feeds on. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "b4",
+     "correct": false,
+     "feedback": "Playable — the b4-pawn steps forward and gains space — but it sidesteps the lesson: Nxd4 takes the bait knight and castles; greed for e5 is what the trap feeds on. Find that first; this can wait.",
      "children": []
     }
    ]
@@ -4751,6 +5479,41 @@
      "correct": false,
      "feedback": "Defending e4 is safe, but d4 strikes the center while the g4-knight is offside. Punish the excursion.",
      "children": []
+    },
+    {
+     "role": "player",
+     "move": "Nc3",
+     "correct": false,
+     "feedback": "Playable — the knight comes to c3 with central influence and develops — but it sidesteps the lesson: d4 strikes the center and leaves the g4-knight exposed instead of opening the h-file. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Bxc6",
+     "correct": false,
+     "feedback": "Playable — the bishop captures the knight on c6 — but it sidesteps the lesson: d4 strikes the center and leaves the g4-knight exposed instead of opening the h-file. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "d3",
+     "correct": false,
+     "feedback": "Playable — the d3-pawn steps forward — but it sidesteps the lesson: d4 strikes the center and leaves the g4-knight exposed instead of opening the h-file. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "c3",
+     "correct": false,
+     "feedback": "Playable — the c3-pawn steps forward — but it sidesteps the lesson: d4 strikes the center and leaves the g4-knight exposed instead of opening the h-file. Find that first; this can wait.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "a3",
+     "correct": false,
+     "feedback": "Playable — the a3-pawn steps forward — but it sidesteps the lesson: d4 strikes the center and leaves the g4-knight exposed instead of opening the h-file. Find that first; this can wait.",
+     "children": []
     }
    ]
   },
@@ -4805,6 +5568,62 @@
              "move": "Nf6",
              "correct": true,
              "feedback": "Develop and consolidate. Bishop for two pawns, with the attack to come.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Ne7",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the knight comes to e7 and develops. It keeps faith with the idea — c4 springs the Ark: the b3-bishop runs out of squares against its own pawns — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Rc8",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the rook comes to c8. It keeps faith with the idea — c4 springs the Ark: the b3-bishop runs out of squares against its own pawns — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Be7",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop comes to e7 and develops. It keeps faith with the idea — c4 springs the Ark: the b3-bishop runs out of squares against its own pawns — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Be6",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop comes to e6 with central influence. It keeps faith with the idea — c4 springs the Ark: the b3-bishop runs out of squares against its own pawns — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Qa5+",
+             "correct": true,
+             "feedback": "That works too: the queen comes to a5, with check, so the reply is forced. Nearly as strong as Nf6, and consistent with the plan — c4 springs the Ark: the b3-bishop runs out of squares against its own pawns.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bb5",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the bishop comes to b5. It keeps faith with the idea — c4 springs the Ark: the b3-bishop runs out of squares against its own pawns — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Qc8",
+             "correct": true,
+             "feedback": "Also good, arguably stronger: the queen comes to c8. It keeps faith with the idea — c4 springs the Ark: the b3-bishop runs out of squares against its own pawns — so take it with confidence.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Qh4",
+             "correct": true,
+             "feedback": "That works too: the queen comes to h4. Nearly as strong as Nf6, and consistent with the plan — c4 springs the Ark: the b3-bishop runs out of squares against its own pawns.",
              "children": []
             }
            ]
