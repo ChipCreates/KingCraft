@@ -15,9 +15,9 @@ const CRATE_LAYERS = [
   },
   {
     name: 'chess-cli',
-    phase: 'Phase 2 · Complete',
-    dependsOn: 'chess-core, chess-engine',
-    responsibility: 'Perft runner (rules.md suite + --divide), FEN/PGN validators, deterministic self-play, optional dev-only --stockfish check.',
+    phase: 'Phase 4 · Complete',
+    dependsOn: 'chess-core, chess-engine, chess-tutor',
+    responsibility: 'Perft runner, FEN/PGN validators, deterministic self-play, optional dev-only --stockfish check, and check-lessons unlisted-move auditor.',
   },
   {
     name: 'chess-opponent',
@@ -33,15 +33,15 @@ const CRATE_LAYERS = [
   },
   {
     name: 'chess-store',
-    phase: 'Phase 3–4 · Local PGN active',
+    phase: 'Phase 4 · Complete',
     dependsOn: 'chess-core',
-    responsibility: 'Local offline profile, saved PGNs in browser storage, spaced review schedule (1/3/7/21 days), single-click export.',
+    responsibility: 'Offline versioned profile, 1/3/7/21-day spaced review scheduler, firstAttempt-only confidence calibration, and single-click JSON export/import.',
   },
   {
     name: 'chess-tutor',
-    phase: 'Phase 4 · Scaffolded',
+    phase: 'Phase 4 · Complete',
     dependsOn: 'chess-core, chess-engine (never chess-opponent)',
-    responsibility: 'Branching v1 lessons, Look-Ahead Levels 1 & 2 (level2MarginCp = 30), firstAttempt-only confidence calibration.',
+    responsibility: 'Lesson Schema v1 branching lessons (1 per stage, CC BY-SA 4.0), Look-Ahead Levels 1 & 2 (level2MarginCp = 30), and unlisted close-move lesson auditing.',
   },
 ];
 

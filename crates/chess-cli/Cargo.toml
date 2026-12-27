@@ -8,5 +8,6 @@ repository.workspace = true
 [dependencies]
 chess-core = { path = "../chess-core" }
 chess-engine = { path = "../chess-engine" }
+chess-tutor = { path = "../chess-tutor" }
 serde = { workspace = true }
 serde_json = { workspace = true }

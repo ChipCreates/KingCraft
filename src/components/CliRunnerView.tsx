@@ -18,9 +18,10 @@ import {
 } from '../engine/core';
 import { evaluate } from '../engine/eval';
 import { search } from '../engine/search';
+import { auditLesson, CORE_CURRICULUM, LessonAuditReport } from '../engine/tutor';
 import { ChessBoard } from './ChessBoard';
 
-type CliTool = 'perft' | 'validate-fen' | 'validate-pgn' | 'self-play' | 'stockfish';
+type CliTool = 'perft' | 'validate-fen' | 'validate-pgn' | 'check-lessons' | 'self-play' | 'stockfish';
 
 const RULES_PERFT_CASES = [
   {
@@ -128,6 +129,10 @@ export const CliRunnerView: React.FC = () => {
   const [spMoves, setSpMoves] = useState<string[]>([]);
   const [spResult, setSpResult] = useState<string>('Ready');
   const spCancelRef = useRef<boolean>(false);
+
+  // Lesson audit state
+  const [auditMarginCp, setAuditMarginCp] = useState<number>(50);
+  const [auditReports, setAuditReports] = useState<LessonAuditReport[]>([]);
 
   // Copy helper
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -315,6 +320,7 @@ export const CliRunnerView: React.FC = () => {
               ['perft', 'perft'],
               ['validate-fen', 'validate-fen'],
               ['validate-pgn', 'validate-pgn'],
+              ['check-lessons', 'check-lessons'],
               ['self-play', 'self-play'],
               ['stockfish', 'check --stockfish'],
             ] as [CliTool, string][]
@@ -579,6 +585,85 @@ export const CliRunnerView: React.FC = () => {
                   />
                 </div>
               )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* CHECK-LESSONS TOOL (Phase 4 Deferred Item) */}
+      {tool === 'check-lessons' && (
+        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Lesson Pack Auditor (check-lessons)
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Validates every lesson FEN and branch move, and flags any unlisted legal move scoring within the centipawn margin of a marked <code className="font-mono">correct: true</code> move.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-1.5 text-xs text-slate-600">
+                Margin (cp)
+                <input
+                  type="number"
+                  min={0}
+                  max={200}
+                  step={10}
+                  value={auditMarginCp}
+                  onChange={(e) => setAuditMarginCp(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-20 px-2 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md tabular-nums"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  setAuditReports(
+                    CORE_CURRICULUM.lessons.map((l) => auditLesson(l, auditMarginCp, 42))
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                Audit Curriculum Pack
+              </button>
+            </div>
+          </div>
+
+          {auditReports.length > 0 && (
+            <div className="border border-slate-200 rounded-md divide-y divide-slate-100">
+              {auditReports.map((rep) => (
+                <div key={rep.lessonId} className="p-3.5 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between gap-3 font-mono">
+                    <span className="font-semibold text-slate-900">{rep.lessonId}</span>
+                    <span
+                      className={`font-semibold ${
+                        rep.legalOk && rep.unlistedCloseMoves.length === 0
+                          ? 'text-[#14532D]'
+                          : !rep.legalOk
+                            ? 'text-red-700'
+                            : 'text-amber-700'
+                      }`}
+                    >
+                      {rep.legalOk && rep.unlistedCloseMoves.length === 0
+                        ? 'PASS (0 warnings)'
+                        : !rep.legalOk
+                          ? `FAIL (${rep.errors.length} errors)`
+                          : `WARN (${rep.unlistedCloseMoves.length} unlisted close moves)`}
+                    </span>
+                  </div>
+                  {rep.errors.map((err, i) => (
+                    <div key={i} className="text-red-700 font-mono">
+                      error: {err}
+                    </div>
+                  ))}
+                  {rep.unlistedCloseMoves.map((w, i) => (
+                    <div key={i} className="text-amber-800 font-mono tabular-nums">
+                      unlisted {w.unlistedSan} ({w.unlistedScoreCp} cp) within {w.deltaCp} cp of marked {w.correctSan} ({w.correctScoreCp} cp)
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
           )}
         </div>

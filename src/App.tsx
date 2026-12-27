@@ -5,17 +5,17 @@
 
 import { useState } from 'react';
 import { Download } from 'lucide-react';
-import { ArchitectureView } from './components/ArchitectureView';
 import { CliRunnerView } from './components/CliRunnerView';
 import { EngineLabView } from './components/EngineLabView';
 import { PlayBoardView } from './components/PlayBoardView';
 import { RustSourceView } from './components/RustSourceView';
+import { TutorView } from './components/TutorView';
 import { WORKSPACE_FILES } from './engine/rustFiles';
 
-type Tab = 'play' | 'engine' | 'cli' | 'source' | 'architecture';
+type Tab = 'tutor' | 'play' | 'engine' | 'cli' | 'source';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('play');
+  const [activeTab, setActiveTab] = useState<Tab>('tutor');
 
   const handleDownloadWorkspace = () => {
     const bundle = WORKSPACE_FILES.map(
@@ -30,19 +30,19 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'kingcraft-phase3-workspace.txt';
+    a.download = 'kingcraft-phase4-workspace.txt';
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F8FA] text-[#0F172A]">
-      {/* Strict 3-zone Top Bar Contract */}
+      {/* Strict 3-zone Top Bar Contract (5 single-line nav links) */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
         <div className="max-w-[1320px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <button
             type="button"
-            onClick={() => setActiveTab('play')}
+            onClick={() => setActiveTab('tutor')}
             className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
             KingCraft
@@ -51,11 +51,11 @@ export default function App() {
           <nav className="flex items-center gap-6 overflow-x-auto text-sm font-medium">
             {(
               [
+                ['tutor', 'Tutor'],
                 ['play', 'Play'],
                 ['engine', 'Engine Lab'],
                 ['cli', 'CLI Runner'],
                 ['source', 'Rust Source'],
-                ['architecture', 'Architecture'],
               ] as [Tab, string][]
             ).map(([id, label]) => {
               const active = activeTab === id;
@@ -94,14 +94,14 @@ export default function App() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-xs text-slate-500 mb-1">
-              Phase 3 · Web Board, Calibrated Levels &amp; Web Worker Engine · Offline-first · MIT License
+              Phase 4 · Interactive Tutor, Look-Ahead Levels 1–2 &amp; Spaced Review · Offline-first · MIT / CC BY-SA 4.0
             </div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 [text-wrap:balance]">
+              {activeTab === 'tutor' && 'Chess Tutor — Four-Stage Core Curriculum'}
               {activeTab === 'play' && 'Play Offline Against Calibrated Levels'}
               {activeTab === 'engine' && 'Stateless Search & Separated Evaluation Lab'}
-              {activeTab === 'cli' && 'Command-Line Verification & Self-Play'}
-              {activeTab === 'source' && 'Rust Workspace Source (Phases 1–3)'}
-              {activeTab === 'architecture' && 'Workspace Architecture & Licensing Boundaries'}
+              {activeTab === 'cli' && 'Command-Line Verification, Lesson Audit & Self-Play'}
+              {activeTab === 'source' && 'Rust Workspace Source & Architecture (Phases 1–4)'}
             </h1>
           </div>
 
@@ -110,11 +110,11 @@ export default function App() {
           </div>
         </div>
 
+        {activeTab === 'tutor' && <TutorView />}
         {activeTab === 'play' && <PlayBoardView />}
         {activeTab === 'engine' && <EngineLabView />}
         {activeTab === 'cli' && <CliRunnerView />}
         {activeTab === 'source' && <RustSourceView />}
-        {activeTab === 'architecture' && <ArchitectureView />}
       </main>
     </div>
   );

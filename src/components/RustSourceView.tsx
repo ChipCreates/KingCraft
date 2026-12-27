@@ -2,7 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { Check, Copy, Download, FileCode, Search } from 'lucide-react';
 import { WORKSPACE_FILES, WorkspaceFile } from '../engine/rustFiles';
 
+import { ArchitectureView } from './ArchitectureView';
+
 const CRATE_GROUPS: { key: WorkspaceFile['crate']; label: string }[] = [
+  { key: 'chess-tutor', label: 'crates/chess-tutor' },
+  { key: 'chess-store', label: 'crates/chess-store' },
+  { key: 'lessons', label: 'lessons/' },
   { key: 'chess-opponent', label: 'crates/chess-opponent' },
   { key: 'chess-wasm', label: 'crates/chess-wasm' },
   { key: 'chess-engine', label: 'crates/chess-engine' },
@@ -12,7 +17,8 @@ const CRATE_GROUPS: { key: WorkspaceFile['crate']; label: string }[] = [
 ];
 
 export const RustSourceView: React.FC = () => {
-  const [selectedId, setSelectedId] = useState<string>('opponent-levels-rs');
+  const [subView, setSubView] = useState<'files' | 'architecture'>('files');
+  const [selectedId, setSelectedId] = useState<string>('tutor-schema-rs');
   const [query, setQuery] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -52,7 +58,36 @@ export const RustSourceView: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-6 items-start">
+    <div className="space-y-4">
+      <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-md w-fit">
+        <button
+          type="button"
+          onClick={() => setSubView('files')}
+          className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+            subView === 'files'
+              ? 'bg-white text-slate-900 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Workspace Source Files
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubView('architecture')}
+          className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+            subView === 'architecture'
+              ? 'bg-white text-slate-900 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Architecture &amp; Dependencies
+        </button>
+      </div>
+
+      {subView === 'architecture' ? (
+        <ArchitectureView />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-6 items-start">
       {/* Left file explorer */}
       <aside className="bg-white border border-slate-200 rounded-lg p-4">
         <div className="mb-4">
@@ -190,6 +225,8 @@ export const RustSourceView: React.FC = () => {
           </table>
         </div>
       </section>
+    </div>
+      )}
     </div>
   );
 };

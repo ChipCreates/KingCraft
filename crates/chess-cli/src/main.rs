@@ -14,6 +14,7 @@ use std::time::Instant;
 
 use chess_core::{perft, Color, DrawReason, GameStatus, Position, START_FEN};
 use chess_engine::{evaluate, search, SearchLimits};
+use chess_tutor::{audit_lesson, load_core_curriculum, parse_lesson_pack_json};
 
 struct PerftCase {
     name: &'static str,
@@ -63,6 +64,7 @@ fn main() -> ExitCode {
         "validate-pgn" => cmd_validate_pgn(&args[1..]),
         "self-play" => cmd_self_play(&args[1..]),
         "check" => cmd_check(&args[1..]),
+        "check-lessons" => cmd_check_lessons(&args[1..]),
         other => Err(format!("Unknown subcommand '{other}'. Run with --help.")),
     };
 
@@ -86,6 +88,7 @@ USAGE:
   chess-cli validate-pgn <PATH> | --inline <PGN>
   chess-cli self-play [--games <N>] [--depth <D>] [--nodes <N>] [--seed <S>] [--max-plies <P>] [--pgn-out <PATH>]
   chess-cli check --fen <FEN> [--depth <D>] [--nodes <N>] [--seed <S>] [--stockfish <LOCAL_BIN>]
+  chess-cli check-lessons [--pack <JSON_PATH>] [--margin-cp <N>] [--seed <S>]
 
 NOTE:
   --stockfish invokes a local user-supplied binary solely for dev-time verification.
@@ -607,6 +610,98 @@ fn query_external_stockfish(
         best_uci: best_uci.ok_or("External Stockfish returned no bestmove")?,
         score_cp: last_cp,
     })
+}
+
+/// Audits a Lesson Schema v1 JSON pack (or the embedded core curriculum) for legal FENs,
+/// legal branches, and unlisted legal moves scoring within `--margin-cp` of `correct: true`.
+fn cmd_check_lessons(args: &[String]) -> Result<(), String> {
+    let mut pack_path: Option<String> = None;
+    let mut margin_cp: i32 = 50;
+    let mut seed: u64 = 42;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--pack" => {
+                i += 1;
+                pack_path = Some(args.get(i).ok_or("--pack needs a JSON path")?.clone());
+            }
+            "--margin-cp" => {
+                i += 1;
+                margin_cp = args
+                    .get(i)
+                    .ok_or("--margin-cp needs integer centipawns")?
+                    .parse()
+                    .map_err(|_| "bad --margin-cp")?;
+            }
+            "--seed" => {
+                i += 1;
+                seed = args
+                    .get(i)
+                    .ok_or("--seed needs integer")?
+                    .parse()
+                    .map_err(|_| "bad --seed")?;
+            }
+            flag => return Err(format!("Unknown check-lessons flag '{flag}'")),
+        }
+        i += 1;
+    }
+
+    let pack = match pack_path {
+        Some(ref path) => {
+            let raw = fs::read_to_string(path)
+                .map_err(|e| format!("Failed to read lesson pack '{path}': {e}"))?;
+            parse_lesson_pack_json(&raw)?
+        }
+        None => load_core_curriculum()?,
+    };
+
+    println!(
+        "Auditing pack '{}' v{} ({} lessons, unlisted margin = {} cp)...",
+        pack.pack_id,
+        pack.pack_version,
+        pack.lessons.len(),
+        margin_cp
+    );
+
+    let mut any_error = false;
+    let mut warning_count = 0usize;
+
+    for lesson in &pack.lessons {
+        let report = audit_lesson(lesson, margin_cp, seed);
+        if report.legal_ok && report.unlisted_close_moves.is_empty() {
+            println!("  [PASS] {:<30} ({:?})", lesson.id, lesson.stage);
+        } else {
+            if !report.legal_ok {
+                any_error = true;
+                println!("  [FAIL] {:<30}", lesson.id);
+                for err in &report.errors {
+                    println!("         error: {err}");
+                }
+            } else {
+                println!("  [WARN] {:<30}", lesson.id);
+            }
+            for w in &report.unlisted_close_moves {
+                warning_count += 1;
+                println!(
+                    "         unlisted '{}' ({:+} cp) within {} cp of marked correct '{}' ({:+} cp) at {:?}",
+                    w.unlisted_san,
+                    w.unlisted_score_cp,
+                    w.delta_cp,
+                    w.correct_san,
+                    w.correct_score_cp,
+                    w.move_path
+                );
+            }
+        }
+    }
+
+    println!("Audit complete: {} unlisted-move warnings.", warning_count);
+    if any_error {
+        Err("One or more lessons failed structural or legality checks".into())
+    } else {
+        Ok(())
+    }
 }
 
 #[cfg(test)]

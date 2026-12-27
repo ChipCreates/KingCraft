@@ -19,6 +19,7 @@ interface ChessBoardProps {
   onSquareClick?: (sq: number) => void;
   interactive?: boolean;
   maxWidthClass?: string;
+  markedSquares?: Record<number, 'selected' | 'correct' | 'missed' | 'extra'>;
 }
 
 const PIECE_UNICODE: Record<string, string> = {
@@ -64,6 +65,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   onSquareClick,
   interactive = true,
   maxWidthClass = 'max-w-[440px]',
+  markedSquares,
 }) => {
   const checked = inCheck(position);
   const checkedKingSq = checked ? kingSquare(position, position.sideToMove) : -1;
@@ -135,6 +137,19 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                 )}
                 {isTarget && piece && (
                   <span className="absolute inset-1 rounded-full border-2 border-slate-900/45 pointer-events-none" />
+                )}
+                {markedSquares?.[sq] && (
+                  <span
+                    className={`absolute inset-1 rounded border-2 pointer-events-none ${
+                      markedSquares[sq] === 'selected'
+                        ? 'border-sky-600 bg-sky-500/20'
+                        : markedSquares[sq] === 'correct'
+                          ? 'border-[#14532D] bg-emerald-500/25'
+                          : markedSquares[sq] === 'missed'
+                            ? 'border-amber-600 bg-amber-500/25'
+                            : 'border-red-600 bg-red-500/25'
+                    }`}
+                  />
                 )}
               </button>
             );

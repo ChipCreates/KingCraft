@@ -1,0 +1,214 @@
+{
+  "packId": "kingcraft-core-curriculum",
+  "packVersion": 1,
+  "license": "CC BY-SA 4.0",
+  "lessons": [
+    {
+      "id": "basics-hanging-01",
+      "version": 1,
+      "stage": "basics",
+      "title": "Spot the hanging piece",
+      "idea": "Before making a quiet move, scan for opponent pieces that have no defender. Capturing an undefended piece wins material for free.",
+      "exampleFen": "r2qkb1r/ppp2ppp/2p5/4n3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+      "exampleMoves": ["Nxe5"],
+      "exampleNote": "Black's knight on e5 is unguarded by any pawn or piece. White's f3 knight takes it cleanly.",
+      "fen": "r2qkb1r/ppp2ppp/2p5/4n3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+      "playOutFen": "r2qkb1r/ppp2ppp/2p5/4N3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 0 5",
+      "hints": [
+        "Check every Black piece on the board. Is one of them left completely undefended?",
+        "Look at the Black knight in the center on e5—your knight on f3 can capture it safely."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Nxe5",
+          "correct": true,
+          "feedback": "Clean capture! Black's knight on e5 had no defender, so you win a full piece.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "d3",
+          "correct": false,
+          "feedback": "That supports e4, but it lets Black rescue the undefended knight on e5. Look for a free capture first.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Nc3",
+          "correct": false,
+          "feedback": "Developing is normally good, but Black has left a piece completely undefended in the center.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "openings-scholar-defense-01",
+      "version": 1,
+      "stage": "openings",
+      "title": "Defend the early queen attack",
+      "idea": "Early queen attacks target the weak f7 square. Defend checkmate first, push the queen back, and develop your knights toward the center.",
+      "exampleFen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "exampleMoves": ["g6", "Qf3", "Nf6"],
+      "exampleNote": "3...g6 blocks the queen's view of f7 and chases her away. When White reloads with 4.Qf3, 4...Nf6 stops mate and develops cleanly.",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "playOutFen": "r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 5",
+      "hints": [
+        "White's queen and bishop both aim at f7 (Qxf7#). Which pawn move blocks the queen and attacks her at the same time?",
+        "Push the g-pawn one square (g6), then develop your kingside knight to block the f-file (Nf6)."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "g6",
+          "correct": true,
+          "feedback": "Sharp defense! Pushing g6 cuts off the queen from f7 and forces her to move.",
+          "children": [
+            {
+              "role": "opponent",
+              "move": "Qf3",
+              "feedback": "White slides the queen to f3, renewing the Qxf7# checkmate threat.",
+              "children": [
+                {
+                  "role": "player",
+                  "move": "Nf6",
+                  "correct": true,
+                  "feedback": "Well calculated! Nf6 blocks the f-file, stops checkmate, and develops toward the center.",
+                  "children": []
+                },
+                {
+                  "role": "player",
+                  "move": "Qf6",
+                  "correct": false,
+                  "feedback": "Qf6 stops mate, but developing your knight to f6 keeps your queen safe and develops a minor piece first.",
+                  "children": []
+                },
+                {
+                  "role": "player",
+                  "move": "Qe7",
+                  "correct": false,
+                  "feedback": "Qe7 covers f7, though it blocks your dark-squared bishop. Try blocking the f-file with a knight instead.",
+                  "children": []
+                },
+                {
+                  "role": "player",
+                  "move": "Nh6",
+                  "correct": false,
+                  "feedback": "That leaves f7 undefended and puts the knight on the edge. Block the f-file directly with Nf6.",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "player",
+          "move": "Nf6",
+          "correct": false,
+          "feedback": "Watch out—Nf6 attacks the queen, but White simply plays Qxf7# for checkmate! Block the queen's diagonal to f7 first.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Qf6",
+          "correct": false,
+          "feedback": "Qf6 covers f7, yet g6 is stronger because it also chases White's queen away and opens a home for your bishop on g7.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Qe7",
+          "correct": false,
+          "feedback": "Qe7 defends f7, but blocks your bishop. Pushing g6 stops mate while attacking the queen with tempo.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Nh6",
+          "correct": false,
+          "feedback": "Nh6 guards f7 awkwardly from the rim. Push g6 to force White's queen back.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "tactics-backrank-01",
+      "version": 1,
+      "stage": "middlegame",
+      "title": "The back-rank mate",
+      "idea": "A king boxed in behind its own unmoved pawns can be checkmated along the last rank by a rook or queen.",
+      "exampleFen": "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",
+      "exampleMoves": ["Re8#"],
+      "exampleNote": "Black's pawns on f7, g7, and h7 act like prison bars. The rook slides straight to e8 for checkmate.",
+      "fen": "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",
+      "playOutFen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+      "hints": [
+        "Where can the Black king go if it is checked on the 8th rank?",
+        "Use the rook on the open e-file to deliver checkmate on the back rank."
+      ],
+      "source": "constructed (Chess tutor design doc)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Re8#",
+          "correct": true,
+          "feedback": "Checkmate! Black's own pawns trap the king on the 8th rank.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "h3",
+          "correct": false,
+          "feedback": "Making an escape square for your own king is helpful when defending, but right now you have mate in one.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Re7",
+          "correct": false,
+          "feedback": "Re7 reaches the 7th rank, but sliding one square further finishes the game immediately.",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "endgames-rook-mate-01",
+      "version": 1,
+      "stage": "endgames",
+      "title": "Rook mate with king opposition",
+      "idea": "In a king-and-rook endgame, place your king directly across from the enemy king (opposition) to seal all escape squares, then deliver checkmate along the edge.",
+      "exampleFen": "3k4/8/3K4/8/8/8/8/R7 w - - 0 1",
+      "exampleMoves": ["Ra8#"],
+      "exampleNote": "White's king on d6 controls c7, d7, and e7. The rook sweeps to a8 to finish the checkmate.",
+      "fen": "3k4/8/3K4/8/8/8/8/R7 w - - 0 1",
+      "playOutFen": "4k3/8/3K4/8/8/8/R7/8 w - - 0 1",
+      "hints": [
+        "Look at the squares around the Black king on d8. Your king on d6 already covers c7, d7, and e7.",
+        "Move your rook all the way to the 8th rank to seal the edge."
+      ],
+      "source": "constructed (original)",
+      "license": "CC BY-SA 4.0",
+      "root": [
+        {
+          "role": "player",
+          "move": "Ra8#",
+          "correct": true,
+          "feedback": "Checkmate! Your king held opposition on d6 while the rook closed the 8th rank.",
+          "children": []
+        },
+        {
+          "role": "player",
+          "move": "Ra7",
+          "correct": false,
+          "feedback": "Ra7 keeps Black's king on the back rank, but your king already controls the 7th rank—deliver checkmate now.",
+          "children": []
+        }
+      ]
+    }
+  ]
+}

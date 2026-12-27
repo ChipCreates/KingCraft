@@ -1,3 +1,12 @@
+import tutorSchemaRs from '../../crates/chess-tutor/src/schema.rs?raw';
+import tutorLookaheadRs from '../../crates/chess-tutor/src/lookahead.rs?raw';
+import tutorLibRs from '../../crates/chess-tutor/src/lib.rs?raw';
+import tutorCargoToml from '../../crates/chess-tutor/Cargo.toml?raw';
+import storeReviewRs from '../../crates/chess-store/src/review.rs?raw';
+import storeConfidenceRs from '../../crates/chess-store/src/confidence.rs?raw';
+import storeLibRs from '../../crates/chess-store/src/lib.rs?raw';
+import storeCargoToml from '../../crates/chess-store/Cargo.toml?raw';
+import curriculumV1Json from '../../lessons/curriculum-v1.json?raw';
 import evalRs from '../../crates/chess-engine/src/eval.rs?raw';
 import searchRs from '../../crates/chess-engine/src/search.rs?raw';
 import ttRs from '../../crates/chess-engine/src/tt.rs?raw';
@@ -19,6 +28,9 @@ export interface WorkspaceFile {
   id: string;
   path: string;
   crate:
+    | 'chess-tutor'
+    | 'chess-store'
+    | 'lessons'
     | 'chess-opponent'
     | 'chess-wasm'
     | 'chess-engine'
@@ -32,12 +44,89 @@ export interface WorkspaceFile {
 
 export const WORKSPACE_FILES: WorkspaceFile[] = [
   {
+    id: 'tutor-schema-rs',
+    path: 'crates/chess-tutor/src/schema.rs',
+    crate: 'chess-tutor',
+    phase: 'Phase 4',
+    summary:
+      'Lesson Schema v1 (root branch array, player/opponent roles, unlisted legal move handling logged separately from scripted refutations).',
+    content: tutorSchemaRs,
+  },
+  {
+    id: 'tutor-lookahead-rs',
+    path: 'crates/chess-tutor/src/lookahead.rs',
+    crate: 'chess-tutor',
+    phase: 'Phase 4',
+    summary:
+      'Look-Ahead Level 1 (all legal captures from chess-core) and Level 2 (chess-engine alone, level2MarginCp = 30, fixed node limit & seed).',
+    content: tutorLookaheadRs,
+  },
+  {
+    id: 'tutor-lib-rs',
+    path: 'crates/chess-tutor/src/lib.rs',
+    crate: 'chess-tutor',
+    phase: 'Phase 4',
+    summary:
+      'Curriculum loader, untrusted JSON size guard, and lesson auditor flagging unlisted close winning moves.',
+    content: tutorLibRs,
+  },
+  {
+    id: 'tutor-cargo',
+    path: 'crates/chess-tutor/Cargo.toml',
+    crate: 'chess-tutor',
+    phase: 'Phase 4',
+    summary: 'Depends strictly on chess-core and chess-engine (never chess-opponent).',
+    content: tutorCargoToml,
+  },
+  {
+    id: 'store-review-rs',
+    path: 'crates/chess-store/src/review.rs',
+    crate: 'chess-store',
+    phase: 'Phase 4',
+    summary: 'Spaced review schedule (1, 3, 7, 21 days; resets to Day 1 on a miss).',
+    content: storeReviewRs,
+  },
+  {
+    id: 'store-confidence-rs',
+    path: 'crates/chess-store/src/confidence.rs',
+    crate: 'chess-store',
+    phase: 'Phase 4',
+    summary:
+      'Confidence ratings storing movePath, lessonVersion, hintsUsed, firstAttempt (calibration counts strictly firstAttempt == true).',
+    content: storeConfidenceRs,
+  },
+  {
+    id: 'store-lib-rs',
+    path: 'crates/chess-store/src/lib.rs',
+    crate: 'chess-store',
+    phase: 'Phase 4',
+    summary: 'Offline versioned ProfileStore with single-button JSON export/import and size cap.',
+    content: storeLibRs,
+  },
+  {
+    id: 'store-cargo',
+    path: 'crates/chess-store/Cargo.toml',
+    crate: 'chess-store',
+    phase: 'Phase 4',
+    summary: 'Depends strictly on chess-core, serde, and serde_json.',
+    content: storeCargoToml,
+  },
+  {
+    id: 'curriculum-v1-json',
+    path: 'lessons/curriculum-v1.json',
+    crate: 'lessons',
+    phase: 'Phase 4',
+    summary:
+      'Four original plain-language CC BY-SA 4.0 lessons (1 per stage: Basics, Openings, Middlegame, Endgames) verified by chess-engine.',
+    content: curriculumV1Json,
+  },
+  {
     id: 'opponent-levels-rs',
     path: 'crates/chess-opponent/src/levels.rs',
     crate: 'chess-opponent',
     phase: 'Phase 3',
     summary:
-      'Calibrated beginner-to-casual levels (Novice ~600 through Steady ~1600) with bounded centipawn drop, tactical oversight modeling, and deterministic SplitMix64 seeded sampling.',
+      'Calibrated beginner-to-casual levels (Novice ~600 through Steady ~1600) with bounded centipawn drop and deterministic SplitMix64 sampling.',
     content: opponentLevelsRs,
   },
   {
@@ -45,8 +134,7 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     path: 'crates/chess-opponent/src/lib.rs',
     crate: 'chess-opponent',
     phase: 'Phase 3',
-    summary:
-      'Public surface for chess-opponent levels, cleanly structured for Phase 5 plans and dual-run honesty logging.',
+    summary: 'Public surface for chess-opponent levels, cleanly ready for Phase 5 plans.',
     content: opponentLibRs,
   },
   {
@@ -62,8 +150,7 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     path: 'crates/chess-wasm/src/lib.rs',
     crate: 'chess-wasm',
     phase: 'Phase 3',
-    summary:
-      'Single serializable front-end interface bridge exposing game snapshots, legal moves, level-calibrated bot replies, and separated-eval hints.',
+    summary: 'Single serializable front-end interface bridge.',
     content: wasmLibRs,
   },
   {
@@ -71,7 +158,7 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     path: 'crates/chess-wasm/Cargo.toml',
     crate: 'chess-wasm',
     phase: 'Phase 3',
-    summary: 'Front-end bridge manifest aggregating workspace crates cleanly.',
+    summary: 'Front-end bridge manifest.',
     content: wasmCargoToml,
   },
   {
@@ -79,8 +166,7 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     path: 'crates/chess-engine/src/eval.rs',
     crate: 'chess-engine',
     phase: 'Phase 2',
-    summary:
-      'Hand-written tapered evaluation with strictly separated centipawn terms (material, piece-square, mobility, pawn structure, king safety, file control) and board features.',
+    summary: 'Hand-written tapered evaluation with strictly separated centipawn terms.',
     content: evalRs,
   },
   {
@@ -88,8 +174,7 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     path: 'crates/chess-engine/src/search.rs',
     crate: 'chess-engine',
     phase: 'Phase 2',
-    summary:
-      'Stateless iterative-deepening alpha-beta search with node/depth limits, quiescence search, deterministic SplitMix64 tie-breaking, and multi-candidate scoring.',
+    summary: 'Stateless iterative-deepening alpha-beta search, TT, quiescence, seeded tie-breaking.',
     content: searchRs,
   },
   {
@@ -97,8 +182,7 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     path: 'crates/chess-engine/src/tt.rs',
     crate: 'chess-engine',
     phase: 'Phase 2',
-    summary:
-      'Per-search fixed-size Zobrist transposition table with Exact/Lower/Upper bounds and ply-relative mate distance normalization.',
+    summary: 'Per-search fixed-size Zobrist transposition table.',
     content: ttRs,
   },
   {
@@ -106,7 +190,7 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     path: 'crates/chess-engine/src/lib.rs',
     crate: 'chess-engine',
     phase: 'Phase 2',
-    summary: 'Public API surface for chess-engine. No speculative UCI trait in v1.',
+    summary: 'Public API surface for chess-engine.',
     content: engineLibRs,
   },
   {
@@ -121,17 +205,17 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     id: 'cli-main-rs',
     path: 'crates/chess-cli/src/main.rs',
     crate: 'chess-cli',
-    phase: 'Phase 2',
+    phase: 'Phase 4',
     summary:
-      'Perft runner (rules.md suite + --divide), FEN/PGN validator, deterministic self-play harness, and optional dev-time external --stockfish check.',
+      'Perft runner, FEN/PGN validator, self-play, optional dev-only --stockfish check, and Phase 4 check-lessons auditor.',
     content: cliMainRs,
   },
   {
     id: 'cli-cargo',
     path: 'crates/chess-cli/Cargo.toml',
     crate: 'chess-cli',
-    phase: 'Phase 2',
-    summary: 'CLI crate manifest depending on chess-core, chess-engine, and serde.',
+    phase: 'Phase 4',
+    summary: 'CLI crate manifest depending on chess-core, chess-engine, chess-tutor, and serde.',
     content: cliCargoToml,
   },
   {
@@ -139,8 +223,7 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     path: 'crates/chess-core/src/lib.rs',
     crate: 'chess-core',
     phase: 'Phase 1',
-    summary:
-      'FIDE Laws of Chess bitboard rules core with Zobrist hashing, legal move generation, FEN/SAN, perft, and game-end detection.',
+    summary: 'FIDE Laws of Chess bitboard rules core.',
     content: coreLibRs,
   },
   {
@@ -156,15 +239,15 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     path: 'Cargo.toml',
     crate: 'workspace',
     phase: 'Phase 1',
-    summary: 'Cargo workspace root declaring all 7 KingCraft crates under MIT license.',
+    summary: 'Cargo workspace root declaring all 7 KingCraft crates.',
     content: rootCargoToml,
   },
   {
     id: 'provenance-md',
     path: 'PROVENANCE.md',
     crate: 'workspace',
-    phase: 'Phase 3',
-    summary: 'Licensing & provenance log updated through Phase 3 deliverables.',
+    phase: 'Phase 4',
+    summary: 'Licensing & provenance log updated through Phase 4.',
     content: provenanceMd,
   },
 ];
