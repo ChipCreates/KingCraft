@@ -16,6 +16,7 @@ import {
   __setSqliteTestHooks,
   SqlitePersistError,
 } from '../src/engine/sqliteStore';
+import { __setIdbMetaTestHooks } from '../src/engine/storageDb';
 import { defaultTutorProfile, loadTutorProfile, persistTutorProfile } from '../src/engine/tutorStore';
 
 let failures = 0;
@@ -27,14 +28,21 @@ function check(name: string, cond: boolean, detail?: string) {
 // Minimal localStorage polyfill for Node test environment.
 const lsStore = new Map<string, string>();
 let failLocalStorageSet = false;
+let failLocalStorageAll = false;
 (globalThis as unknown as { window: unknown }).window = {
   localStorage: {
-    getItem: (k: string) => (lsStore.has(k) ? lsStore.get(k)! : null),
+    getItem: (k: string) => {
+      if (failLocalStorageAll) throw new Error('Simulated localStorage unavailable');
+      return lsStore.has(k) ? lsStore.get(k)! : null;
+    },
     setItem: (k: string, v: string) => {
-      if (failLocalStorageSet) throw new Error('Simulated localStorage quota failure');
+      if (failLocalStorageSet || failLocalStorageAll) {
+        throw new Error('Simulated localStorage quota/unavailable failure');
+      }
       lsStore.set(k, String(v));
     },
     removeItem: (k: string) => {
+      if (failLocalStorageAll) throw new Error('Simulated localStorage unavailable');
       lsStore.delete(k);
     },
   },
@@ -62,8 +70,20 @@ async function main() {
   const SQL = await initSqlJs();
   let persistedBlob: Uint8Array | null = null;
   let failBlobWrite = false;
+  let failNextRead = false;
+  let failBlobWriteOnCount = -1;
+  let blobWriteCount = 0;
   let sqliteDown = false;
   let fallbackMirror: SavedGameRecord[] = [];
+  // Simulated durable IndexedDB meta store (independent of localStorage and survives reloads).
+  const idbMeta = { fallbackDirty: false };
+
+  __setIdbMetaTestHooks({
+    getFallbackDirty: async () => idbMeta.fallbackDirty,
+    setFallbackDirty: async (dirty) => {
+      idbMeta.fallbackDirty = dirty;
+    },
+  });
 
   __setSqliteTestHooks({
     initSqlJs: async () => {
@@ -72,10 +92,20 @@ async function main() {
     },
     loadBlob: async () => (persistedBlob ? new Uint8Array(persistedBlob) : null),
     saveBlob: async (bytes) => {
-      if (failBlobWrite) throw new Error('Simulated IndexedDB blob write failure');
+      blobWriteCount++;
+      if (failBlobWrite || (failBlobWriteOnCount > 0 && blobWriteCount === failBlobWriteOnCount)) {
+        throw new Error('Simulated IndexedDB blob write failure');
+      }
       persistedBlob = new Uint8Array(bytes);
     },
     loadFallbackGames: async () => fallbackMirror,
+    failNextRead: () => {
+      if (failNextRead) {
+        failNextRead = false;
+        return true;
+      }
+      return false;
+    },
   });
 
   const g1 = makeGame('game-1', '2026-01-01T10:00:00.000Z');
@@ -223,7 +253,35 @@ async function main() {
   check('backup import rolled back SQLite games on profile write failure', loaded.length === 1 && loaded[0].id === 'game-1');
   check('backup import preserved prior profile on profile write failure', loadTutorProfile().reviews.length === 0);
 
-  // 10. Backup import: valid bundle succeeds -> both games and profile persisted after reload
+  // 10. Backup import: snapshot-read failure aborts import without modifying anything
+  failNextRead = true;
+  const snapFailImport = await importFullBackupJson(goodBackup);
+  check(
+    'backup import aborts when existing archive snapshot fails',
+    !snapFailImport.ok && !snapFailImport.recoveryRequired && snapFailImport.error.includes('snapshot')
+  );
+  loaded = await loadSavedGamesAsync();
+  check('snapshot-aborted backup preserved prior games', loaded.length === 1 && loaded[0].id === 'game-1');
+  check('snapshot-aborted backup preserved prior profile', loadTutorProfile().reviews.length === 0);
+
+  // 11. Backup import: rollback failure surfaces distinct recoveryRequired error
+  // First write (saveManyGameRecordsAsync) succeeds; second write (rollback) fails!
+  failLocalStorageSet = true;
+  failBlobWriteOnCount = blobWriteCount + 2;
+  const rollbackFailImport = await importFullBackupJson(goodBackup);
+  failLocalStorageSet = false;
+  failBlobWriteOnCount = -1;
+  check(
+    'backup import surfaces recoveryRequired when rollback fails',
+    !rollbackFailImport.ok && rollbackFailImport.recoveryRequired === true && rollbackFailImport.error.includes('Recovery required')
+  );
+
+  // Reset back to game-1 cleanly for subsequent tests
+  await clearSavedGamesAsync();
+  await saveGameRecordAsync(g1);
+  persistTutorProfile(defaultTutorProfile());
+
+  // 12. Backup import: valid bundle succeeds -> both games and profile persisted after reload
   const okImport = await importFullBackupJson(goodBackup);
   check('valid backup import succeeds', okImport.ok && okImport.importedGames === 2);
   await __resetSqliteForReload();
@@ -231,24 +289,29 @@ async function main() {
   check('valid backup games persisted after reload', loaded.length === 3);
   check('valid backup profile persisted', loadTutorProfile().reviews.length === 1 && loadTutorProfile().reviews[0].lessonId === 'basics-01');
 
-  // 11. Fallback reconciliation: SQLite goes unavailable, user deletes in fallback -> when SQLite returns, stale blob does NOT resurrect deleted game
+  // 13. Fallback reconciliation with localStorage completely unavailable:
+  // SQLite goes unavailable, localStorage throws on every call, user deletes in fallback
+  // (durable IndexedDB dirty marker is recorded), app reloads, SQLite returns with stale
+  // 3-game blob -> reconciles from fallback archive so deleted games do NOT resurrect.
   sqliteDown = true;
+  failLocalStorageAll = true;
   await __resetSqliteForReload();
-  // Fallback store now has only g2 (g1 and g3 deleted while SQLite was unavailable)
   fallbackMirror = [g2];
-  // Trigger a fallback mutation (sets fallbackDirty flag)
   await deleteSavedGameAsync('game-1');
-  // Now SQLite comes back online with the old 3-game blob!
+  check('durable IDB dirty marker set despite localStorage failure', idbMeta.fallbackDirty === true);
+  // Full reload with SQLite back online (localStorage still unavailable)
   sqliteDown = false;
   await __resetSqliteForReload();
   loaded = await loadSavedGamesAsync();
+  failLocalStorageAll = false;
   check(
-    'SQLite reconciles from fallback archive instead of resurrecting deleted games',
-    loaded.length === 1 && loaded[0].id === 'game-2',
-    `got ${loaded.map((g) => g.id).join(',')}`
+    'SQLite reconciles from fallback archive even when localStorage failed',
+    loaded.length === 1 && loaded[0].id === 'game-2' && idbMeta.fallbackDirty === false,
+    `got ${loaded.map((g) => g.id).join(',')}, dirty=${idbMeta.fallbackDirty}`
   );
 
   __setSqliteTestHooks(null);
+  __setIdbMetaTestHooks(null);
 
   if (failures > 0) {
     console.error(`${failures} storage check(s) failed`);

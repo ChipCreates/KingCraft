@@ -2,11 +2,25 @@ import type { SavedGameRecord } from './storage';
 import type { PlanGuessRecord } from './tutorStore';
 
 const DB_NAME = 'kingcraft_offline_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_GAMES = 'games';
 const STORE_ANALYSIS = 'analysisCache';
+const STORE_META = 'meta';
+const FALLBACK_DIRTY_META_KEY = 'sqliteFallbackDirty';
 const LEGACY_LOCAL_STORAGE_KEY = 'kingcraft_local_games_v1';
 const MIGRATION_FLAG_KEY = 'kingcraft_idb_migrated_v1';
+
+export interface IdbMetaTestHooks {
+  getFallbackDirty?: () => Promise<boolean>;
+  setFallbackDirty?: (dirty: boolean) => Promise<void>;
+}
+
+let idbMetaTestHooks: IdbMetaTestHooks | null = null;
+
+/** Test-only hook for simulating durable IndexedDB meta persistence in Node. */
+export function __setIdbMetaTestHooks(hooks: IdbMetaTestHooks | null): void {
+  idbMetaTestHooks = hooks;
+}
 
 export interface AnalysisCacheEntry<T = unknown> {
   gameId: string;
@@ -75,6 +89,9 @@ function openDatabase(): Promise<IDBDatabase | null> {
         }
         if (!db.objectStoreNames.contains(STORE_ANALYSIS)) {
           db.createObjectStore(STORE_ANALYSIS, { keyPath: 'gameId' });
+        }
+        if (!db.objectStoreNames.contains(STORE_META)) {
+          db.createObjectStore(STORE_META, { keyPath: 'key' });
         }
       };
 
@@ -146,24 +163,89 @@ export async function idbLoadSavedGames(): Promise<SavedGameRecord[]> {
   });
 }
 
-export async function idbSaveGameRecord(record: SavedGameRecord): Promise<SavedGameRecord[]> {
+export async function idbGetFallbackDirty(): Promise<boolean> {
+  if (idbMetaTestHooks?.getFallbackDirty) {
+    return idbMetaTestHooks.getFallbackDirty();
+  }
+  const db = await getReadyDb();
+  if (!db) return false;
+  return new Promise<boolean>((resolve, reject) => {
+    try {
+      const tx = db.transaction(STORE_META, 'readonly');
+      const req = tx.objectStore(STORE_META).get(FALLBACK_DIRTY_META_KEY);
+      req.onsuccess = () => {
+        const rec = req.result as { key: string; value: boolean } | undefined;
+        resolve(rec?.value === true);
+      };
+      req.onerror = () => reject(req.error ?? new Error('Failed to read fallback dirty marker'));
+    } catch (err) {
+      reject(err instanceof Error ? err : new Error('Failed to read fallback dirty marker'));
+    }
+  });
+}
+
+export async function idbSetFallbackDirty(dirty: boolean): Promise<void> {
+  if (idbMetaTestHooks?.setFallbackDirty) {
+    await idbMetaTestHooks.setFallbackDirty(dirty);
+    return;
+  }
   const db = await getReadyDb();
   if (!db) {
+    if (dirty) throw new Error('IndexedDB unavailable: cannot durably record fallback dirty marker');
+    return;
+  }
+  await new Promise<void>((resolve, reject) => {
+    try {
+      const tx = db.transaction(STORE_META, 'readwrite');
+      if (dirty) {
+        tx.objectStore(STORE_META).put({ key: FALLBACK_DIRTY_META_KEY, value: true });
+      } else {
+        tx.objectStore(STORE_META).delete(FALLBACK_DIRTY_META_KEY);
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to persist fallback dirty marker'));
+      tx.onabort = () => reject(tx.error ?? new Error('Aborted persisting fallback dirty marker'));
+    } catch (err) {
+      reject(err instanceof Error ? err : new Error('Failed to persist fallback dirty marker'));
+    }
+  });
+}
+
+export async function idbSaveGameRecord(
+  record: SavedGameRecord,
+  markFallbackDirty = false
+): Promise<SavedGameRecord[]> {
+  const db = await getReadyDb();
+  if (!db) {
+    if (markFallbackDirty) {
+      await idbSetFallbackDirty(true);
+    }
     const existing = readLegacyLocalStorage();
     const next = sortNewestFirst([record, ...existing.filter((g) => g.id !== record.id)]);
     writeLegacyLocalStorage(next);
     return next;
   }
 
-  await new Promise<void>((resolve) => {
+  await new Promise<void>((resolve, reject) => {
     try {
-      const tx = db.transaction(STORE_GAMES, 'readwrite');
+      const stores = markFallbackDirty ? [STORE_GAMES, STORE_META] : [STORE_GAMES];
+      const tx = db.transaction(stores, 'readwrite');
       tx.objectStore(STORE_GAMES).put(record);
+      if (markFallbackDirty) {
+        tx.objectStore(STORE_META).put({ key: FALLBACK_DIRTY_META_KEY, value: true });
+      }
       tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-      tx.onabort = () => resolve();
-    } catch {
-      resolve();
+      tx.onerror = () =>
+        markFallbackDirty
+          ? reject(tx.error ?? new Error('IndexedDB fallback save failed'))
+          : resolve();
+      tx.onabort = () =>
+        markFallbackDirty
+          ? reject(tx.error ?? new Error('IndexedDB fallback save aborted'))
+          : resolve();
+    } catch (err) {
+      if (markFallbackDirty) reject(err);
+      else resolve();
     }
   });
 
@@ -171,13 +253,17 @@ export async function idbSaveGameRecord(record: SavedGameRecord): Promise<SavedG
 }
 
 export async function idbSaveManyGameRecords(
-  records: SavedGameRecord[]
+  records: SavedGameRecord[],
+  markFallbackDirty = false
 ): Promise<SavedGameRecord[]> {
   const valid = records.filter(isValidGameRecord);
   if (valid.length === 0) return idbLoadSavedGames();
 
   const db = await getReadyDb();
   if (!db) {
+    if (markFallbackDirty) {
+      await idbSetFallbackDirty(true);
+    }
     const existing = readLegacyLocalStorage();
     const map = new Map<string, SavedGameRecord>();
     for (const g of existing) map.set(g.id, g);
@@ -187,18 +273,29 @@ export async function idbSaveManyGameRecords(
     return next;
   }
 
-  await new Promise<void>((resolve) => {
+  await new Promise<void>((resolve, reject) => {
     try {
-      const tx = db.transaction(STORE_GAMES, 'readwrite');
+      const stores = markFallbackDirty ? [STORE_GAMES, STORE_META] : [STORE_GAMES];
+      const tx = db.transaction(stores, 'readwrite');
       const store = tx.objectStore(STORE_GAMES);
       for (const rec of valid) {
         store.put(rec);
       }
+      if (markFallbackDirty) {
+        tx.objectStore(STORE_META).put({ key: FALLBACK_DIRTY_META_KEY, value: true });
+      }
       tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-      tx.onabort = () => resolve();
-    } catch {
-      resolve();
+      tx.onerror = () =>
+        markFallbackDirty
+          ? reject(tx.error ?? new Error('IndexedDB fallback save-many failed'))
+          : resolve();
+      tx.onabort = () =>
+        markFallbackDirty
+          ? reject(tx.error ?? new Error('IndexedDB fallback save-many aborted'))
+          : resolve();
+    } catch (err) {
+      if (markFallbackDirty) reject(err);
+      else resolve();
     }
   });
 
@@ -207,19 +304,24 @@ export async function idbSaveManyGameRecords(
 
 export async function idbUpdateSavedGamePlanGuess(
   gameId: string,
-  guess: PlanGuessRecord
+  guess: PlanGuessRecord,
+  markFallbackDirty = false
 ): Promise<SavedGameRecord[]> {
   const db = await getReadyDb();
   if (!db) {
+    if (markFallbackDirty) {
+      await idbSetFallbackDirty(true);
+    }
     const existing = readLegacyLocalStorage();
     const next = existing.map((g) => (g.id === gameId ? { ...g, planGuess: guess } : g));
     writeLegacyLocalStorage(next);
     return sortNewestFirst(next);
   }
 
-  await new Promise<void>((resolve) => {
+  await new Promise<void>((resolve, reject) => {
     try {
-      const tx = db.transaction(STORE_GAMES, 'readwrite');
+      const stores = markFallbackDirty ? [STORE_GAMES, STORE_META] : [STORE_GAMES];
+      const tx = db.transaction(stores, 'readwrite');
       const store = tx.objectStore(STORE_GAMES);
       const getReq = store.get(gameId);
       getReq.onsuccess = () => {
@@ -228,42 +330,71 @@ export async function idbUpdateSavedGamePlanGuess(
           store.put({ ...existing, planGuess: guess });
         }
       };
+      if (markFallbackDirty) {
+        tx.objectStore(STORE_META).put({ key: FALLBACK_DIRTY_META_KEY, value: true });
+      }
       tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-      tx.onabort = () => resolve();
-    } catch {
-      resolve();
+      tx.onerror = () =>
+        markFallbackDirty
+          ? reject(tx.error ?? new Error('IndexedDB fallback plan-guess update failed'))
+          : resolve();
+      tx.onabort = () =>
+        markFallbackDirty
+          ? reject(tx.error ?? new Error('IndexedDB fallback plan-guess update aborted'))
+          : resolve();
+    } catch (err) {
+      if (markFallbackDirty) reject(err);
+      else resolve();
     }
   });
 
   return idbLoadSavedGames();
 }
 
-export async function idbDeleteSavedGame(gameId: string): Promise<SavedGameRecord[]> {
+export async function idbDeleteSavedGame(
+  gameId: string,
+  markFallbackDirty = false
+): Promise<SavedGameRecord[]> {
   const db = await getReadyDb();
   if (!db) {
+    if (markFallbackDirty) {
+      await idbSetFallbackDirty(true);
+    }
     const next = readLegacyLocalStorage().filter((g) => g.id !== gameId);
     writeLegacyLocalStorage(next);
     return sortNewestFirst(next);
   }
 
-  await new Promise<void>((resolve) => {
+  await new Promise<void>((resolve, reject) => {
     try {
-      const tx = db.transaction([STORE_GAMES, STORE_ANALYSIS], 'readwrite');
+      const stores = markFallbackDirty
+        ? [STORE_GAMES, STORE_ANALYSIS, STORE_META]
+        : [STORE_GAMES, STORE_ANALYSIS];
+      const tx = db.transaction(stores, 'readwrite');
       tx.objectStore(STORE_GAMES).delete(gameId);
       tx.objectStore(STORE_ANALYSIS).delete(gameId);
+      if (markFallbackDirty) {
+        tx.objectStore(STORE_META).put({ key: FALLBACK_DIRTY_META_KEY, value: true });
+      }
       tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-      tx.onabort = () => resolve();
-    } catch {
-      resolve();
+      tx.onerror = () =>
+        markFallbackDirty
+          ? reject(tx.error ?? new Error('IndexedDB fallback delete failed'))
+          : resolve();
+      tx.onabort = () =>
+        markFallbackDirty
+          ? reject(tx.error ?? new Error('IndexedDB fallback delete aborted'))
+          : resolve();
+    } catch (err) {
+      if (markFallbackDirty) reject(err);
+      else resolve();
     }
   });
 
   return idbLoadSavedGames();
 }
 
-export async function idbClearSavedGames(): Promise<void> {
+export async function idbClearSavedGames(markFallbackDirty = false): Promise<void> {
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.removeItem(LEGACY_LOCAL_STORAGE_KEY);
@@ -273,18 +404,36 @@ export async function idbClearSavedGames(): Promise<void> {
   }
 
   const db = await getReadyDb();
-  if (!db) return;
+  if (!db) {
+    if (markFallbackDirty) {
+      await idbSetFallbackDirty(true);
+    }
+    return;
+  }
 
-  await new Promise<void>((resolve) => {
+  await new Promise<void>((resolve, reject) => {
     try {
-      const tx = db.transaction([STORE_GAMES, STORE_ANALYSIS], 'readwrite');
+      const stores = markFallbackDirty
+        ? [STORE_GAMES, STORE_ANALYSIS, STORE_META]
+        : [STORE_GAMES, STORE_ANALYSIS];
+      const tx = db.transaction(stores, 'readwrite');
       tx.objectStore(STORE_GAMES).clear();
       tx.objectStore(STORE_ANALYSIS).clear();
+      if (markFallbackDirty) {
+        tx.objectStore(STORE_META).put({ key: FALLBACK_DIRTY_META_KEY, value: true });
+      }
       tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-      tx.onabort = () => resolve();
-    } catch {
-      resolve();
+      tx.onerror = () =>
+        markFallbackDirty
+          ? reject(tx.error ?? new Error('IndexedDB fallback clear failed'))
+          : resolve();
+      tx.onabort = () =>
+        markFallbackDirty
+          ? reject(tx.error ?? new Error('IndexedDB fallback clear aborted'))
+          : resolve();
+    } catch (err) {
+      if (markFallbackDirty) reject(err);
+      else resolve();
     }
   });
 }

@@ -13,7 +13,6 @@ import {
   idbUpdateSavedGamePlanGuess,
 } from './storageDb';
 import {
-  markSqliteFallbackDirty,
   sqliteClearSavedGames,
   sqliteDeleteSavedGame,
   sqliteGetAnalysisCache,
@@ -85,14 +84,12 @@ export function loadSavedGames(): SavedGameRecord[] {
  */
 async function withSqliteFallback<T>(
   sqliteFn: () => Promise<T>,
-  idbFn: () => Promise<T>,
-  isMutation = false
+  idbFn: () => Promise<T>
 ): Promise<T> {
   try {
     return await sqliteFn();
   } catch (err) {
     if (err instanceof SqliteUnavailableError) {
-      if (isMutation) markSqliteFallbackDirty();
       return idbFn();
     }
     throw err;
@@ -102,12 +99,11 @@ async function withSqliteFallback<T>(
 export const loadSavedGamesAsync = () =>
   withSqliteFallback(sqliteLoadSavedGames, idbLoadSavedGames);
 export const saveGameRecordAsync = (record: SavedGameRecord) =>
-  withSqliteFallback(() => sqliteSaveGameRecord(record), () => idbSaveGameRecord(record), true);
+  withSqliteFallback(() => sqliteSaveGameRecord(record), () => idbSaveGameRecord(record, true));
 export const saveManyGameRecordsAsync = (records: SavedGameRecord[]) =>
   withSqliteFallback(
     () => sqliteSaveManyGameRecords(records),
-    () => idbSaveManyGameRecords(records),
-    true
+    () => idbSaveManyGameRecords(records, true)
   );
 export const updateSavedGamePlanGuessAsync = (
   gameId: string,
@@ -115,25 +111,24 @@ export const updateSavedGamePlanGuessAsync = (
 ) =>
   withSqliteFallback(
     () => sqliteUpdateSavedGamePlanGuess(gameId, guess),
-    () => idbUpdateSavedGamePlanGuess(gameId, guess),
-    true
+    () => idbUpdateSavedGamePlanGuess(gameId, guess, true)
   );
 /** Deletion contract: success means absent from the authoritative archive
  * and unable to reappear via fallback recovery. Only falls back to IDB when
- * SQLite is unavailable; a durable SQLite blob write failure throws cleanly
- * after rolling back the in-memory SQLite state. */
+ * SQLite is unavailable (atomically recording the durable IndexedDB dirty
+ * marker in the same transaction); a durable SQLite blob write failure throws
+ * cleanly after rolling back the in-memory SQLite state. */
 export async function deleteSavedGameAsync(gameId: string): Promise<SavedGameRecord[]> {
   let result: SavedGameRecord[];
   try {
     result = await sqliteDeleteSavedGame(gameId);
   } catch (err) {
     if (err instanceof SqliteUnavailableError) {
-      markSqliteFallbackDirty();
-      return idbDeleteSavedGame(gameId);
+      return idbDeleteSavedGame(gameId, true);
     }
     throw err;
   }
-  await idbDeleteSavedGame(gameId); // sync fallback mirror
+  await idbDeleteSavedGame(gameId, false); // sync fallback mirror
   return result;
 }
 export async function clearSavedGamesAsync(): Promise<void> {
@@ -141,13 +136,12 @@ export async function clearSavedGamesAsync(): Promise<void> {
     await sqliteClearSavedGames();
   } catch (err) {
     if (err instanceof SqliteUnavailableError) {
-      markSqliteFallbackDirty();
-      await idbClearSavedGames();
+      await idbClearSavedGames(true);
       return;
     }
     throw err;
   }
-  await idbClearSavedGames(); // sync fallback mirror
+  await idbClearSavedGames(false); // sync fallback mirror
 }
 export const getSavedGamesCountAsync = () =>
   withSqliteFallback(sqliteGetSavedGamesCount, idbGetSavedGamesCount);
@@ -156,8 +150,7 @@ export const getAnalysisCacheAsync = <T = unknown>(gameId: string) =>
 export const putAnalysisCacheAsync = <T = unknown>(gameId: string, payload: T) =>
   withSqliteFallback(
     () => sqlitePutAnalysisCache(gameId, payload),
-    () => idbPutAnalysisCache(gameId, payload),
-    true
+    () => idbPutAnalysisCache(gameId, payload)
   );
 
 export function saveGameRecord(record: SavedGameRecord): SavedGameRecord[] {
@@ -248,7 +241,7 @@ export async function importFullBackupJson(
   raw: string
 ): Promise<
   | { ok: true; importedGames: number; warning?: string }
-  | { ok: false; error: string }
+  | { ok: false; error: string; recoveryRequired?: boolean }
 > {
   let parsed: Record<string, unknown>;
   try {
@@ -279,8 +272,22 @@ export async function importFullBackupJson(
       return profileValidation;
     }
 
-    // 2. Snapshot prior state so any write failure can be rolled back cleanly.
-    const previousGames = games.length > 0 ? await loadSavedGamesAsync().catch(() => null) : null;
+    // 2. Require a successful snapshot of prior state before modifying anything.
+    //    If the snapshot cannot be obtained, abort the import cleanly.
+    let previousGames: SavedGameRecord[] | null = null;
+    if (games.length > 0) {
+      try {
+        previousGames = await loadSavedGamesAsync();
+      } catch (err) {
+        return {
+          ok: false,
+          error:
+            err instanceof Error
+              ? `Backup import aborted: could not snapshot existing games (${err.message}).`
+              : 'Backup import aborted: could not snapshot existing games.',
+        };
+      }
+    }
     const previousProfile = loadTutorProfile();
 
     // 3. Commit games transactionally + durably first.
@@ -298,29 +305,38 @@ export async function importFullBackupJson(
       }
     }
 
-    // 4. Commit tutor profile; if this fails, roll back games to prior snapshot.
+    // 4. Commit tutor profile; if this fails, roll back games to the prior snapshot.
+    //    If rollback itself fails, surface a distinct recovery-required error.
     try {
       persistTutorProfileStrict(profileValidation.profile);
     } catch {
       if (games.length > 0 && previousGames !== null) {
         try {
           await withSqliteFallback(
-            () => sqliteReplaceAllGameRecords(previousGames),
+            () => sqliteReplaceAllGameRecords(previousGames!),
             async () => {
-              await idbClearSavedGames();
-              if (previousGames.length > 0) await idbSaveManyGameRecords(previousGames);
-              return previousGames;
-            },
-            true
+              await idbClearSavedGames(true);
+              if (previousGames!.length > 0) {
+                await idbSaveManyGameRecords(previousGames!, true);
+              }
+              return previousGames!;
+            }
           );
-        } catch {
-          // Best-effort rollback
+        } catch (rollbackErr) {
+          return {
+            ok: false,
+            recoveryRequired: true,
+            error:
+              rollbackErr instanceof Error
+                ? `Recovery required: tutor profile write failed and rolling back imported games also failed (${rollbackErr.message}).`
+                : 'Recovery required: tutor profile write failed and rolling back imported games also failed.',
+          };
         }
       }
       try {
         persistTutorProfileStrict(previousProfile);
       } catch {
-        // Best-effort rollback
+        // Prior profile was unchanged in storage because the write failed.
       }
       return { ok: false, error: 'Could not persist tutor profile to local storage.' };
     }
@@ -329,7 +345,7 @@ export async function importFullBackupJson(
     let warning: string | undefined;
     if (games.length > 0) {
       try {
-        await idbSaveManyGameRecords(games);
+        await idbSaveManyGameRecords(games, false);
       } catch {
         warning =
           'Games imported to the main archive; fallback copy could not be updated (reconciliation necessary).';

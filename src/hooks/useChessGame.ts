@@ -510,7 +510,7 @@ export function useChessGame(archiveVersion: number) {
       activeGameTokenRef.current += 1;
       const label =
         reason === 'ThreefoldRepetition' ? 'Threefold repetition' : '50-move rule';
-      const moveNote = announcedSan ? ` with ${announcedSan}` : '';
+      const moveNote = announcedSan ? ` by announcing ${announcedSan}` : '';
       const finalHistory = historyOverride ?? history;
       const finalOutcome: GameOutcome = {
         result: '1/2-1/2',
@@ -519,7 +519,7 @@ export function useChessGame(archiveVersion: number) {
             ? `Draw claimed${moveNote} — ${label.toLowerCase()}`
             : `KingCraft claims the draw${moveNote} — ${label.toLowerCase()}`,
         termination: announcedSan
-          ? `${label} (claimed with ${announcedSan})`
+          ? `${label} (claimed by announcing ${announcedSan})`
           : `${label} (claimed)`,
       };
       setPhase('GAME_OVER');
@@ -578,24 +578,23 @@ export function useChessGame(archiveVersion: number) {
     finishClaimedDraw(playerClaim.reason, 'player');
   }, [canClaimDrawNow, finishClaimedDraw, playerClaim.reason]);
 
-  /** FIDE Art. 9.2.1 / 9.3.1: claim a draw by announcing a legal move that creates
-   * the third occurrence or completes 50 moves without pawn move or capture. */
+  /** FIDE Art. 9.2.1 / 9.3.1: claim a draw by announcing an intended legal move
+   * that would create the third occurrence or complete 50 moves without pawn move
+   * or capture. The announced move is NOT executed on the board; the game ends at
+   * the current position with the intended move recorded in the claim metadata. */
   const handleClaimDrawWithMove = useCallback(
     (mv: Move) => {
       if (phase !== 'PLAYING' || !isPlayerTurn || botThinking) return;
       const reason = claimDrawWithMove(livePosition, mv);
       if (!reason) return;
       const san = moveToSan(livePosition, mv);
-      const nextPos = makeMove(livePosition, mv);
-      const nextHist: HistoryPly[] = [...history, { move: mv, san, positionAfter: nextPos }];
-      setHistory(nextHist);
       setViewPly(null);
       setVariation(null);
       setSelectedSquare(null);
       setPendingPromo(null);
-      finishClaimedDraw(reason, 'player', nextHist, san);
+      finishClaimedDraw(reason, 'player', undefined, san);
     },
-    [botThinking, finishClaimedDraw, history, isPlayerTurn, livePosition, phase]
+    [botThinking, finishClaimedDraw, isPlayerTurn, livePosition, phase]
   );
 
   // Bot turn using shared singleton engineWorkerClient
@@ -658,37 +657,38 @@ export function useChessGame(archiveVersion: number) {
           if (controller.signal.aborted || activeGameTokenRef.current !== gameToken) return;
 
           // FIDE Art. 9.2.1 / 9.3.1 bot announced-move draw claim policy:
-          // - If the bot's chosen move creates a claimable draw and the bot is
-          //   not winning (scoreCp <= +50), announce the move and claim.
-          // - If the bot is losing (scoreCp < -50) and any legal move creates a
-          //   claimable draw, announce that move and claim.
+          // - If the bot's chosen move would create a claimable draw and the bot
+          //   is not winning (chosenScoreCp <= +50), announce the move and claim
+          //   WITHOUT executing it on the board.
+          // - If the bot is losing (chosenScoreCp < -50) and any legal move would
+          //   create a claimable draw, announce that move and claim WITHOUT
+          //   executing it on the board.
           // Checkmate and automatic draws always prevail because `claimDrawWithMove`
           // returns null whenever the resulting position is not `Ongoing`.
-          let chosenMove = planned.decision.mv;
-          let chosenSan = planned.decision.san;
-          let announcedReason: DrawReason | null = null;
-          let usePlannedEntry = true;
-
-          const directClaim = claimDrawWithMove(livePosition, chosenMove);
+          const directClaim = claimDrawWithMove(livePosition, planned.decision.mv);
           if (directClaim && planned.decision.chosenScoreCp <= 50) {
-            announcedReason = directClaim;
-          } else if (!directClaim && planned.decision.chosenScoreCp < -50) {
+            setBotThinking(false);
+            setSelectedSquare(null);
+            finishClaimedDraw(directClaim, 'bot', undefined, planned.decision.san);
+            return;
+          }
+          if (!directClaim && planned.decision.chosenScoreCp < -50) {
             const legal = legalMoves(livePosition).sort((a, b) =>
               moveUci(a).localeCompare(moveUci(b))
             );
             for (const cand of legal) {
               const r = claimDrawWithMove(livePosition, cand);
               if (r) {
-                chosenMove = cand;
-                chosenSan = moveToSan(livePosition, cand);
-                announcedReason = r;
-                usePlannedEntry = false;
-                break;
+                const announcedSan = moveToSan(livePosition, cand);
+                setBotThinking(false);
+                setSelectedSquare(null);
+                finishClaimedDraw(r, 'bot', undefined, announcedSan);
+                return;
               }
             }
           }
 
-          const nextPos = makeMove(livePosition, chosenMove);
+          const nextPos = makeMove(livePosition, planned.decision.mv);
           const botSide = livePosition.sideToMove;
           if (isTimedGame && activeTimeControl.incrementMs > 0) {
             if (botSide === 'w') {
@@ -697,32 +697,19 @@ export function useChessGame(archiveVersion: number) {
               setBlackClockMs((ms) => ms + activeTimeControl.incrementMs);
             }
           }
-          const nextEntry: HistoryPly = usePlannedEntry
-            ? {
-                move: chosenMove,
-                san: chosenSan,
-                positionAfter: nextPos,
-                botDecision: planned.decision,
-                planLogEntry: planned.logEntry,
-                planStateAfter: planned.planState,
-              }
-            : {
-                move: chosenMove,
-                san: chosenSan,
-                positionAfter: nextPos,
-              };
+          const nextEntry: HistoryPly = {
+            move: planned.decision.mv,
+            san: planned.decision.san,
+            positionAfter: nextPos,
+            botDecision: planned.decision,
+            planLogEntry: planned.logEntry,
+            planStateAfter: planned.planState,
+          };
           const nextHist = [...history, nextEntry];
           setHistory(nextHist);
-          if (usePlannedEntry) {
-            setPlanState(planned.planState);
-          }
+          setPlanState(planned.planState);
           setBotThinking(false);
           setSelectedSquare(null);
-
-          if (announcedReason) {
-            finishClaimedDraw(announcedReason, 'bot', nextHist, chosenSan);
-            return;
-          }
 
           const ended = checkAndHandleTermination(
             nextPos,
@@ -732,7 +719,7 @@ export function useChessGame(archiveVersion: number) {
             activeSeed
           );
           if (!ended) {
-            playMoveSound(chosenMove, nextPos);
+            playMoveSound(planned.decision.mv, nextPos);
           }
         }, waitMs);
       });

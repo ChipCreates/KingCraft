@@ -15,7 +15,11 @@
 
 import type { Database } from 'sql.js';
 import type { SavedGameRecord } from './storage';
-import { idbLoadSavedGames } from './storageDb';
+import {
+  idbGetFallbackDirty,
+  idbLoadSavedGames,
+  idbSetFallbackDirty,
+} from './storageDb';
 import type { PlanGuessRecord } from './tutorStore';
 import { loadWasmEngine } from './wasmBridge';
 
@@ -62,55 +66,27 @@ async function rustStatement(
 const BLOB_DB = 'kingcraft_sqlite_blob';
 const BLOB_STORE = 'dbfile';
 const BLOB_KEY = 'kingcraft.sqlite3';
-const FALLBACK_DIRTY_KEY = 'kingcraft_sqlite_fallback_dirty_v1';
 
 export interface SqliteTestHooks {
   loadBlob?: () => Promise<Uint8Array | null>;
   saveBlob?: (bytes: Uint8Array) => Promise<void>;
   initSqlJs?: () => Promise<SqlJsStatic>;
   loadFallbackGames?: () => Promise<SavedGameRecord[]>;
+  failNextRead?: () => boolean;
 }
 
 let testHooks: SqliteTestHooks | null = null;
-let fallbackDirtyMemory = false;
 
 let sqlModule: SqlJsStatic | null = null;
 let dbPromise: Promise<Database | null> | null = null;
 let persistTimer: number | null = null;
 
-/** Mark that mutations ran in IndexedDB fallback mode while SQLite was unavailable. */
-export function markSqliteFallbackDirty(): void {
-  fallbackDirtyMemory = true;
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.setItem(FALLBACK_DIRTY_KEY, '1');
-    } catch {
-      // ignore
-    }
-  }
+async function isFallbackDirty(): Promise<boolean> {
+  return idbGetFallbackDirty();
 }
 
-function isFallbackDirty(): boolean {
-  if (fallbackDirtyMemory) return true;
-  if (typeof window !== 'undefined') {
-    try {
-      return window.localStorage.getItem(FALLBACK_DIRTY_KEY) === '1';
-    } catch {
-      return false;
-    }
-  }
-  return false;
-}
-
-function clearFallbackDirty(): void {
-  fallbackDirtyMemory = false;
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.removeItem(FALLBACK_DIRTY_KEY);
-    } catch {
-      // ignore
-    }
-  }
+async function clearFallbackDirty(): Promise<void> {
+  await idbSetFallbackDirty(false);
 }
 
 /** Test-only hook to inject simulated blob persistence, reload, or sql.js init. */
@@ -240,7 +216,7 @@ async function initDb(): Promise<Database | null> {
     db.run(schema.sql);
 
     const loadFallback = testHooks?.loadFallbackGames ?? idbLoadSavedGames;
-    const dirty = isFallbackDirty();
+    const dirty = await isFallbackDirty();
     const countRow = Number(db.exec('SELECT COUNT(*) FROM games')[0]?.values[0]?.[0] ?? 0);
 
     if (dirty) {
@@ -256,7 +232,7 @@ async function initDb(): Promise<Database | null> {
         throw err;
       }
       await flushSqlitePersist(db);
-      clearFallbackDirty();
+      await clearFallbackDirty();
     } else if (countRow === 0) {
       // One-time migration from the plain IndexedDB store.
       const legacy = await loadFallback().catch(() => []);
@@ -354,6 +330,9 @@ function readGames(db: Database): SavedGameRecord[] {
 }
 
 export async function sqliteLoadSavedGames(): Promise<SavedGameRecord[]> {
+  if (testHooks?.failNextRead?.()) {
+    throw new SqlitePersistError('Simulated SQLite read failure');
+  }
   const db = await requireDb();
   return readGames(db);
 }
