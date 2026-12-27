@@ -1,0 +1,36 @@
+name: Quality Gate
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - run: npm ci --legacy-peer-deps
+      - name: Rust tests
+        run: cargo test --workspace
+      - name: Lesson audit gate
+        run: cargo run -q -p chess-cli -- check-lessons
+      - name: Perft suite
+        run: cargo run -q -p chess-cli -- perft --suite
+      - name: TypeScript lint
+        run: npm run lint
+      - name: Build WASM + web
+        run: |
+          npm run build:wasm
+          npm run build

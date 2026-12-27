@@ -31,12 +31,36 @@ type PendingEntry = {
   resolve: (res: WorkerResponse | null) => void;
 };
 
+/** Distinct engine-operation outcomes; failure is never overloaded as null
+ * in diagnostics, even though callers still receive null on failure. */
+export type EngineOutcome =
+  | 'success'
+  | 'invalid-request'
+  | 'timeout'
+  | 'cancellation'
+  | 'worker-failure'
+  | 'unavailable';
+
+const WORKER_TIMEOUT_MS = 30_000;
+
 class EngineWorkerClient {
   private worker: Worker | null = null;
   private workerInitAttempted = false;
   private nextReqId = 1;
   private pending = new Map<number, PendingEntry>();
   private runtime: EngineRuntimeKind = 'typescript';
+  private lastOutcome: EngineOutcome = 'success';
+  private lastOperation = '';
+
+  public getLastOutcome(): { outcome: EngineOutcome; operation: string; runtime: EngineRuntimeKind } {
+    return { outcome: this.lastOutcome, operation: this.lastOperation, runtime: this.runtime };
+  }
+
+  private resetWorker(failed: Worker): void {
+    try { failed.terminate(); } catch { /* already dead */ }
+    if (this.worker === failed) this.worker = null;
+    this.workerInitAttempted = false;
+  }
 
   private ensureWorker(): Worker | null {
     if (this.worker) return this.worker;
@@ -59,11 +83,15 @@ class EngineWorkerClient {
         entry.resolve(data);
       });
       worker.addEventListener('error', () => {
-        // Resolve any in-flight requests cleanly so UI never stalls indefinitely
+        // Worker failure is distinct from a null chess result: record it,
+        // resolve in-flight requests, and reset so the next request
+        // recreates a fresh worker instead of reusing the failed one.
+        this.lastOutcome = 'worker-failure';
         for (const [, entry] of this.pending) {
           entry.resolve(null);
         }
         this.pending.clear();
+        this.resetWorker(worker);
       });
       this.worker = worker;
       return worker;
@@ -81,17 +109,33 @@ class EngineWorkerClient {
     expectedType: TRes['type'],
     signal?: AbortSignal
   ): Promise<TRes | null> {
-    if (signal?.aborted) return Promise.resolve(null);
+    this.lastOperation = expectedType;
+    if (signal?.aborted) {
+      this.lastOutcome = 'cancellation';
+      return Promise.resolve(null);
+    }
 
     const worker = this.ensureWorker();
-    if (!worker) return Promise.resolve(null);
+    if (!worker) {
+      this.lastOutcome = 'unavailable';
+      return Promise.resolve(null);
+    }
 
     const id = this.nextReqId++;
     const req = buildRequest(id);
 
     return new Promise<TRes | null>((resolve) => {
-      const onAbort = () => {
+      const timeout = window.setTimeout(() => {
+        if (!this.pending.has(id)) return;
         this.pending.delete(id);
+        this.lastOutcome = 'timeout';
+        this.resetWorker(worker);
+        resolve(null);
+      }, WORKER_TIMEOUT_MS);
+      const onAbort = () => {
+        window.clearTimeout(timeout);
+        this.pending.delete(id);
+        this.lastOutcome = 'cancellation';
         resolve(null);
       };
 
@@ -102,7 +146,13 @@ class EngineWorkerClient {
       this.pending.set(id, {
         expectedType,
         resolve: (res) => {
+          window.clearTimeout(timeout);
           if (signal) signal.removeEventListener('abort', onAbort);
+          if (res) {
+            this.lastOutcome = (res as { error?: string }).error
+              ? 'invalid-request'
+              : 'success';
+          }
           resolve((res as TRes | null) ?? null);
         },
       });

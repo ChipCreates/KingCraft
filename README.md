@@ -5,7 +5,7 @@
 # KingCraft
 
 **Sovereign, offline-first chess — play, learn, and study classic games
-with zero network calls, accounts, ads, subscriptions, or tracking.**
+with no accounts, ads, subscriptions, or tracking, and no third-party runtime services. It works offline after its assets are installed.**
 
 [![Play online](https://img.shields.io/badge/play-online-E5B84B?style=flat-square)](https://chipcreates.github.io/KingCraft/)
 [![Pages deploy](https://img.shields.io/github/actions/workflow/status/ChipCreates/KingCraft/pages.yml?branch=main&style=flat-square&label=pages)](https://github.com/ChipCreates/KingCraft/actions/workflows/pages.yml)

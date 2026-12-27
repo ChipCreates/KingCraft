@@ -76,24 +76,35 @@ async function loadBlob(): Promise<Uint8Array | null> {
 
 async function saveBlob(bytes: Uint8Array): Promise<void> {
   const idb = await openBlobDb();
-  if (!idb) return;
-  await new Promise<void>((resolve) => {
+  if (!idb) throw new Error('sqlite blob store unavailable');
+  await new Promise<void>((resolve, reject) => {
     try {
       const tx = idb.transaction(BLOB_STORE, 'readwrite');
       tx.objectStore(BLOB_STORE).put(bytes, BLOB_KEY);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-      tx.onabort = () => resolve();
-    } catch {
-      resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('sqlite blob write failed'));
+      tx.onabort = () => reject(tx.error ?? new Error('sqlite blob write aborted'));
+    } catch (err) {
+      reject(err instanceof Error ? err : new Error('sqlite blob write failed'));
     }
   });
+}
+
+/** Awaited durable flush: resolves only after the DB blob is persisted. */
+export async function flushSqlitePersist(db: Database): Promise<void> {
+  if (persistTimer !== null) {
+    window.clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  await saveBlob(db.export());
 }
 
 function schedulePersist(db: Database): void {
   if (persistTimer !== null) window.clearTimeout(persistTimer);
   persistTimer = window.setTimeout(() => {
-    void saveBlob(db.export());
+    void saveBlob(db.export()).catch(() => {
+      // Debounced background flush; awaited flushes surface errors to callers.
+    });
   }, 250);
 }
 
@@ -171,7 +182,7 @@ export async function sqliteSaveGameRecord(
   const db = await getSqliteDb();
   if (!db) throw new Error('sqlite unavailable');
   await insertGame(db, record);
-  schedulePersist(db);
+  await flushSqlitePersist(db);
   return readGames(db);
 }
 
@@ -181,9 +192,14 @@ export async function sqliteSaveManyGameRecords(
   const db = await getSqliteDb();
   if (!db) throw new Error('sqlite unavailable');
   db.run('BEGIN');
-  for (const rec of records) await insertGame(db, rec);
-  db.run('COMMIT');
-  schedulePersist(db);
+  try {
+    for (const rec of records) await insertGame(db, rec);
+    db.run('COMMIT');
+  } catch (err) {
+    try { db.run('ROLLBACK'); } catch { /* already rolled back */ }
+    throw err;
+  }
+  await flushSqlitePersist(db);
   return readGames(db);
 }
 
@@ -197,7 +213,7 @@ export async function sqliteUpdateSavedGamePlanGuess(
   const rec = games.find((g) => g.id === gameId);
   if (rec) {
     await insertGame(db, { ...rec, planGuess: guess });
-    schedulePersist(db);
+    await flushSqlitePersist(db);
   }
   return readGames(db);
 }
@@ -206,7 +222,7 @@ export async function sqliteDeleteSavedGame(gameId: string): Promise<SavedGameRe
   const db = await getSqliteDb();
   if (!db) throw new Error('sqlite unavailable');
   db.run('DELETE FROM games WHERE id = ?', [gameId]);
-  schedulePersist(db);
+  await flushSqlitePersist(db);
   return readGames(db);
 }
 
@@ -214,7 +230,7 @@ export async function sqliteClearSavedGames(): Promise<void> {
   const db = await getSqliteDb();
   if (!db) throw new Error('sqlite unavailable');
   db.run('DELETE FROM games');
-  schedulePersist(db);
+  await flushSqlitePersist(db);
 }
 
 export async function sqliteGetSavedGamesCount(): Promise<number> {
@@ -252,7 +268,7 @@ export async function sqlitePutAnalysisCache<T = unknown>(
     'INSERT OR REPLACE INTO analysis_cache (game_id, updated_at, json) VALUES (?, ?, ?)',
     [gameId, new Date().toISOString(), JSON.stringify(payload)]
   );
-  schedulePersist(db);
+  await flushSqlitePersist(db);
 }
 
 /** Downloadable .sqlite3 file of the whole database. */

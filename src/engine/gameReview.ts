@@ -145,7 +145,10 @@ export function analyzeGame(
   let cur = parsed.position;
   for (let i = 0; i < uciMoves.length; i++) {
     const mv = parseUciMove(cur, uciMoves[i]);
-    if (!mv) break;
+    if (!mv) {
+      // Invalid history must fail explicitly, not silently truncate.
+      throw new Error(`analyzeGame: illegal UCI move at ply ${i + 1}: ${uciMoves[i]}`);
+    }
     const san = moveToSan(cur, mv);
     const uci = moveUci(mv);
     playedMoves.push({ move: mv, san, uci, side: cur.sideToMove });

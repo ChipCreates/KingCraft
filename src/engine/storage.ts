@@ -99,10 +99,28 @@ export const updateSavedGamePlanGuessAsync = (
     () => sqliteUpdateSavedGamePlanGuess(gameId, guess),
     () => idbUpdateSavedGamePlanGuess(gameId, guess)
   );
-export const deleteSavedGameAsync = (gameId: string) =>
-  withSqliteFallback(() => sqliteDeleteSavedGame(gameId), () => idbDeleteSavedGame(gameId));
-export const clearSavedGamesAsync = () =>
-  withSqliteFallback(sqliteClearSavedGames, idbClearSavedGames);
+/** Deletion contract: success means absent from the authoritative archive
+ * and unable to reappear via fallback recovery. Fallback sync failure is
+ * surfaced (reconciliation necessary), never silent success. */
+export async function deleteSavedGameAsync(gameId: string): Promise<SavedGameRecord[]> {
+  let result: SavedGameRecord[];
+  try {
+    result = await sqliteDeleteSavedGame(gameId);
+  } catch {
+    return idbDeleteSavedGame(gameId);
+  }
+  await idbDeleteSavedGame(gameId); // throws -> reconciliation necessary
+  return result;
+}
+export async function clearSavedGamesAsync(): Promise<void> {
+  try {
+    await sqliteClearSavedGames();
+  } catch {
+    await idbClearSavedGames();
+    return;
+  }
+  await idbClearSavedGames(); // throws -> reconciliation necessary
+}
 export const getSavedGamesCountAsync = () =>
   withSqliteFallback(sqliteGetSavedGamesCount, idbGetSavedGamesCount);
 export const getAnalysisCacheAsync = <T = unknown>(gameId: string) =>
@@ -173,9 +191,25 @@ export function formatFullBackupJson(
  * Imports either a v2 combined backup (Tutor Profile + IndexedDB Game Archive)
  * or a legacy v1 Tutor Profile JSON file.
  */
+function isValidSavedGameRecord(item: unknown): item is SavedGameRecord {
+  if (!item || typeof item !== 'object') return false;
+  const g = item as Record<string, unknown>;
+  return (
+    typeof g.id === 'string' && g.id.length > 0 &&
+    typeof g.playedAt === 'string' &&
+    (g.playerColor === 'w' || g.playerColor === 'b') &&
+    typeof g.levelId === 'string' &&
+    typeof g.pgn === 'string' &&
+    (g.result === '1-0' || g.result === '0-1' || g.result === '1/2-1/2')
+  );
+}
+
 export async function importFullBackupJson(
   raw: string
-): Promise<{ ok: true; importedGames: number } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; importedGames: number; warning?: string }
+  | { ok: false; error: string }
+> {
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (
@@ -185,16 +219,37 @@ export async function importFullBackupJson(
       parsed.tutorProfile &&
       typeof parsed.tutorProfile === 'object'
     ) {
+      // Validate everything before any persistent state changes.
+      const gamesRaw = Array.isArray(parsed.savedGames) ? parsed.savedGames : null;
+      if (gamesRaw === null) {
+        return { ok: false, error: 'Backup savedGames is not an array.' };
+      }
+      const games: SavedGameRecord[] = [];
+      for (const item of gamesRaw) {
+        if (!isValidSavedGameRecord(item)) {
+          return { ok: false, error: 'Backup contains an invalid saved game record.' };
+        }
+        games.push(item);
+      }
+      // Authoritative write first (SQLite transaction inside save-many);
+      // tutor profile only after games commit, so a failed import changes
+      // nothing. Fallback sync after commit; its failure is a warning,
+      // not an import failure.
+      if (games.length > 0) {
+        await saveManyGameRecordsAsync(games);
+      }
       const profileRes = importTutorProfileJson(JSON.stringify(parsed.tutorProfile));
       if (!profileRes.ok) return profileRes;
-
-      const games = Array.isArray(parsed.savedGames)
-        ? (parsed.savedGames as SavedGameRecord[])
-        : [];
+      let warning: string | undefined;
       if (games.length > 0) {
-        await idbSaveManyGameRecords(games);
+        try {
+          await idbSaveManyGameRecords(games);
+        } catch {
+          warning =
+            'Games imported to the main archive; fallback copy could not be updated (reconciliation necessary).';
+        }
       }
-      return { ok: true, importedGames: games.length };
+      return { ok: true, importedGames: games.length, warning };
     }
 
     // Legacy v1 Tutor Profile backup
@@ -202,7 +257,7 @@ export async function importFullBackupJson(
     if (!legacyRes.ok) return legacyRes;
     return { ok: true, importedGames: 0 };
   } catch {
-    return { ok: false, error: 'Backup file is not valid JSON.' };
+    return { ok: false, error: 'Backup file is not valid JSON or could not be written.' };
   }
 }
 
