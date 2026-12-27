@@ -1,0 +1,122 @@
+import React from 'react';
+
+const CRATE_LAYERS = [
+  {
+    name: 'chess-core',
+    phase: 'Phase 1 · Complete',
+    dependsOn: 'None (zero internal workspace dependencies)',
+    responsibility: 'FIDE Laws of Chess bitboards, Zobrist hashing, legal moves, FEN, SAN, perft, game-end conditions.',
+  },
+  {
+    name: 'chess-engine',
+    phase: 'Phase 2 · Drafted',
+    dependsOn: 'chess-core',
+    responsibility: 'Stateless iterative deepening alpha-beta search, TT, quiescence, seeded tie-breaking, separated EvalTerms.',
+  },
+  {
+    name: 'chess-cli',
+    phase: 'Phase 2 · Drafted',
+    dependsOn: 'chess-core, chess-engine',
+    responsibility: 'Perft runner (rules.md suite + --divide), FEN/PGN validators, deterministic self-play, optional dev-only --stockfish check.',
+  },
+  {
+    name: 'chess-store',
+    phase: 'Phase 3–4 · Scaffolded',
+    dependsOn: 'chess-core',
+    responsibility: 'Local offline profile, saved PGNs, spaced review schedule (1/3/7/21 days), single-click export.',
+  },
+  {
+    name: 'chess-tutor',
+    phase: 'Phase 4 · Scaffolded',
+    dependsOn: 'chess-core, chess-engine (never chess-opponent)',
+    responsibility: 'Branching v1 lessons, Look-Ahead Levels 1 & 2 (level2MarginCp = 30), firstAttempt-only confidence calibration.',
+  },
+  {
+    name: 'chess-opponent',
+    phase: 'Phase 5 · Scaffolded',
+    dependsOn: 'chess-core, chess-engine',
+    responsibility: 'Plans (open-file, attack-king, push-passed-pawn) with separate target, 8-ply cooldown, dual-run honesty log (maxPlanEvalSacrificeCp = 75).',
+  },
+  {
+    name: 'chess-wasm',
+    phase: 'Phase 3 · Scaffolded',
+    dependsOn: 'chess-core, chess-engine, chess-opponent, chess-tutor, chess-store',
+    responsibility: 'Single Web Worker interface bridge for the offline-first web & Tauri desktop shell.',
+  },
+];
+
+const INVARIANTS = [
+  {
+    title: 'Stateless Engine Contract',
+    detail:
+      'search(&Position, SearchLimits, seed: u64) -> SearchResult allocates its own fixed-size TT per call and returns all scored legal candidates. Identical inputs always yield bit-for-bit identical results.',
+  },
+  {
+    title: 'Honest Separated Evaluation',
+    detail:
+      'EvalTerms separates material, piece_square, mobility, pawn_structure, king_safety, and file_control. Unit tests enforce terms.total() == white_cp so tutor and opponent explanations never invent uncomputed reasons.',
+  },
+  {
+    title: 'Downward-Only Crate Graph',
+    detail:
+      'chess-core has zero workspace deps; chess-engine depends only on chess-core; chess-tutor depends only on chess-core and chess-engine and is strictly isolated from chess-opponent.',
+  },
+  {
+    title: 'MIT Code & GPLv3 Isolation',
+    detail:
+      'All KingCraft crates are MIT-licensed with zero external network calls. Optional dev-time Stockfish cross-checks run only as a local child process inside chess-cli and are never bundled or shipped.',
+  },
+];
+
+export const ArchitectureView: React.FC = () => {
+  return (
+    <div className="space-y-6">
+      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200">
+          <h2 className="text-sm font-semibold text-slate-900">
+            Workspace Crate Dependency Matrix
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Dependencies point strictly downward, verified against Sovereign Chess Architecture and Integration Addendum v1.2.
+          </p>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <th className="py-2.5 pl-5 pr-3 font-medium">Crate</th>
+                <th className="py-2.5 px-3 font-medium">Status</th>
+                <th className="py-2.5 px-3 font-medium">Internal Dependencies</th>
+                <th className="py-2.5 pl-3 pr-5 font-medium">Responsibility</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {CRATE_LAYERS.map((crate) => (
+                <tr key={crate.name} className="align-top">
+                  <td className="py-3 pl-5 pr-3 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                    {crate.name}
+                  </td>
+                  <td className="py-3 px-3 text-slate-700 whitespace-nowrap">{crate.phase}</td>
+                  <td className="py-3 px-3 font-mono text-slate-600">{crate.dependsOn}</td>
+                  <td className="py-3 pl-3 pr-5 text-slate-600 leading-relaxed">
+                    {crate.responsibility}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {INVARIANTS.map((item) => (
+          <div key={item.title} className="bg-white border border-slate-200 rounded-lg p-5">
+            <h3 className="text-sm font-semibold text-slate-900 mb-1.5">{item.title}</h3>
+            <p className="text-xs text-slate-600 leading-relaxed">{item.detail}</p>
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+};

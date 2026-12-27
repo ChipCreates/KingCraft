@@ -1,0 +1,15 @@
+[package]
+name = "chess-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+chess-core = { path = "../chess-core" }
+chess-engine = { path = "../chess-engine" }
+chess-opponent = { path = "../chess-opponent" }
+chess-tutor = { path = "../chess-tutor" }
+chess-store = { path = "../chess-store" }
+serde = { workspace = true }
+serde_json = { workspace = true }

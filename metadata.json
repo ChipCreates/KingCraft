@@ -1,0 +1,6 @@
+{
+  "name": "KingCraft — Phase 2 Engine & CLI",
+  "description": "Sovereign, offline-first Rust chess engine (chess-engine) and CLI tooling (chess-cli) workbench with live evaluation breakdown, alpha-beta search, perft, and self-play.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,25 @@
+# Provenance & Licensing (`PROVENANCE.md`)
+
+Tracks every rule reference, asset, engine, and dataset used in **KingCraft**. Updated from Phase 1 onward.
+
+## License Matrix
+| Component | License | Notes |
+| --- | --- | --- |
+| Source code (`chess-*`, web app, Tauri shell) | MIT | Clean-room Rust/Web implementation |
+| Original lessons & artwork | CC BY-SA 4.0 | Written fresh in plain language |
+| Lichess broadcast game data | CC BY-SA 4.0 | Separate pack with attribution |
+| Lichess database exports (practice positions) | CC0 | Public domain |
+| Capablanca, *Chess Fundamentals* | CC0 / Public Domain | GitHub edition |
+| Edward Lasker, *Chess Strategy* | Public Domain (US) | Verify non-US terms before commercial use |
+| Stockfish (dev-time verification only) | GPLv3 | **Never bundled or shipped**; optional local CLI check only |
+
+## Excluded / Reference-Only Sources
+- **Farnsworth, *Predator at the Chessboard*:** CC BY-NC-ND (link/recommend only, do not adapt).
+- **Lumbra's Gigabase:** CC BY-NC 4.0 (excluded from commercial releases).
+- **Wikibooks Chess (PDF):** GFDL (do not copy text directly).
+
+## Asset Log
+| Date | Path / Component | Source | License |
+| --- | --- | --- | --- |
+| 2026-12-27 | `rules.md` | FIDE Laws of Chess (spec summary) | MIT |
+| 2026-12-27 | `Cargo.toml` | Original workspace scaffold | MIT |

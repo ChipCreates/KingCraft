@@ -1,0 +1,11 @@
+[package]
+name = "chess-opponent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+chess-core = { path = "../chess-core" }
+chess-engine = { path = "../chess-engine" }
+serde = { workspace = true }
