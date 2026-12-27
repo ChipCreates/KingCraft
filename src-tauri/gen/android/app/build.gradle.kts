@@ -39,6 +39,8 @@ android {
             }
         }
         getByName("release") {
+            // Sideloadable release-profile builds until a release keystore is configured.
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
                enable = true
             }

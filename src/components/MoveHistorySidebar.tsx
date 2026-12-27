@@ -46,7 +46,7 @@ interface MoveHistorySidebarProps {
   desktopWidthClass?: string;
 }
 
-export const MoveHistorySidebar: React.FC<MoveHistorySidebarProps> = ({
+const MoveHistorySidebarInner: React.FC<MoveHistorySidebarProps> = ({
   title,
   subtitle,
   entries,
@@ -384,3 +384,6 @@ export const MoveHistorySidebar: React.FC<MoveHistorySidebarProps> = ({
     </>
   );
 };
+
+/** Memoized so clock ticks do not re-render the move list. */
+export const MoveHistorySidebar = React.memo(MoveHistorySidebarInner);

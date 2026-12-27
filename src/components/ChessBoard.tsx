@@ -212,7 +212,7 @@ function StauntonPiece({
   );
 }
 
-export const ChessBoard: React.FC<ChessBoardProps> = ({
+const ChessBoardInner: React.FC<ChessBoardProps> = ({
   position,
   legalMoves,
   selectedSquare,
@@ -383,6 +383,9 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
     });
   };
 
+  const dragFrameRef = useRef<number | null>(null);
+  const pendingDragRef = useRef<{ curX: number; curY: number; dragging: boolean; hoverSq: number | null; pointerId: number } | null>(null);
+
   const handleGridPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!drag || drag.pointerId !== e.pointerId) return;
     const rect = gridContainerRef.current?.getBoundingClientRect();
@@ -393,11 +396,21 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
     const isDragging = drag.dragging || dist > 5;
     const hoverSq = clientPointToSquare(e.clientX, e.clientY);
 
-    setDrag((prev) =>
-      prev && prev.pointerId === e.pointerId
-        ? { ...prev, curX, curY, dragging: isDragging, hoverSq }
-        : prev
-    );
+    // Coalesce pointermove bursts (touch can fire >60/s) into one render per frame.
+    pendingDragRef.current = { curX, curY, dragging: isDragging, hoverSq, pointerId: e.pointerId };
+    if (dragFrameRef.current === null) {
+      dragFrameRef.current = window.requestAnimationFrame(() => {
+        dragFrameRef.current = null;
+        const pending = pendingDragRef.current;
+        pendingDragRef.current = null;
+        if (!pending) return;
+        setDrag((prev) =>
+          prev && prev.pointerId === pending.pointerId
+            ? { ...prev, curX: pending.curX, curY: pending.curY, dragging: pending.dragging, hoverSq: pending.hoverSq }
+            : prev
+        );
+      });
+    }
   };
 
   const finishPointer = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
@@ -727,6 +740,9 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
     </div>
   );
 };
+
+/** Memoized: clock ticks (10/s) in the parent must not re-render 64 squares + piece SVGs. */
+export const ChessBoard = React.memo(ChessBoardInner);
 
 export function fileIndexToLetter(file: number): string {
   return String.fromCharCode(97 + file);
