@@ -88,9 +88,9 @@ The audit is substantially correct:
 - [x] Runtime indicator reports the implementation actually used per operation.
 - [x] TypeScript engine retained only as fallback/test reference, then retired
       from production gameplay.
-- [ ] Cooperative cancellation for long searches; Android WASM benchmark.
-- [ ] Tauri restrictive CSP compatible with local WASM.
-- [ ] Resolve npm peer-dependency conflict; remove `--legacy-peer-deps`.
+- [x] Cooperative cancellation for long searches (abort/cancelAll terminates and recreates worker; SharedArrayBuffer unavailable without COOP/COEP on GitHub Pages). Android WASM benchmark still open.
+- [x] Tauri restrictive CSP compatible with local WASM (self-only, wasm-unsafe-eval, worker blob, Tauri ipc; no remote origins; headless CSP-header smoke clean).
+- [x] Resolve npm peer-dependency conflict (esbuild ^0.28 aligns vite); `--legacy-peer-deps` removed from workflows/README; clean npm ci verified.
 - [ ] External Elo anchoring gauntlet; until then label tiers as approximate
       difficulty estimates.
 
@@ -172,8 +172,7 @@ endgame, mate-in-1, promotion, castling, en passant history x 5 styles
 (`golden_parity_positions_legal_deterministic_honest` in chess-wasm tests,
 runs in CI quality gate via `cargo test --workspace`).
 
-Still open in v0.3.0: cooperative cancellation, Android WASM benchmark,
-Tauri CSP, npm peer deps, Elo anchoring, retiring TS fallback entirely.
+Still open in v0.3.0: Android WASM benchmark, Elo anchoring, retiring TS fallback entirely.
 
 ## v0.2.0 status (2026-12-27, Chip directed proceed)
 

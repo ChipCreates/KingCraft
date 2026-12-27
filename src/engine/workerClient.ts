@@ -100,6 +100,16 @@ class EngineWorkerClient {
     }
   }
 
+  /** Cancel all in-flight engine work now; next request uses a fresh worker. */
+  public cancelAll(): void {
+    if (!this.worker && this.pending.size === 0) return;
+    this.lastOutcome = 'cancellation';
+    const entries = [...this.pending.values()];
+    this.pending.clear();
+    if (this.worker) this.resetWorker(this.worker);
+    for (const entry of entries) entry.resolve(null);
+  }
+
   public getRuntime(): EngineRuntimeKind {
     return this.runtime;
   }
@@ -134,9 +144,19 @@ class EngineWorkerClient {
         resolve(null);
       }, WORKER_TIMEOUT_MS);
       const onAbort = () => {
+        // Cooperative cancellation, hard form: SharedArrayBuffer needs
+        // COOP/COEP headers GitHub Pages cannot set, and a synchronous
+        // WASM search cannot observe a posted cancel message. Terminating
+        // the worker is the only prompt stop; the next request recreates
+        // a fresh worker. All pending requests resolve null (the worker
+        // is serial, so queued work dies with it) and no stale response
+        // can be applied because the worker is gone.
         window.clearTimeout(timeout);
-        this.pending.delete(id);
         this.lastOutcome = 'cancellation';
+        const entries = [...this.pending.values()];
+        this.pending.clear();
+        this.resetWorker(worker);
+        for (const entry of entries) entry.resolve(null);
         resolve(null);
       };
 
