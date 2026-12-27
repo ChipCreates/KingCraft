@@ -1,0 +1,1341 @@
+{
+ "version": 1,
+ "license": "CC BY-SA 4.0",
+ "generatedFrom": "Historic games (public domain scores) mined with KingCraft engine + curriculum lessons",
+ "puzzles": [
+  {
+   "id": "hist-immortal-1851-p35",
+   "fen": "rnb1k1nr/p2p1ppp/3B4/1pbN1N1P/4P1P1/3P1Q2/PqP5/R4KR1 b kq - 1 18",
+   "solutionSan": [
+    "Qxa1+",
+    "Ke2",
+    "Qxg1"
+   ],
+   "rating": 882,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Adolf Anderssen vs Lionel Kieseritzky, 1851"
+  },
+  {
+   "id": "hist-immortal-1851-p37",
+   "fen": "rnb1k1nr/p2p1ppp/3B4/1p1NPN1P/6P1/3P1Q2/PqP5/R4Kb1 b kq - 0 19",
+   "solutionSan": [
+    "Qxa1+",
+    "Kg2",
+    "Kd8"
+   ],
+   "rating": 1001,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Adolf Anderssen vs Lionel Kieseritzky, 1851"
+  },
+  {
+   "id": "hist-immortal-1851-p39",
+   "fen": "rnb1k1nr/p2p1ppp/3B4/1p1NPN1P/6P1/3P1Q2/P1P1K3/q5b1 b kq - 1 20",
+   "solutionSan": [
+    "Na6",
+    "Nxg7+",
+    "Kd8"
+   ],
+   "rating": 890,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Adolf Anderssen vs Lionel Kieseritzky, 1851"
+  },
+  {
+   "id": "hist-evergreen-1852-p39",
+   "fen": "1r2k1r1/pbppRp1p/1bn2P2/8/Q7/B1PB1q2/P4PPP/3R2K1 b - - 0 20",
+   "solutionSan": [
+    "Nxe7",
+    "Be4",
+    "Rxg2+"
+   ],
+   "rating": 1149,
+   "themes": [
+    "capture"
+   ],
+   "source": "Adolf Anderssen vs Jean Dufresne, 1852"
+  },
+  {
+   "id": "hist-evergreen-1852-p41",
+   "fen": "1r2k1r1/pbpQnp1p/1b3P2/8/8/B1PB1q2/P4PPP/3R2K1 b - - 0 21",
+   "solutionSan": [
+    "Kxd7",
+    "Bf5+",
+    "Ke8"
+   ],
+   "rating": 2100,
+   "themes": [
+    "capture"
+   ],
+   "source": "Adolf Anderssen vs Jean Dufresne, 1852"
+  },
+  {
+   "id": "hist-paulsen-morphy-1857-p34",
+   "fen": "4r1k1/p1pb1ppp/Qbp1r3/8/1P6/2P2q2/R2P1PPP/2B2RK1 w - - 0 18",
+   "solutionSan": [
+    "gxf3",
+    "Rg6+",
+    "Kh1"
+   ],
+   "rating": 1104,
+   "themes": [
+    "capture"
+   ],
+   "source": "Louis Paulsen vs Paul Morphy, 1857"
+  },
+  {
+   "id": "hist-hamppe-meitner-1872-p18",
+   "fen": "r1b1k1nr/ppp2ppp/n7/3pp3/q7/PK6/1PPP2PP/R1BQ1BNR w kq - 0 10",
+   "solutionSan": [
+    "Kxa4",
+    "Bd7+",
+    "Bb5"
+   ],
+   "rating": 1208,
+   "themes": [
+    "capture"
+   ],
+   "source": "Carl Hamppe vs Philipp Meitner, 1872"
+  },
+  {
+   "id": "hist-hamppe-meitner-1872-p22",
+   "fen": "r1b1k1nr/1pp2ppp/8/p1npp3/1K6/P7/1PPP2PP/R1BQ1BNR w kq a6 0 12",
+   "solutionSan": [
+    "Kxc5",
+    "Nf6",
+    "Nf3"
+   ],
+   "rating": 968,
+   "themes": [
+    "capture"
+   ],
+   "source": "Carl Hamppe vs Philipp Meitner, 1872"
+  },
+  {
+   "id": "hist-zukertort-blackburne-1883-p55",
+   "fen": "2r4k/pb2q2P/1p6/3Pp3/1Q2p3/1P2R3/PBr3PP/5RK1 b - - 1 28",
+   "solutionSan": [
+    "Qxb4",
+    "Bxe5+",
+    "Kxh7"
+   ],
+   "rating": 927,
+   "themes": [
+    "capture"
+   ],
+   "source": "Johannes Zukertort vs Joseph Henry Blackburne, 1883"
+  },
+  {
+   "id": "hist-lasker-bauer-1889-p33",
+   "fen": "r4rk1/1b2bpB1/ppq1p3/2pp3Q/5P2/1P2P3/P1PP2PP/R4RK1 b - - 0 17",
+   "solutionSan": [
+    "Kxg7",
+    "Qg4+",
+    "Kh8"
+   ],
+   "rating": 1037,
+   "themes": [
+    "capture"
+   ],
+   "source": "Emanuel Lasker vs Johann Hermann Bauer, 1889"
+  },
+  {
+   "id": "hist-rubinstein-immortal-1907-p44",
+   "fen": "3r2k1/1b3ppp/pb2p3/1p2P3/1P2BPnq/P1r3P1/1B2Q2P/R4R1K w - - 0 23",
+   "solutionSan": [
+    "gxh4",
+    "Bxe4+",
+    "Qxe4"
+   ],
+   "rating": 1071,
+   "themes": [
+    "capture"
+   ],
+   "source": "Georg Rotlewi vs Akiba Rubinstein, 1907"
+  },
+  {
+   "id": "hist-rubinstein-immortal-1907-p46",
+   "fen": "6k1/1b3ppp/pb2p3/1p2P3/1P2BPnP/P1r5/1B1rQ2P/R4R1K w - - 1 24",
+   "solutionSan": [
+    "Bxb7",
+    "Rxe2",
+    "Bxc3"
+   ],
+   "rating": 981,
+   "themes": [
+    "capture"
+   ],
+   "source": "Georg Rotlewi vs Akiba Rubinstein, 1907"
+  },
+  {
+   "id": "hist-geller-euwe-1953-p44",
+   "fen": "2r1n2r/pb1p1kpQ/4qp1B/1p6/3P3R/P5N1/6PP/R5K1 w - - 3 23",
+   "solutionSan": [
+    "Qxh8",
+    "gxh6",
+    "Rxh6"
+   ],
+   "rating": 1050,
+   "themes": [
+    "capture"
+   ],
+   "source": "Efim Geller vs Max Euwe, 1953"
+  },
+  {
+   "id": "hist-tal-smyslov-1959-p37",
+   "fen": "r1bb1r1k/p4Qpp/2p2n1N/8/2p5/2B2N2/qPP2PPP/2KR3R b - - 0 19",
+   "solutionSan": [
+    "Qa1+",
+    "Kd2",
+    "Ne4+"
+   ],
+   "rating": 1312,
+   "themes": [
+    "check"
+   ],
+   "source": "Mikhail Tal vs Vasily Smyslov, 1959"
+  },
+  {
+   "id": "hist-larsen-spassky-1970-p28",
+   "fen": "2kr4/ppp1qpp1/2p5/2b2b2/2P1pPP1/1P2P1p1/PBQPB3/RN2K1Rr w Q - 2 15",
+   "solutionSan": [
+    "Rxh1",
+    "g2",
+    "Rg1"
+   ],
+   "rating": 957,
+   "themes": [
+    "capture"
+   ],
+   "source": "Bent Larsen vs Boris Spassky, 1970"
+  },
+  {
+   "id": "hist-larsen-spassky-1970-p30",
+   "fen": "2kr4/ppp1qpp1/2p5/2b2b2/2P1pPP1/1P2P3/PBQPB1p1/RN2K2R w Q - 0 16",
+   "solutionSan": [
+    "Rg1",
+    "Qh4+",
+    "Kd1"
+   ],
+   "rating": 964,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Bent Larsen vs Boris Spassky, 1970"
+  },
+  {
+   "id": "hist-ivanchuk-yusupov-1991-p50",
+   "fen": "r3r2k/p3Npb1/2NB3p/5b2/2PP1pnq/1Q2p3/P3P1B1/R2R2K1 w - - 2 26",
+   "solutionSan": [
+    "Nxf5",
+    "Qf2+",
+    "Kh1"
+   ],
+   "rating": 965,
+   "themes": [
+    "capture"
+   ],
+   "source": "Vassily Ivanchuk vs Artur Yusupov, 1991"
+  },
+  {
+   "id": "hist-kasparov-anand-1995-g10-p33",
+   "fen": "r3kb1r/2p3pp/p3p3/1p2P3/3n2Q1/1Bq5/P4PPP/R1B2RK1 b kq - 2 17",
+   "solutionSan": [
+    "Qxa1",
+    "Bxe6",
+    "Nxe6"
+   ],
+   "rating": 886,
+   "themes": [
+    "capture"
+   ],
+   "source": "Garry Kasparov vs Viswanathan Anand, 1995"
+  },
+  {
+   "id": "hist-kasparov-immortal-1999-p47",
+   "fen": "b2r3r/k4p1p/p2q1np1/NppP4/3R1Q2/P4PPB/1PP4P/1K2R3 b - - 0 24",
+   "solutionSan": [
+    "cxd4",
+    "Qxd4+",
+    "Kb8"
+   ],
+   "rating": 922,
+   "themes": [
+    "capture"
+   ],
+   "source": "Garry Kasparov vs Veselin Topalov, 1999"
+  },
+  {
+   "id": "hist-kasparov-immortal-1999-p49",
+   "fen": "b2r3r/k3Rp1p/p2q1np1/Np1P4/3p1Q2/P4PPB/1PP4P/1K6 b - - 1 25",
+   "solutionSan": [
+    "Qxe7",
+    "Qxd4+",
+    "Kb8"
+   ],
+   "rating": 921,
+   "themes": [
+    "capture"
+   ],
+   "source": "Garry Kasparov vs Veselin Topalov, 1999"
+  },
+  {
+   "id": "hist-kasparov-immortal-1999-p51",
+   "fen": "b2r3r/4Rp1p/pk1q1np1/Np1P4/3Q4/P4PPB/1PP4P/1K6 b - - 0 26",
+   "solutionSan": [
+    "Kxa5",
+    "Qc3+",
+    "Ka4"
+   ],
+   "rating": 1084,
+   "themes": [
+    "capture"
+   ],
+   "source": "Garry Kasparov vs Veselin Topalov, 1999"
+  },
+  {
+   "id": "hist-weiyi-bruzon-2015-p43",
+   "fen": "3qr1k1/1b1rbR2/p2p2p1/1p1np3/4P3/P2BB2Q/1PP3PP/4R2K b - - 0 22",
+   "solutionSan": [
+    "Kxf7",
+    "Qh7+",
+    "Ke6"
+   ],
+   "rating": 946,
+   "themes": [
+    "capture"
+   ],
+   "source": "Wei Yi vs Lázaro Bruzón Batista, 2015"
+  },
+  {
+   "id": "lesson-basics-hanging-01",
+   "fen": "r2qkb1r/ppp2ppp/2p5/4n3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+   "solutionSan": [
+    "Nxe5",
+    "Qd4",
+    "Nf3",
+    "Qxe4+",
+    "Qe2"
+   ],
+   "rating": 800,
+   "themes": [
+    "capture"
+   ],
+   "source": "Lesson: Spot the hanging piece"
+  },
+  {
+   "id": "lesson-basics-counting-02",
+   "fen": "r1bqk2r/ppp2ppp/2n5/3np3/2B5/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 6",
+   "solutionSan": [
+    "Nxd5",
+    "Be6",
+    "Ne3",
+    "e4",
+    "Nd4"
+   ],
+   "rating": 800,
+   "themes": [
+    "capture"
+   ],
+   "source": "Lesson: Count attackers and defenders"
+  },
+  {
+   "id": "lesson-basics-fork-03",
+   "fen": "2q3k1/pp3ppp/8/3N4/8/8/PP3PPP/6K1 w - - 0 1",
+   "solutionSan": [
+    "Ne7+",
+    "Kf8",
+    "Nxc8",
+    "a6",
+    "Nd6",
+    "b5"
+   ],
+   "rating": 800,
+   "themes": [
+    "check"
+   ],
+   "source": "Lesson: The royal knight fork"
+  },
+  {
+   "id": "lesson-basics-skewer-04",
+   "fen": "7r/8/5k2/8/8/8/5PPP/2B3K1 w - - 0 1",
+   "solutionSan": [
+    "Bb2+",
+    "Kf5",
+    "Bxh8",
+    "Ke6",
+    "Bb2",
+    "Kd5"
+   ],
+   "rating": 800,
+   "themes": [
+    "check",
+    "endgame"
+   ],
+   "source": "Lesson: Win material with a skewer"
+  },
+  {
+   "id": "lesson-basics-pin-05",
+   "fen": "6k1/pp3npp/8/4P3/8/1B6/5PPP/6K1 w - - 0 1",
+   "solutionSan": [
+    "e6",
+    "Nd6",
+    "e7+",
+    "Kh8",
+    "e8=Q+"
+   ],
+   "rating": 800,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Pile up on a pinned piece"
+  },
+  {
+   "id": "lesson-basics-discovered-06",
+   "fen": "rq2k2r/pp3ppp/8/4B3/8/8/PP3PPP/4R1K1 w kq - 0 1",
+   "solutionSan": [
+    "Bxb8+",
+    "Kd7",
+    "Rd1+",
+    "Ke6",
+    "Re1+"
+   ],
+   "rating": 800,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Lesson: Unleash a discovered check"
+  },
+  {
+   "id": "lesson-basics-remover-07",
+   "fen": "5rk1/pp3ppp/5n2/3b2B1/8/7P/PP3PP1/3R2K1 w - - 0 1",
+   "solutionSan": [
+    "Bxf6",
+    "gxf6",
+    "Rxd5",
+    "Re8",
+    "Rd7",
+    "Re1+"
+   ],
+   "rating": 800,
+   "themes": [
+    "capture"
+   ],
+   "source": "Lesson: Remove the defender"
+  },
+  {
+   "id": "lesson-basics-stalemate-08",
+   "fen": "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1",
+   "solutionSan": [
+    "Qf8#"
+   ],
+   "rating": 800,
+   "themes": [
+    "mate",
+    "endgame"
+   ],
+   "source": "Lesson: Avoid stalemate when winning"
+  },
+  {
+   "id": "lesson-openings-scholar-defense-01",
+   "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+   "solutionSan": [
+    "g6",
+    "Qf3",
+    "Nf6",
+    "Ne2",
+    "d6",
+    "Ng3"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Defend the early queen attack"
+  },
+  {
+   "id": "lesson-openings-center-tempo-02",
+   "fen": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3",
+   "solutionSan": [
+    "Nc3",
+    "Qd6",
+    "d4",
+    "e6",
+    "Nf3"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Develop with tempo on an early queen"
+  },
+  {
+   "id": "lesson-openings-castling-safety-03",
+   "fen": "r1bqr1k1/ppp2ppp/2np1n2/2b5/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQ - 2 7",
+   "solutionSan": [
+    "O-O",
+    "Bg4",
+    "h3",
+    "Bh5",
+    "g4"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Castle before opening the center"
+  },
+  {
+   "id": "lesson-openings-fried-liver-04",
+   "fen": "r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 5",
+   "solutionSan": [
+    "Na5",
+    "Bb5+",
+    "c6",
+    "dxc6",
+    "bxc6"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Counterattack the knight lunge"
+  },
+  {
+   "id": "lesson-openings-greedy-queen-05",
+   "fen": "r1bqkb1r/pppn1ppp/5n2/3N2B1/3P4/8/PP2PPPP/R2QKBNR b KQkq - 0 6",
+   "solutionSan": [
+    "Nxd5",
+    "Bxd8",
+    "Bb4+",
+    "Qd2",
+    "Bxd2+",
+    "Kxd2"
+   ],
+   "rating": 1000,
+   "themes": [
+    "capture"
+   ],
+   "source": "Lesson: The Elephant Trap counterstrike"
+  },
+  {
+   "id": "lesson-openings-sicilian-dev-06",
+   "fen": "rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3",
+   "solutionSan": [
+    "d4",
+    "cxd4",
+    "Nxd4",
+    "e5",
+    "Nb3",
+    "Nf6"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Crack the Sicilian center with d4"
+  },
+  {
+   "id": "lesson-openings-qg-trap-07",
+   "fen": "rnbqkbnr/p3pppp/8/1p6/2pP4/4P3/1P3PPP/RNBQKBNR w KQkq - 0 6",
+   "solutionSan": [
+    "Qf3",
+    "Nc6",
+    "Bxc4",
+    "e6",
+    "Nc3"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Punish clinging to the gambit pawn"
+  },
+  {
+   "id": "lesson-openings-dev-lead-08",
+   "fen": "rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5",
+   "solutionSan": [
+    "Nxe5",
+    "Bxd1",
+    "Bxf7+",
+    "Ke7",
+    "Nd5#"
+   ],
+   "rating": 1000,
+   "themes": [
+    "capture"
+   ],
+   "source": "Lesson: Legal's Trap: development beats greed"
+  },
+  {
+   "id": "lesson-tactics-backrank-01",
+   "fen": "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",
+   "solutionSan": [
+    "Re8#"
+   ],
+   "rating": 1200,
+   "themes": [
+    "mate",
+    "endgame"
+   ],
+   "source": "Lesson: The back-rank mate"
+  },
+  {
+   "id": "lesson-middlegame-greek-gift-02",
+   "fen": "r1bq1rk1/pp2nppp/2n1p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQ1RK1 w - - 0 11",
+   "solutionSan": [
+    "Bxh7+",
+    "Kxh7",
+    "Ng5+",
+    "Kg8",
+    "Qh5",
+    "Re8"
+   ],
+   "rating": 1200,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Lesson: The Greek Gift sacrifice (Bxh7+)"
+  },
+  {
+   "id": "lesson-middlegame-seventh-rank-03",
+   "fen": "r5k1/pp3ppp/8/8/2B5/7P/PP3PP1/3R2K1 w - - 0 1",
+   "solutionSan": [
+    "Rd7",
+    "Kh8",
+    "Rxf7",
+    "b6",
+    "Rb7"
+   ],
+   "rating": 1200,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Invade the seventh rank"
+  },
+  {
+   "id": "lesson-middlegame-outpost-04",
+   "fen": "r2q1rk1/1p3ppp/3p4/p3p3/4P3/2N5/PPP2PPP/R2Q1RK1 w - - 0 14",
+   "solutionSan": [
+    "Nd5",
+    "f5",
+    "exf5",
+    "Rxf5",
+    "Qd3"
+   ],
+   "rating": 1200,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Anchor a knight on an outpost"
+  },
+  {
+   "id": "lesson-middlegame-undermine-05",
+   "fen": "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+   "solutionSan": [
+    "c5",
+    "Nf3",
+    "Qb6",
+    "Nc3",
+    "Nc6"
+   ],
+   "rating": 1200,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Undermine the pawn chain"
+  },
+  {
+   "id": "lesson-middlegame-prophylaxis-06",
+   "fen": "4r1k1/p4ppp/8/8/1P6/8/5PPP/R5K1 w - - 0 1",
+   "solutionSan": [
+    "Kf1",
+    "Re7",
+    "g4",
+    "f6",
+    "h3"
+   ],
+   "rating": 1200,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Prophylaxis: stop the threat first"
+  },
+  {
+   "id": "lesson-middlegame-minority-07",
+   "fen": "r2q1rk1/pp1nbppp/2p1pn2/3p4/1P1P4/2NBPN2/P4PPP/R1BQ1RK1 w - - 0 11",
+   "solutionSan": [
+    "b5",
+    "c5",
+    "dxc5",
+    "Nxc5",
+    "Qc2"
+   ],
+   "rating": 1200,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Launch the minority attack"
+  },
+  {
+   "id": "lesson-middlegame-windmill-08",
+   "fen": "r6k/ppq2pRp/8/8/8/8/PB4PP/6K1 w - - 0 1",
+   "solutionSan": [
+    "Rxf7+",
+    "Kg8",
+    "Rxc7",
+    "Rd8",
+    "Rxb7",
+    "Rd2"
+   ],
+   "rating": 1200,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Lesson: Unleash the windmill discovery"
+  },
+  {
+   "id": "lesson-endgames-rook-mate-01",
+   "fen": "3k4/8/3K4/8/8/8/8/R7 w - - 0 1",
+   "solutionSan": [
+    "Ra8#"
+   ],
+   "rating": 1100,
+   "themes": [
+    "mate",
+    "endgame"
+   ],
+   "source": "Lesson: Rook mate with king opposition"
+  },
+  {
+   "id": "lesson-endgames-kp-opposition-02",
+   "fen": "8/4k3/8/3K4/4P3/8/8/8 w - - 0 1",
+   "solutionSan": [
+    "Ke5",
+    "Kf7",
+    "Kd6",
+    "Kg7",
+    "e5"
+   ],
+   "rating": 1100,
+   "themes": [
+    "endgame"
+   ],
+   "source": "Lesson: Seize king opposition to promote"
+  },
+  {
+   "id": "lesson-endgames-rule-of-square-03",
+   "fen": "8/8/5k2/8/P7/8/8/6K1 w - - 0 1",
+   "solutionSan": [
+    "a5",
+    "Kf7",
+    "a6",
+    "Ke6",
+    "a7"
+   ],
+   "rating": 1100,
+   "themes": [
+    "endgame"
+   ],
+   "source": "Lesson: The Rule of the Square"
+  },
+  {
+   "id": "lesson-endgames-lucena-04",
+   "fen": "3K4/3P1k2/8/8/8/8/4R3/2r5 w - - 0 1",
+   "solutionSan": [
+    "Re4",
+    "Rc2",
+    "Rf4+",
+    "Kg6",
+    "Ke8"
+   ],
+   "rating": 1100,
+   "themes": [
+    "endgame"
+   ],
+   "source": "Lesson: The Lucena bridge"
+  },
+  {
+   "id": "lesson-endgames-philidor-05",
+   "fen": "4k3/1R6/8/4KP2/8/8/8/2r5 b - - 0 1",
+   "solutionSan": [
+    "Rc6",
+    "f6",
+    "Rc1",
+    "Ke6",
+    "Re1+"
+   ],
+   "rating": 1100,
+   "themes": [
+    "endgame"
+   ],
+   "source": "Lesson: The Philidor third-rank defense"
+  },
+  {
+   "id": "lesson-endgames-outside-passer-06",
+   "fen": "8/5ppp/1p2k3/8/PP3P2/4K3/6PP/8 w - - 0 1",
+   "solutionSan": [
+    "a5",
+    "bxa5",
+    "bxa5",
+    "Kd6",
+    "a6"
+   ],
+   "rating": 1100,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Create an outside passed pawn"
+  },
+  {
+   "id": "lesson-endgames-active-king-07",
+   "fen": "8/p4p1p/1p4p1/8/4k3/8/PP3PPP/5K2 w - - 0 1",
+   "solutionSan": [
+    "Ke2",
+    "Kd5",
+    "Kd3",
+    "Kc5",
+    "Kc3"
+   ],
+   "rating": 1100,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Activate your king in the endgame"
+  },
+  {
+   "id": "lesson-endgames-ocb-fortress-08",
+   "fen": "8/3k2b1/8/2PP4/2B5/4K3/8/8 b - - 0 1",
+   "solutionSan": [
+    "Bf8",
+    "c6+",
+    "Kd6",
+    "Kf4",
+    "Be7"
+   ],
+   "rating": 1100,
+   "themes": [
+    "endgame"
+   ],
+   "source": "Lesson: Opposite-colored bishop fortress"
+  },
+  {
+   "id": "lesson-basics-deflection-09",
+   "fen": "r5k1/5ppp/8/8/8/1Q6/5PPP/1R4K1 w - - 0 1",
+   "solutionSan": [
+    "Qb8+",
+    "Rxb8",
+    "Rxb8#"
+   ],
+   "rating": 800,
+   "themes": [
+    "check"
+   ],
+   "source": "Lesson: Deflect the back-rank defender"
+  },
+  {
+   "id": "lesson-basics-decoy-10",
+   "fen": "6k1/6pp/7Q/5P2/8/8/6P1/6KR w - - 0 1",
+   "solutionSan": [
+    "Qe6+",
+    "Kf8",
+    "Rxh7",
+    "g6",
+    "Qf7#"
+   ],
+   "rating": 800,
+   "themes": [
+    "check",
+    "endgame"
+   ],
+   "source": "Lesson: Decoy the king into the open"
+  },
+  {
+   "id": "lesson-basics-zwischenzug-11",
+   "fen": "3rr1k1/pppP1ppp/8/3q4/8/8/8/3Q2K1 w - - 0 1",
+   "solutionSan": [
+    "dxe8=Q+",
+    "Rxe8",
+    "Qxd5",
+    "c5",
+    "Qxb7"
+   ],
+   "rating": 800,
+   "themes": [
+    "capture",
+    "check",
+    "promotion"
+   ],
+   "source": "Lesson: The in-between move"
+  },
+  {
+   "id": "lesson-basics-smothered-12",
+   "fen": "6rk/6pp/8/4N3/8/8/5PPP/6QK w - - 0 1",
+   "solutionSan": [
+    "Nf7#"
+   ],
+   "rating": 800,
+   "themes": [
+    "mate",
+    "endgame"
+   ],
+   "source": "Lesson: The smothered mate"
+  },
+  {
+   "id": "lesson-openings-italian-09",
+   "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4",
+   "solutionSan": [
+    "Nc3",
+    "d6",
+    "O-O",
+    "O-O",
+    "d3"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: The quiet Italian: develop, castle, then strike"
+  },
+  {
+   "id": "lesson-openings-london-10",
+   "fen": "rnbqkb1r/pp3ppp/4pn2/2pp4/3P1B2/2P1PN2/PP3PPP/RN1QKB1R w KQkq - 0 5",
+   "solutionSan": [
+    "Ne5",
+    "Nbd7",
+    "Nxd7",
+    "Bxd7",
+    "Bd3"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: London System: seize the e5 outpost"
+  },
+  {
+   "id": "lesson-openings-french-11",
+   "fen": "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/2N5/PPP2PPP/R1BQKBNR b KQkq - 0 3",
+   "solutionSan": [
+    "c5",
+    "dxc5",
+    "Nc6",
+    "Nf3",
+    "Bxc5"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: French Defense: attack the pawn chain's base"
+  },
+  {
+   "id": "lesson-openings-english-12",
+   "fen": "rnbqkbnr/pp1ppppp/8/2p5/2P5/8/PP1PPPPP/RNBQKBNR w KQkq - 0 2",
+   "solutionSan": [
+    "Nc3",
+    "Nc6",
+    "g3",
+    "g6",
+    "Bg2"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: English Opening: flank control of the center"
+  },
+  {
+   "id": "lesson-middlegame-pawn-break-09",
+   "fen": "r1bq1rk1/pp1nbppp/2p1pn2/3pP3/3P4/2NB4/PP2NPPP/R1BQ1RK1 w - - 0 11",
+   "solutionSan": [
+    "exf6",
+    "Bxf6",
+    "f4",
+    "Qb6",
+    "Bc2"
+   ],
+   "rating": 1200,
+   "themes": [
+    "capture"
+   ],
+   "source": "Lesson: The pawn break: open lines on your terms"
+  },
+  {
+   "id": "lesson-middlegame-bishop-pair-10",
+   "fen": "r1bq1rk1/pp3ppp/2p1pn2/3p4/3PP3/2NB1N2/PP3PPP/R1BQ1RK1 w - - 0 9",
+   "solutionSan": [
+    "Bg5",
+    "h6",
+    "Bxf6",
+    "Qxf6",
+    "Qd2"
+   ],
+   "rating": 1200,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: The bishop pair: trade to open diagonals"
+  },
+  {
+   "id": "lesson-middlegame-exchange-sac-11",
+   "fen": "r1bq1rk1/pp3ppp/2n1pn2/3p3Q/3P4/2NBP3/PPP3PP/R1B2RK1 w - - 0 9",
+   "solutionSan": [
+    "Rxf6",
+    "gxf6",
+    "Qxh7#"
+   ],
+   "rating": 1200,
+   "themes": [
+    "capture"
+   ],
+   "source": "Lesson: The exchange sacrifice: rook for the king's shield"
+  },
+  {
+   "id": "lesson-middlegame-h-pawn-12",
+   "fen": "r1bq1rk1/pp3ppp/2n1pn2/3p4/3PP3/2NB1N2/PP3PPP/R1BQ1RK1 w - - 0 9",
+   "solutionSan": [
+    "h4",
+    "g6",
+    "h5",
+    "gxh5",
+    "Qd2"
+   ],
+   "rating": 1200,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: The h-pawn storm: open the king's door"
+  },
+  {
+   "id": "lesson-endgames-queen-pawn-09",
+   "fen": "8/5k2/8/8/8/8/1p6/3Q2K1 w - - 0 1",
+   "solutionSan": [
+    "Qb3+",
+    "Kf6",
+    "Qxb2+",
+    "Kf5",
+    "Qb5+"
+   ],
+   "rating": 1100,
+   "themes": [
+    "check",
+    "endgame"
+   ],
+   "source": "Lesson: Queen against pawn: check, approach, capture"
+  },
+  {
+   "id": "lesson-endgames-rook-pawn-10",
+   "fen": "8/8/P7/8/8/8/k7/2R3K1 w - - 0 1",
+   "solutionSan": [
+    "a7",
+    "Kb3",
+    "Rc3+",
+    "Ka4",
+    "a8=Q+"
+   ],
+   "rating": 1100,
+   "themes": [
+    "endgame"
+   ],
+   "source": "Lesson: Rook against pawn: cut off the king"
+  },
+  {
+   "id": "lesson-endgames-triangulation-11",
+   "fen": "8/8/4k3/4P3/4K3/8/8/8 w - - 0 1",
+   "solutionSan": [
+    "Kd4",
+    "Kd7",
+    "Kc4",
+    "Ke6",
+    "Kd4"
+   ],
+   "rating": 1100,
+   "themes": [
+    "endgame"
+   ],
+   "source": "Lesson: Triangulation: lose a tempo on purpose"
+  },
+  {
+   "id": "lesson-endgames-breakthrough-12",
+   "fen": "8/ppp5/8/PPP5/8/8/8/4K2k w - - 0 1",
+   "solutionSan": [
+    "b6",
+    "axb6",
+    "c6",
+    "bxc6",
+    "a6"
+   ],
+   "rating": 1100,
+   "themes": [
+    "endgame"
+   ],
+   "source": "Lesson: The pawn breakthrough: sacrifice to promote"
+  },
+  {
+   "id": "lesson-basics-interference-13",
+   "fen": "1q4k1/5ppp/3b4/4P3/8/3B4/5PPP/3Q2K1 w - - 0 1",
+   "solutionSan": [
+    "exd6",
+    "g6",
+    "d7",
+    "Qd8",
+    "Bc4"
+   ],
+   "rating": 800,
+   "themes": [
+    "capture"
+   ],
+   "source": "Lesson: Interference: cut the defender's line"
+  },
+  {
+   "id": "lesson-basics-clearance-14",
+   "fen": "6k1/5ppp/8/7Q/4P3/2NB4/5PPP/6K1 w - - 0 1",
+   "solutionSan": [
+    "e5",
+    "Kf8",
+    "Ne4",
+    "Ke8",
+    "Ng5"
+   ],
+   "rating": 800,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Clearance: vacate the square with tempo"
+  },
+  {
+   "id": "lesson-basics-overloading-15",
+   "fen": "4k3/4bp2/3p1n2/6B1/8/8/5PPP/3Q1RK1 w - - 0 1",
+   "solutionSan": [
+    "Bxf6",
+    "Bxf6",
+    "Qxd6",
+    "Bc3",
+    "Qb8+"
+   ],
+   "rating": 800,
+   "themes": [
+    "capture"
+   ],
+   "source": "Lesson: Overloading: one defender, two jobs"
+  },
+  {
+   "id": "lesson-basics-discovered-attack-16",
+   "fen": "6k1/5p1q/6p1/8/4N3/3B4/5PPP/6K1 w - - 0 1",
+   "solutionSan": [
+    "Nf6+",
+    "Kh8",
+    "Nxh7",
+    "g5",
+    "Nxg5"
+   ],
+   "rating": 800,
+   "themes": [
+    "check",
+    "endgame"
+   ],
+   "source": "Lesson: Discovered attack: move one, strike with two"
+  },
+  {
+   "id": "lesson-openings-stafford-13",
+   "fen": "r1bqkb1r/ppp2ppp/2p2n2/8/4P3/8/PPPP1PPP/RNBQKB1R w KQkq - 0 5",
+   "solutionSan": [
+    "d3",
+    "Bc5",
+    "Be2",
+    "h5",
+    "c3"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Gotcha: the Stafford Gambit trap"
+  },
+  {
+   "id": "lesson-openings-blackburne-14",
+   "fen": "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4",
+   "solutionSan": [
+    "Nxd4",
+    "exd4",
+    "O-O",
+    "d5",
+    "exd5"
+   ],
+   "rating": 1000,
+   "themes": [
+    "capture"
+   ],
+   "source": "Lesson: Gotcha: Blackburne Shilling trap"
+  },
+  {
+   "id": "lesson-openings-fishing-pole-15",
+   "fen": "r1bqkb1r/pppp1ppp/2n5/1B2p3/4P1n1/5N2/PPPP1PPP/RNBQ1RK1 w kq - 0 5",
+   "solutionSan": [
+    "d4",
+    "exd4",
+    "Nxd4",
+    "Nxd4",
+    "Qxd4"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Gotcha: the Fishing Pole"
+  },
+  {
+   "id": "lesson-openings-noahs-ark-16",
+   "fen": "r2qkbnr/3b1ppp/p2p4/1ppQ4/4P3/1B6/PPP2PPP/RNB1K2R b KQkq - 5 11",
+   "solutionSan": [
+    "c4",
+    "Bxc4",
+    "bxc4",
+    "Qxc4",
+    "Nf6"
+   ],
+   "rating": 1000,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Gotcha: Noah's Ark bishop trap"
+  },
+  {
+   "id": "lesson-middlegame-lpdo-13",
+   "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP3PPP/RNBQK2R w KQkq - 0 4",
+   "solutionSan": [
+    "b4",
+    "Bxb4",
+    "cxb4",
+    "Nxb4",
+    "Nxe5"
+   ],
+   "rating": 1200,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Watch for: loose pieces drop off"
+  },
+  {
+   "id": "lesson-middlegame-greek-defense-14",
+   "fen": "r1bq1rk1/pp2npp1/2n1p3/3pP1NQ/1b1P4/2N5/PPP2PPP/R1B2RK1 b - - 3 13",
+   "solutionSan": [
+    "Re8",
+    "Qh7+",
+    "Kf8",
+    "Qh8+",
+    "Ng8"
+   ],
+   "rating": 1200,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Lesson: Gotcha defense: surviving the Greek Gift"
+  },
+  {
+   "id": "lesson-middlegame-stalemate-losing-15",
+   "fen": "6RK/5k2/6r1/8/8/8/8/8 w - - 0 1",
+   "solutionSan": [
+    "Rg7+",
+    "Rxg7"
+   ],
+   "rating": 1200,
+   "themes": [
+    "check",
+    "endgame"
+   ],
+   "source": "Lesson: Watch for: stalemate when losing"
+  },
+  {
+   "id": "lesson-middlegame-desperado-16",
+   "fen": "3q1rk1/5ppp/4N3/8/8/8/5PPP/3Q2K1 w - - 0 1",
+   "solutionSan": [
+    "Nxd8",
+    "Rxd8",
+    "Qxd8#"
+   ],
+   "rating": 1200,
+   "themes": [
+    "capture"
+   ],
+   "source": "Lesson: Technique: the desperado"
+  },
+  {
+   "id": "lesson-endgames-underpromotion-13",
+   "fen": "8/5P1k/6p1/6K1/8/8/8/8 w - - 0 1",
+   "solutionSan": [
+    "f8=R",
+    "Kg7",
+    "Rf3",
+    "Kh7",
+    "Rf7+"
+   ],
+   "rating": 1100,
+   "themes": [
+    "promotion",
+    "endgame"
+   ],
+   "source": "Lesson: Technique: underpromotion"
+  },
+  {
+   "id": "lesson-endgames-tarrasch-14",
+   "fen": "4k3/8/3P4/r7/8/8/8/3R2K1 w - - 0 1",
+   "solutionSan": [
+    "d7+",
+    "Kd8",
+    "Kf2",
+    "Ra2+",
+    "Kg3"
+   ],
+   "rating": 1100,
+   "themes": [
+    "check",
+    "endgame"
+   ],
+   "source": "Lesson: Technique: rook behind the passed pawn"
+  },
+  {
+   "id": "lesson-endgames-two-bishops-15",
+   "fen": "4k3/8/5K2/3B4/2B5/8/8/8 w - - 0 1",
+   "solutionSan": [
+    "Bc6+",
+    "Kd8",
+    "Ke6",
+    "Kc7",
+    "Kd5"
+   ],
+   "rating": 1100,
+   "themes": [
+    "check",
+    "endgame"
+   ],
+   "source": "Lesson: Technique: mate with two bishops"
+  },
+  {
+   "id": "lesson-endgames-shouldering-16",
+   "fen": "8/4k3/8/3KP3/8/8/8/8 w - - 0 1",
+   "solutionSan": [
+    "e6",
+    "Ke8",
+    "Kc6",
+    "Kd8",
+    "Kd6"
+   ],
+   "rating": 1100,
+   "themes": [
+    "endgame"
+   ],
+   "source": "Lesson: Technique: shouldering the king"
+  }
+ ]
+}

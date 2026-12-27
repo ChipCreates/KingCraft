@@ -918,8 +918,11 @@ fn cmd_gauntlet(args: &[String]) -> Result<(), String> {
         }
 
         let pct = (strong_pts / games_per_pair.max(1) as f64) * 100.0;
+        // Elo difference implied by score fraction (clamped away from 0/1).
+        let frac = (strong_pts / games_per_pair.max(1) as f64).clamp(0.02, 0.98);
+        let elo_diff = -400.0 * ((1.0 / frac) - 1.0).log10();
         println!(
-            "  {:>18} (~{}) vs {:<18} (~{}): +{wins} -{losses} ={draws} ({pct:.1}%)",
+            "  {:>18} (~{}) vs {:<18} (~{}): +{wins} -{losses} ={draws} ({pct:.1}%, implied +{elo_diff:.0} Elo)",
             strong.name, strong.estimated_elo, weak.name, weak.estimated_elo
         );
     }

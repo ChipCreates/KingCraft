@@ -24,6 +24,7 @@ import { choosePlannedMove, PlannedMoveDecision, PlanState } from './plans';
 import { search, SearchResult } from './search';
 import { computeLevel2Challenge, Level2Challenge } from './tutor';
 import type { EngineRuntimeKind } from './wasmBridge';
+import type { StyleId } from './opponent';
 
 type PendingEntry = {
   expectedType: WorkerResponse['type'];
@@ -119,7 +120,7 @@ class EngineWorkerClient {
   }
 
   public async requestBotMove(
-    params: PositionInput & { levelId: LevelId; seed: number },
+    params: PositionInput & { levelId: LevelId; seed: number; styleId?: StyleId },
     signal?: AbortSignal
   ): Promise<LevelMoveDecision | null> {
     if (signal?.aborted) return null;
@@ -127,7 +128,7 @@ class EngineWorkerClient {
     if (!worker) {
       const pos = this.resolvePositionSync(params);
       if (!pos) return null;
-      return chooseLevelMove(pos, getLevelConfig(params.levelId), params.seed);
+      return chooseLevelMove(pos, getLevelConfig(params.levelId), params.seed, params.styleId ?? 'balanced');
     }
     const res = await this.send<Extract<WorkerResponse, { type: 'bot-move' }>>(
       (id) => ({ id, type: 'bot-move', ...params }),
@@ -140,6 +141,7 @@ class EngineWorkerClient {
   public async requestBotMovePlanned(
     params: PositionInput & {
       levelId: LevelId;
+      styleId?: StyleId;
       planState: PlanState;
       ply: number;
       seed: number;
@@ -156,7 +158,8 @@ class EngineWorkerClient {
         getLevelConfig(params.levelId),
         params.planState,
         params.ply,
-        params.seed
+        params.seed,
+        params.styleId ?? 'balanced'
       );
     }
     const res = await this.send<Extract<WorkerResponse, { type: 'bot-move-planned' }>>(

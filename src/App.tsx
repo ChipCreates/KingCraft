@@ -13,24 +13,28 @@ import {
   Minimize2,
   Settings,
   Swords,
+  Target,
   Terminal,
 } from 'lucide-react';
+import { AnalysisView } from './components/AnalysisView';
 import { CliRunnerView } from './components/CliRunnerView';
 import { EngineLabView } from './components/EngineLabView';
 import { HistoricGamesView } from './components/HistoricGamesView';
 import { PlayBoardView } from './components/PlayBoardView';
 import { RustSourceView } from './components/RustSourceView';
 import { SettingsView } from './components/SettingsDrawer';
+import { TrainView } from './components/TrainView';
 import { TutorView } from './components/TutorView';
 import { SettingsProvider } from './engine/settings';
 
-type Tab = 'play' | 'historic' | 'tutor' | 'lab' | 'settings';
-type LabSubTab = 'engine' | 'cli' | 'source';
+type Tab = 'play' | 'historic' | 'tutor' | 'train' | 'lab' | 'settings';
+type LabSubTab = 'engine' | 'analysis' | 'cli' | 'source';
 
 const CONTEXT_TIPS: Record<Tab, string> = {
   play: 'Tip: Toggle Arrows below the board or step through moves with ← / →',
   historic: 'Tip: Switch to Guess Move to test your tactical calculation on classic games',
   tutor: 'Tip: Confidence calibration builds intuition for when to calculate deeper',
+  train: 'Tip: Mistake cards repeat on a 1/3/7/21-day schedule until they stick',
   lab: 'Tip: Hover candidate moves in Engine Lab to inspect separated evaluation terms',
   settings: 'Sovereign offline mode · All preferences and games stay on this device',
 };
@@ -194,13 +198,14 @@ function AppShell() {
         {/* Desktop Folder-Style Primary Tabs (4 working workspaces) */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:grid relative z-10 max-w-[1280px] mx-auto px-6 grid-cols-4 gap-2"
+          className="hidden lg:grid relative z-10 max-w-[1280px] mx-auto px-6 grid-cols-5 gap-2"
         >
           {(
             [
               { id: 'play', label: 'Play', Icon: Swords },
               { id: 'historic', label: 'Historic Games', Icon: BookOpen },
               { id: 'tutor', label: 'Learn', Icon: GraduationCap },
+              { id: 'train', label: 'Train', Icon: Target },
               { id: 'lab', label: 'Engine Lab', Icon: Terminal },
             ] as const
           ).map(({ id, label, Icon }) => {
@@ -227,13 +232,15 @@ function AppShell() {
         {/* Mobile Segmented Folder Tabs (Play | Learn | Historic) */}
         <nav
           aria-label="Game modes"
-          className="lg:hidden relative z-10 px-2 grid grid-cols-3 gap-1"
+          className="lg:hidden relative z-10 px-2 grid grid-cols-4 gap-1"
         >
           {(
             [
               { id: 'play', label: 'Play', Icon: Swords },
               { id: 'tutor', label: 'Learn', Icon: GraduationCap },
+              { id: 'train', label: 'Train', Icon: Target },
               { id: 'historic', label: 'Historic', Icon: BookOpen },
+              { id: 'train', label: 'Train', Icon: Target },
             ] as const
           ).map(({ id, label, Icon }) => {
             const active = activeTab === id;
@@ -282,6 +289,8 @@ function AppShell() {
           />
         )}
 
+        {activeTab === 'train' && <TrainView />}
+
         {activeTab === 'lab' && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 bg-[#111B2E] border border-[#2B3B59] rounded-xl px-4 py-3">
@@ -289,6 +298,7 @@ function AppShell() {
                 {(
                   [
                     ['engine', 'Engine Lab'],
+                    ['analysis', 'Analysis Board'],
                     ['cli', 'CLI Runner'],
                     ['source', 'Rust Source'],
                   ] as [LabSubTab, string][]
@@ -313,6 +323,7 @@ function AppShell() {
             </div>
 
             {labSubTab === 'engine' && <EngineLabView />}
+            {labSubTab === 'analysis' && <AnalysisView />}
             {labSubTab === 'cli' && <CliRunnerView />}
             {labSubTab === 'source' && <RustSourceView />}
           </div>

@@ -605,7 +605,13 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                           : 'cursor-pointer'
                       : 'cursor-default'
                   }`}
-                  aria-label={`${String.fromCharCode(97 + file)}${rank + 1}`}
+                  aria-label={`${String.fromCharCode(97 + file)}${rank + 1}${
+                    piece
+                      ? `, ${piece.color === 'w' ? 'White' : 'Black'} ${
+                          { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }[piece.kind]
+                        }`
+                      : ', empty'
+                  }${isSelected ? ', selected' : ''}`}
                 >
                   {piece && (
                     <div

@@ -111,3 +111,16 @@ export function getOpeningBookStats(): {
     positionCount: BOOK_DATA.positionCount,
   };
 }
+
+/** All book moves for a position, for the opening explorer. */
+export function listBookMoves(pos: Position): BookMoveEntry[] {
+  const entries = BOOK_DATA.entries[bookPositionKey(pos)] ?? [];
+  const legal = legalMoves(pos);
+  return entries.filter((e) =>
+    legal.some((mv) => moveUci(mv) === e.uci)
+  );
+}
+
+export function bookStats(): { positions: number; lines: number } {
+  return { positions: BOOK_DATA.positionCount, lines: BOOK_DATA.lineCount };
+}

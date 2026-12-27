@@ -257,3 +257,17 @@ discovered attack; Openings Stafford/Blackburne Shilling/Fishing
 Pole/Noahs Ark gotchas; Middlegame LPDO/Greek Gift defense/
 stalemate-when-losing/desperado; Endgames underpromotion/Tarrasch
 rule/two-bishop mate/shouldering. Audit gate: 0 defects.
+
+Competitive build-out (2026-12-27): all 10 recommendations from the
+field comparison implemented. Train tab: rated puzzle pack (86
+puzzles mined from historic games + lessons, themed, Elo-rated),
+mistake trainer (archive scan -> spaced-repetition cards 1/3/7/21d),
+opening explorer + repertoire saving, progress/calibration
+dashboard. Analysis board: multi-PV lines, eval graph, FEN load,
+best-move arrow, exact KQ/KR/KP-vs-K retrograde tablebase probe
+(on-demand, cached). Bot personalities (balanced/attacker/
+positional/endgame/trickster) via style bonus inside eval-drop cap.
+Accessibility: high-contrast colorblind-safe theme, keyboard SAN/UCI
+entry, premoves, richer board aria labels. PGN export button.
+Gauntlet prints implied Elo diff; 4-game sample: tiers ordered
+except Master 0-4 vs Advanced (small sample, flagged for larger run).

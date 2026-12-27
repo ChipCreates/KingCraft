@@ -14,7 +14,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { LEVELS, LevelId } from '../engine/opponent';
+import { LEVELS, LevelId, STYLES, StyleId } from '../engine/opponent';
 import { WORKSPACE_FILES } from '../engine/rustFiles';
 import {
   BOARD_THEMES,
@@ -348,6 +348,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               ))}
             </select>
             <p className="text-xs text-[#B4C0D4] leading-relaxed">{activeLevel.description}</p>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="kc-style-select" className="text-xs font-semibold text-[#B4C0D4]">
+                Opponent Personality
+              </label>
+            </div>
+            <select
+              id="kc-style-select"
+              value={settings.botStyle}
+              onChange={(e) => updateSettings({ botStyle: e.target.value as StyleId })}
+              className="w-full px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] focus:outline-none focus:border-[#E5B84B]"
+            >
+              {STYLES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} — {s.blurb}
+                </option>
+              ))}
+            </select>
+            <label className="flex items-center gap-2 text-xs text-[#B4C0D4] pt-1">
+              <input
+                type="checkbox"
+                checked={settings.premoveEnabled}
+                onChange={(e) => updateSettings({ premoveEnabled: e.target.checked })}
+              />
+              Enable premoves (queue a move while KingCraft thinks)
+            </label>
+            <label className="flex items-center gap-2 text-xs text-[#B4C0D4]">
+              <input
+                type="checkbox"
+                checked={settings.keyboardEntry}
+                onChange={(e) => updateSettings({ keyboardEntry: e.target.checked })}
+              />
+              Keyboard move entry (SAN/UCI input under the board)
+            </label>
           </div>
 
           <div className="space-y-1.5">

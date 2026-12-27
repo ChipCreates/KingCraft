@@ -128,6 +128,38 @@ export const LEVELS: LevelConfig[] = [
   },
 ];
 
+export type StyleId = 'balanced' | 'attacker' | 'positional' | 'endgame' | 'trickster';
+
+export const STYLES: { id: StyleId; name: string; blurb: string }[] = [
+  { id: 'balanced', name: 'Balanced', blurb: 'No style bias; best move wins.' },
+  { id: 'attacker', name: 'Attacker', blurb: 'Prefers checks, captures, and king pressure.' },
+  { id: 'positional', name: 'Positional', blurb: 'Prefers pawn structure, files, and quiet improvement.' },
+  { id: 'endgame', name: 'Endgame Grinder', blurb: 'Prefers trades and pawn pushes toward the endgame.' },
+  { id: 'trickster', name: 'Trickster', blurb: 'Prefers complications and sharp, forcing moves.' },
+];
+
+/** Style preference bonus in centipawns, applied within the level's eval-drop cap. */
+export function styleBonusCp(pos: Position, cand: CandidateMove, style: StyleId): number {
+  if (style === 'balanced') return 0;
+  const san = cand.san;
+  const terms = cand.evalAfter.terms;
+  const sign = pos.sideToMove === 'w' ? 1 : -1;
+  switch (style) {
+    case 'attacker':
+      return (san.includes('+') ? 28 : 0) + (san.includes('x') ? 16 : 0) +
+        Math.max(0, Math.min(24, sign * terms.kingSafety * 0.15));
+    case 'positional':
+      return Math.max(0, Math.min(24, sign * (terms.pawnStructure + terms.fileControl) * 0.12)) +
+        (san.includes('x') ? -6 : 8);
+    case 'endgame':
+      return (san.includes('x') ? 14 : 0) + (cand.mv.promotion ? 30 : 0) +
+        Math.max(0, Math.min(20, sign * terms.pawnStructure * 0.1));
+    case 'trickster':
+      return (san.includes('+') ? 20 : 0) + (san.includes('x') ? 12 : 0) +
+        Math.max(0, Math.min(20, sign * terms.mobility * 0.1));
+  }
+}
+
 export function getLevelConfig(id: LevelId): LevelConfig {
   return LEVELS.find((l) => l.id === id) ?? LEVELS[1];
 }
@@ -232,7 +264,8 @@ export function selectBaselineFromSearch(
   pos: Position,
   level: LevelConfig,
   seed: number,
-  result: SearchResult
+  result: SearchResult,
+  style: StyleId = 'balanced'
 ): LevelMoveDecision | null {
   const best = result.candidates[0];
   if (!best) return null;
@@ -262,10 +295,18 @@ export function selectBaselineFromSearch(
     })
     .slice(0, 6);
 
-  const chosen =
-    pool.length <= 1 || level.maxEvalDropCp <= 0
-      ? best
-      : pickWeightedCandidate(pool, best.scoreCp, level.temperatureCp, seed, pos.hash);
+  const styledPool =
+    style === 'balanced'
+      ? pool
+      : pool
+          .map((c) => ({ ...c, scoreCp: c.scoreCp + styleBonusCp(pos, c, style) }))
+          .sort((a, b) => b.scoreCp - a.scoreCp);
+  const styledBest = styledPool[0] ?? best;
+  const picked =
+    styledPool.length <= 1 || level.maxEvalDropCp <= 0
+      ? styledBest
+      : pickWeightedCandidate(styledPool, styledBest.scoreCp, level.temperatureCp, seed, pos.hash);
+  const chosen = pool.find((c) => c.mv.from === picked.mv.from && c.mv.to === picked.mv.to) ?? best;
 
   return {
     mv: chosen.mv,
@@ -286,7 +327,8 @@ export function selectBaselineFromSearch(
 export function chooseLevelMove(
   pos: Position,
   level: LevelConfig,
-  seed: number
+  seed: number,
+  style: StyleId = 'balanced'
 ): LevelMoveDecision | null {
   const ply = estimatedPlyFromPosition(pos);
   const bookHit = probeOpeningBook(pos, ply, level.maxBookPly, seed);
@@ -311,7 +353,7 @@ export function chooseLevelMove(
   }
 
   const result = runLevelSearch(pos, level, seed);
-  return selectBaselineFromSearch(pos, level, seed, result);
+  return selectBaselineFromSearch(pos, level, seed, result, style);
 }
 
 /** Beginner hint strictly grounded in separated `EvalTerms` deltas (Principle #4). */

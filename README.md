@@ -11,7 +11,7 @@ WebAssembly, with a TypeScript fallback engine in a Web Worker.
   Fischer increments, drag-and-drop, arrows, and wooden move audio.
   The bot confesses its plans: a dual-run honesty log records when a
   plan changed its move and what evaluation it gave up (capped at 75 cp).
-- **Tutor** — 64 lessons (16 each: Basics, Openings, Middlegame, Endgames) with
+- **Tutor** — 64 lessons (16 each: Basics, Openings, Middlegame, Endgames), rated puzzle trainer, mistake trainer with spaced repetition, opening explorer/repertoire, progress dashboard, analysis board with exact KQ/KR/KP tablebase, bot personalities, keyboard entry/premoves/high-contrast theme, PGN export with
   first-attempt confidence calibration and Look-Ahead Levels 1 and 2.
 - **Historic games** — 50 classic games (1834–2017) to study or spar
   from any position.

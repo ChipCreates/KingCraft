@@ -28,6 +28,8 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
 }) => {
   const game = useChessGame(archiveVersion);
   const [loadModalOpen, setLoadModalOpen] = useState(false);
+  const [moveText, setMoveText] = useState('');
+  const [moveError, setMoveError] = useState('');
 
   const sidebarTabsNode = (
     <div className="grid grid-cols-4 gap-1 p-1 bg-[#080D18] border border-[#2B3B59] rounded-md">
@@ -266,6 +268,51 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
             onFlipBoard={() => game.setFlipped((f) => !f)}
           />
         </div>
+
+        <form
+          className="w-full max-w-[560px] flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (game.submitTextMove(moveText)) {
+              setMoveText('');
+              setMoveError('');
+            } else {
+              setMoveError(`Could not play "${moveText}" — try SAN (Nf3) or UCI (g1f3).`);
+            }
+          }}
+        >
+          <input
+            value={moveText}
+            onChange={(e) => setMoveText(e.target.value)}
+            placeholder="Type a move (Nf3 or g1f3) — premoves queue while KingCraft thinks"
+            aria-label="Keyboard move entry"
+            className="flex-1 px-3 py-2 rounded-lg bg-[#0B1220] border border-[#2B3B59] text-sm"
+          />
+          <button type="submit" className="px-4 py-2 rounded-lg bg-[#E5B84B] text-[#0B1220] text-sm font-bold">
+            Play
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const blob = new Blob([game.currentPgn], { type: 'application/x-chess-pgn' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'kingcraft-game.pgn';
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="px-4 py-2 rounded-lg bg-[#16233C] border border-[#2B3B59] text-sm font-semibold"
+          >
+            Export PGN
+          </button>
+        </form>
+        {moveError && <p className="text-xs text-[#E5B84B]" aria-live="polite">{moveError}</p>}
+        {game.premove && (
+          <p className="text-xs text-[#9BB4D8]" aria-live="polite">
+            Premove queued — it plays when your turn arrives if still legal.
+          </p>
+        )}
 
         {/* Bottom Board Strip: Compact Move Preview + Show Arrows / Eval Switches + Coach Bar */}
         <div className="w-full max-w-[560px] bg-[#111B2E] border border-[#2B3B59] rounded-xl p-3 space-y-2.5">

@@ -8,6 +8,7 @@ import {
 import { analyzeGame, GameReviewReport } from './gameReview';
 import {
   chooseLevelMove,
+  StyleId,
   computeHint,
   getLevelConfig,
   HintDecision,
@@ -40,10 +41,11 @@ export interface PlayerMoveEvalResult {
 }
 
 export type WorkerRequest =
-  | ({ id: number; type: 'bot-move'; levelId: LevelId; seed: number } & PositionInput)
+  | ({ id: number; type: 'bot-move'; levelId: LevelId; seed: number; styleId?: StyleId } & PositionInput)
   | ({
       id: number;
       type: 'bot-move-planned';
+      styleId?: StyleId;
       levelId: LevelId;
       planState: PlanState;
       ply: number;
@@ -83,6 +85,7 @@ export type WorkerResponse =
   | {
       id: number;
       type: 'bot-move-planned';
+      styleId?: StyleId;
       planned: PlannedMoveDecision | null;
       runtime?: EngineRuntimeKind;
       error?: string;
@@ -237,11 +240,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
   if (req.type === 'bot-move') {
     const level = getLevelConfig(req.levelId);
-    const decision = chooseLevelMove(parsed.position, level, req.seed);
+    const decision = chooseLevelMove(parsed.position, level, req.seed, req.styleId ?? 'balanced');
     self.postMessage({ id: req.id, type: 'bot-move', decision, runtime } satisfies WorkerResponse);
   } else if (req.type === 'bot-move-planned') {
     const level = getLevelConfig(req.levelId);
-    const planned = choosePlannedMove(parsed.position, level, req.planState, req.ply, req.seed);
+    const planned = choosePlannedMove(parsed.position, level, req.planState, req.ply, req.seed, req.styleId ?? 'balanced');
     self.postMessage({
       id: req.id,
       type: 'bot-move-planned',

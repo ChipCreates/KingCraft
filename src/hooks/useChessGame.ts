@@ -173,6 +173,7 @@ export function useChessGame(archiveVersion: number) {
   const [pendingPromo, setPendingPromo] = useState<{ from: number; to: number } | null>(null);
 
   const [botThinking, setBotThinking] = useState<boolean>(false);
+  const [premove, setPremove] = useState<{ from: number; to: number } | null>(null);
   const [hintLoading, setHintLoading] = useState<boolean>(false);
   const [activeHint, setActiveHint] = useState<HintDecision | null>(null);
   const [outcome, setOutcome] = useState<GameOutcome | null>(null);
@@ -505,6 +506,7 @@ export function useChessGame(archiveVersion: number) {
           startFen,
           uciMoves: history.map((h) => moveUci(h.move)),
           levelId: activeLevelId,
+          styleId: settings.botStyle,
           planState,
           ply: plyNumber,
           seed: moveSeed,
@@ -867,6 +869,36 @@ export function useChessGame(archiveVersion: number) {
       selectedSquare,
     ]
   );
+
+  const submitTextMove = useCallback(
+    (text: string): boolean => {
+      const trimmed = text.trim();
+      if (!trimmed) return false;
+      const mv =
+        parseSan(displayedPosition, trimmed) ??
+        parseUciMove(displayedPosition, trimmed.toLowerCase());
+      if (!mv) return false;
+      if (boardInteractive) {
+        commitPlayerMove(mv);
+        return true;
+      }
+      if (settings.premoveEnabled && isViewingLive && !isPlayerTurn) {
+        setPremove({ from: mv.from, to: mv.to });
+        return true;
+      }
+      return false;
+    },
+    [boardInteractive, commitPlayerMove, displayedPosition, isPlayerTurn, isViewingLive, settings.premoveEnabled]
+  );
+
+  useEffect(() => {
+    if (!premove || !boardInteractive) return;
+    const mv = interactiveLegalMoves.find(
+      (m) => m.from === premove.from && m.to === premove.to && (!m.promotion || m.promotion === 'q')
+    );
+    setPremove(null);
+    if (mv) commitPlayerMove(mv);
+  }, [premove, boardInteractive, interactiveLegalMoves, commitPlayerMove]);
 
   const handleChoosePromotion = useCallback(
     (promo: PromotionChoice) => {
@@ -1411,6 +1443,9 @@ export function useChessGame(archiveVersion: number) {
     loadImportedPosition,
     handleSquareClick,
     handlePieceDrop,
+    submitTextMove,
+    premove,
+    setPremove,
     handleChoosePromotion,
     handleTakeBack,
     handleRequestHint,

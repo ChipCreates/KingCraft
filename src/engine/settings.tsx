@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { LevelId } from './opponent';
+import { LevelId, StyleId } from './opponent';
 
-export type BoardThemeId = 'tournament' | 'walnut' | 'slate';
+export type BoardThemeId = 'tournament' | 'walnut' | 'slate' | 'contrast';
 export type ColorPreference = 'w' | 'b' | 'random';
 export type TimeControlId =
   | 'unlimited'
@@ -78,6 +78,9 @@ export interface AppSettings {
   showLegalMoves: boolean;
   pieceAnimations: boolean;
   defaultLevelId: LevelId;
+  botStyle: StyleId;
+  premoveEnabled: boolean;
+  keyboardEntry: boolean;
   defaultColor: ColorPreference;
   timeControlId: TimeControlId;
   gameSeed: number;
@@ -91,6 +94,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showLegalMoves: true,
   pieceAnimations: true,
   defaultLevelId: 'casual',
+  botStyle: 'balanced',
+  premoveEnabled: true,
+  keyboardEntry: true,
   defaultColor: 'w',
   timeControlId: 'rapid-15-10',
   gameSeed: 2026,
@@ -152,6 +158,19 @@ export const BOARD_THEMES: Record<
     coordLight: 'text-[#395073]',
     coordDark: 'text-[#D8E5F8]',
   },
+  contrast: {
+    label: 'High Contrast (colorblind-safe)',
+    shortLabel: 'Contrast',
+    light: 'bg-[#FFFFFF]',
+    dark: 'bg-[#005AB5]',
+    lastLight: 'bg-[#FFC20A]',
+    lastDark: 'bg-[#DC3220]',
+    frameBg: 'bg-[#000000]',
+    frameBorder: 'border-[#000000]',
+    frameCoord: 'text-[#FFFFFF]',
+    coordLight: 'text-[#005AB5]',
+    coordDark: 'text-[#FFFFFF]',
+  },
 };
 
 const STORAGE_KEY = 'kingcraft_settings_v1';
@@ -170,7 +189,8 @@ export function loadAppSettings(): AppSettings {
       boardTheme:
         parsed.boardTheme === 'tournament' ||
         parsed.boardTheme === 'walnut' ||
-        parsed.boardTheme === 'slate'
+        parsed.boardTheme === 'slate' ||
+        parsed.boardTheme === 'contrast'
           ? parsed.boardTheme
           : DEFAULT_SETTINGS.boardTheme,
       showCoordinates:
@@ -203,6 +223,18 @@ export function loadAppSettings(): AppSettings {
         typeof parsed.gameSeed === 'number' && Number.isFinite(parsed.gameSeed)
           ? Math.max(0, Math.floor(parsed.gameSeed))
           : DEFAULT_SETTINGS.gameSeed,
+      botStyle:
+        typeof parsed.botStyle === 'string'
+          ? (parsed.botStyle as StyleId)
+          : DEFAULT_SETTINGS.botStyle,
+      premoveEnabled:
+        typeof parsed.premoveEnabled === 'boolean'
+          ? parsed.premoveEnabled
+          : DEFAULT_SETTINGS.premoveEnabled,
+      keyboardEntry:
+        typeof parsed.keyboardEntry === 'boolean'
+          ? parsed.keyboardEntry
+          : DEFAULT_SETTINGS.keyboardEntry,
       showLiveConfidencePrompt:
         typeof parsed.showLiveConfidencePrompt === 'boolean'
           ? parsed.showLiveConfidencePrompt

@@ -17,6 +17,8 @@ import {
   pickWeightedCandidate,
   runLevelSearch,
   selectBaselineFromSearch,
+  StyleId,
+  styleBonusCp,
 } from './opponent';
 import { CandidateMove, MATE_THRESHOLD } from './search';
 
@@ -382,7 +384,8 @@ export function choosePlannedMove(
   level: LevelConfig,
   prevState: PlanState,
   ply: number,
-  seed: number
+  seed: number,
+  style: StyleId = 'balanced'
 ): PlannedMoveDecision | null {
   const bot = pos.sideToMove;
   const beforeEval = evaluate(pos);
@@ -470,7 +473,7 @@ export function choosePlannedMove(
   if (!rawBest) return null;
 
   // Run #1: Baseline (no plan bonus), exact same seed
-  const baseline = selectBaselineFromSearch(pos, level, seed, searchRes);
+  const baseline = selectBaselineFromSearch(pos, level, seed, searchRes, style);
   if (!baseline) return null;
 
   let chosenCand: CandidateMove;
@@ -489,7 +492,7 @@ export function choosePlannedMove(
       if (evalSacrifice > tierPlanSacrificeCap) continue;
       if (baselineNotMated && c.scoreCp <= -MATE_THRESHOLD) continue;
 
-      const bonus = computePlanMoveBonus(pos, beforeEval, c, activePlan, bot);
+      const bonus = computePlanMoveBonus(pos, beforeEval, c, activePlan, bot) + styleBonusCp(pos, c, style);
       planScored.push({
         adj: { ...c, scoreCp: c.scoreCp + bonus },
         rawCp: c.scoreCp,
