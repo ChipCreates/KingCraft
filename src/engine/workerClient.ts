@@ -16,7 +16,7 @@ import {
   StyleId,
 } from './types';
 import { Level2Challenge } from './tutor';
-import type { EngineRuntimeKind } from './wasmBridge';
+import type { EngineRuntimeKind, TablebaseResult } from './wasmBridge';
 
 type PendingEntry = {
   expectedType: WorkerResponse['type'];
@@ -166,7 +166,8 @@ class EngineWorkerClient {
   private send<TRes extends WorkerResponse>(
     buildRequest: (id: number) => WorkerRequest,
     expectedType: TRes['type'],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    timeoutMs: number = WORKER_TIMEOUT_MS
   ): Promise<TRes | null> {
     this.lastOperation = expectedType;
     if (signal?.aborted) {
@@ -190,7 +191,7 @@ class EngineWorkerClient {
         this.lastOutcome = 'timeout';
         this.resetWorker(worker);
         resolve(null);
-      }, WORKER_TIMEOUT_MS);
+      }, timeoutMs);
       const onAbort = () => {
         // Cooperative cancellation, hard form: SharedArrayBuffer needs
         // COOP/COEP headers GitHub Pages cannot set, and a synchronous
@@ -338,6 +339,28 @@ class EngineWorkerClient {
       signal
     );
     return res?.evalResult ?? null;
+  }
+
+  /** Exact tablebase probe via Rust/WASM in the worker. First probe of a
+   * signature solves it there (seconds), so the timeout is generous.
+   * Null = no tablebase for this material, or engine unavailable
+   * (distinguish via isUnavailable()/getLastOutcome()). */
+  public async requestTablebase(
+    fen: string,
+    signal?: AbortSignal
+  ): Promise<TablebaseResult | null> {
+    if (signal?.aborted) return null;
+    if (!this.ensureWorker()) {
+      this.markUnavailable();
+      return null;
+    }
+    const res = await this.send<Extract<WorkerResponse, { type: 'tablebase' }>>(
+      (id) => ({ id, type: 'tablebase', fen }),
+      'tablebase',
+      signal,
+      180_000
+    );
+    return res?.result ?? null;
   }
 
   public async requestGameReview(

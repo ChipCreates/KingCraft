@@ -12,8 +12,7 @@ import {
   toFen,
 } from '../engine/core';
 import { formatEvalWhiteCp } from '../engine/gameReview';
-import { loadWasmEngine, TablebaseResult } from '../engine/wasmBridge';
-import { probeTablebaseExtra } from '../engine/tablebaseExtra';
+import { TablebaseResult } from '../engine/wasmBridge';
 import { engineWorkerClient } from '../engine/workerClient';
 
 interface CandidateLine {
@@ -81,33 +80,16 @@ export function AnalysisView() {
   const probeExact = async () => {
     setTablebase(null);
     setTablebaseMsg('Probing exact tablebase…');
-    // Let the probing state paint before the first (blocking) solve.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    let wasmUnavailable = false;
-    try {
-      const wasm = await loadWasmEngine();
-      if (wasm?.tablebase_json) {
-        const result = JSON.parse(wasm.tablebase_json(fen)) as TablebaseResult | null;
-        if (result) {
-          setTablebase(result);
-          setTablebaseMsg(null);
-          return;
-        }
-      } else {
-        wasmUnavailable = true;
-      }
-    } catch {
-      wasmUnavailable = true;
-    }
-    // KBN/KBB vs K is still solved by the TypeScript extra solver.
-    const extra = probeTablebaseExtra(pos);
-    if (extra) {
-      setTablebase(extra);
+    // Rust/WASM in the worker; first probe of a signature solves it there,
+    // so the main thread never blocks on the retrograde solve.
+    const result = await engineWorkerClient.requestTablebase(fen);
+    if (result) {
+      setTablebase(result);
       setTablebaseMsg(null);
       return;
     }
     setTablebaseMsg(
-      wasmUnavailable
+      engineWorkerClient.isUnavailable()
         ? 'Tablebase unavailable: the Rust/WASM engine could not be loaded.'
         : 'No exact tablebase for this material (KQ/KR/KP/KBN/KBB vs K only).'
     );

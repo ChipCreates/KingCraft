@@ -1,4 +1,6 @@
-//! Exact retrograde tablebase for KQvK, KRvK, KPvK (and KB/KN draws).
+//! Exact retrograde tablebase for KQvK, KRvK, KPvK (and KB/KN draws);
+//! KBNvK/KBBvK live in `tablebase_extra` and are dispatched from
+//! `probe_tablebase` below.
 //!
 //! Rust port of the former TypeScript solver (`src/engine/tablebase.ts`),
 //! preserving its algorithm, state indexing, scan/queue order, and
@@ -278,7 +280,7 @@ fn solve(kind: PieceKind) -> SolvedTable {
 }
 
 /// Probes the exact tablebase. Returns `None` unless the position is
-/// KvK or K + single piece vs K.
+/// KvK, K + single piece vs K, or KBN/KBB vs K.
 pub fn probe_tablebase(pos: &Position) -> Option<TablebaseResult> {
     if pos.bitboard(Color::White, PieceKind::King) == 0
         || pos.bitboard(Color::Black, PieceKind::King) == 0
@@ -303,6 +305,10 @@ pub fn probe_tablebase(pos: &Position) -> Option<TablebaseResult> {
             best_uci: None,
             signature: "KvK".to_string(),
         });
+    }
+    if pieces.len() == 2 {
+        // KBNvK / KBBvK exact solver (canonical symmetry retrograde).
+        return crate::tablebase_extra::probe_tablebase_extra(pos);
     }
     if pieces.len() != 1 {
         return None;

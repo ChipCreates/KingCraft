@@ -196,9 +196,11 @@ navigation, aria-posinset/setsize; ~20 of 80 rows mounted per panel instead
 of all 80 in both desktop sidebar and mobile drawer); repertoire drill loop
 (Repertoire tab in Train: due queue from saved lines, 1/3/7/21-day SRS,
 feedback, remove; pre-existing saved lines surface as due); tablebase
-coverage extended with exact KBNvK + KBBvK retrograde solver
-(`src/engine/tablebaseExtra.ts`, canonical symmetry states, on-demand solve
-+ cache, verified longest mates 33/19 via `scripts/check-tablebase.ts`);
+coverage extended with exact KBNvK + KBBvK retrograde solver (canonical
+symmetry states, on-demand solve + cache, verified longest mates 33/19);
+ported to Rust 2026-12-27 (`crates/chess-engine/src/tablebase_extra.rs`,
+worker `tablebase` op, TS solver deleted — last TS computation retired;
+checks via `scripts/check-tablebase.ts` -> Rust tests);
 puzzle pack expanded 126 -> 252 (`scripts/mine-puzzles.py`, forcing
 sequences from historic scores + lesson main lines, all solutions
 replay-validated legal/canonical SAN, FEN-deduped, ratings by documented

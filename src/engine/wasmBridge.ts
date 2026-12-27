@@ -49,8 +49,8 @@ export interface ChessWasmModule {
 }
 
 /**
- * Exact tablebase probe result from Rust `chess-engine` (KQ/KR/KP vs K,
- * KB/KN/KvK draws). Shape matches the former TypeScript solver's result.
+ * Exact tablebase probe result from Rust `chess-engine` (KQ/KR/KP/KBN/KBB
+ * vs K, KB/KN/KvK draws), computed in the worker via `tablebase_json`.
  */
 export interface TablebaseResult {
   wdl: 'win' | 'draw' | 'loss';

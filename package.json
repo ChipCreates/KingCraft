@@ -11,7 +11,8 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "tauri": "tauri",
-    "check-rules": "tsx scripts/check-rules.ts"
+    "check-rules": "tsx scripts/check-rules.ts",
+    "check-tablebase": "tsx scripts/check-tablebase.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

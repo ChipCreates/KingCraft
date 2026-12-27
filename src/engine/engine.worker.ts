@@ -11,7 +11,7 @@ import {
   StyleId,
 } from './types';
 import { Level2Challenge } from './tutor';
-import { ChessWasmModule, EngineRuntimeKind, loadWasmEngine } from './wasmBridge';
+import { ChessWasmModule, EngineRuntimeKind, loadWasmEngine, TablebaseResult } from './wasmBridge';
 
 export interface PositionInput {
   /** Direct FEN fallback when no move history is supplied (e.g., Engine Lab / Tutor puzzles). */
@@ -55,6 +55,7 @@ export type WorkerRequest =
       seed: number;
     } & PositionInput)
   | ({ id: number; type: 'evaluate' } & PositionInput)
+  | { id: number; type: 'tablebase'; fen: string }
   | {
       id: number;
       type: 'review-game';
@@ -111,6 +112,13 @@ export type WorkerResponse =
       id: number;
       type: 'evaluate';
       evalBreakdown: EvalBreakdown | null;
+      runtime?: EngineRuntimeKind;
+      error?: string;
+    }
+  | {
+      id: number;
+      type: 'tablebase';
+      result: TablebaseResult | null;
       runtime?: EngineRuntimeKind;
       error?: string;
     }
@@ -174,6 +182,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     else if (req.type === 'engine-move') post({ ...base, type: 'engine-move', result: null });
     else if (req.type === 'lookahead-l2') post({ ...base, type: 'lookahead-l2', challenge: null });
     else if (req.type === 'evaluate') post({ ...base, type: 'evaluate', evalBreakdown: null });
+    else if (req.type === 'tablebase') post({ ...base, type: 'tablebase', result: null });
     else if (req.type === 'review-game') post({ ...base, type: 'review-game', report: null });
     else post({ ...base, type: 'evaluate-player-move', evalResult: null });
   };
@@ -191,6 +200,16 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         error: err instanceof Error ? err.message : 'Review failed' });
     }
     return;
+  }
+
+  if (req.type === 'tablebase') {
+    // Exact tablebase probe (KQ/KR/KP/KBN/KBB vs K) in Rust; first probe
+    // of a signature solves it in the worker, never on the main thread.
+    const result = tryWasm<TablebaseResult | null>(() => wasm.tablebase_json!(req.fen));
+    if (result !== undefined) {
+      return post({ id: req.id, type: 'tablebase', result, runtime: 'wasm' });
+    }
+    return fail();
   }
 
   const [startFen, movesJson] = historyArgs(req);

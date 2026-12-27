@@ -274,7 +274,7 @@ fn snapshot(pos: &Position) -> GameSnapshotDto {
     }
 }
 
-/// Exact KQ/KR/KP-vs-K tablebase probe (Rust retrograde solver in
+/// Exact KQ/KR/KP/KBN/KBB-vs-K tablebase probe (Rust retrograde solver in
 /// `chess-engine`). `Ok(None)` for material outside the tablebase.
 pub fn tablebase_probe(fen: &str) -> Result<Option<TablebaseResult>, String> {
     let pos = Position::from_fen(fen).map_err(|e| e.to_string())?;
@@ -891,7 +891,7 @@ mod wasm_exports {
     }
 
     /// Exact tablebase probe: JSON `TablebaseResult` or `null` when the
-    /// material is outside KQ/KR/KP/KB/KN-vs-K.
+    /// material is outside KQ/KR/KP/KBN/KBB/KB/KN-vs-K.
     #[wasm_bindgen]
     pub fn tablebase_json(fen: &str) -> Result<String, JsValue> {
         let res = tablebase_probe(fen).map_err(|e| JsValue::from_str(&e))?;

@@ -73,7 +73,7 @@ Two ideas make KingCraft different:
 | **Learn** | 64 lessons (Basics / Openings / Middlegame / Endgames), confidence calibration, Look-Ahead Levels 1–2, traps from both sides |
 | **Train** | 126 rated puzzles mined from master games, mistake trainer with 1/3/7/21-day SRS, opening explorer + repertoire, progress dashboard |
 | **Historic** | 80 masterpieces (1834–computer age): replay, guess-the-move at the critical moment, or spar from any position |
-| **Analysis** | Multi-PV lines, eval graph, exact KQ/KR/KP tablebase, FEN loading |
+| **Analysis** | Multi-PV lines, eval graph, exact KQ/KR/KP/KBN/KBB tablebase, FEN loading |
 | **Engine Lab** | Live eval breakdown, perft, self-play gauntlets, lesson auditor — in the browser or via `chess-cli` |
 
 ![Historic games with fixed archive sidebar](docs-assets/screenshots/historic.png)
