@@ -28,6 +28,10 @@ const TAG_LABELS: Record<HistoricGameTag, string> = {
   endgame: 'Endgame',
 };
 
+// Estimated row heights for list virtualization (px, incl. gap).
+const ROW_H = 84;
+const EXPANDED_H = 392;
+
 export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
   open,
   games,
@@ -40,8 +44,13 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
   const [filter, setFilter] = useState<ArchiveFilter>('all');
   const [query, setQuery] = useState('');
   const [expandedGameId, setExpandedGameId] = useState<string | null>(selectedGameId);
-  const activeItemRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  // Virtualized list: only a window of rows is mounted (80 games x 2 panels
+  // otherwise). Row heights are estimates; rendered rows keep natural height
+  // between top/bottom spacers, so an expanded dossier can exceed its estimate
+  // without overlapping neighbours.
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportH, setViewportH] = useState(640);
 
   useEffect(() => {
     if (!open) return;
@@ -60,11 +69,22 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
+  // Scroll the selected game into the rendered window when it changes
+  // (pagination / selection), without scrollIntoView on unmounted rows.
   useEffect(() => {
-    const raf = window.requestAnimationFrame(() => {
-      activeItemRef.current?.scrollIntoView({ block: 'nearest' });
-    });
-    return () => window.cancelAnimationFrame(raf);
+    const idx = filteredGames.findIndex((g) => g.id === selectedGameId);
+    if (idx < 0) return;
+    const top = rowOffsets[idx] ?? 0;
+    // Panel mounts twice (desktop sidebar + mobile drawer); adjust whichever
+    // scroll container is actually visible.
+    for (const el of document.querySelectorAll<HTMLDivElement>('[data-archive-scroll]')) {
+      if (el.clientHeight === 0) continue;
+      if (top < el.scrollTop || top > el.scrollTop + el.clientHeight - ROW_H) {
+        el.scrollTop = Math.max(0, top - ROW_H);
+      }
+    }
+    // rowOffsets identity changes with filter/expand; selection is the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, selectedGameId]);
 
   const filteredGames = useMemo(() => {
@@ -83,6 +103,62 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
     const years = games.map((g) => g.year);
     return `${Math.min(...years)}–${Math.max(...years)}`;
   }, [games]);
+
+  const rowHeights = useMemo(
+    () => filteredGames.map((g) => (g.id === expandedGameId ? EXPANDED_H : ROW_H)),
+    [filteredGames, expandedGameId]
+  );
+  const rowOffsets = useMemo(() => {
+    const offsets: number[] = [];
+    let acc = 0;
+    for (const h of rowHeights) {
+      offsets.push(acc);
+      acc += h;
+    }
+    return offsets;
+  }, [rowHeights]);
+  const totalH = rowOffsets.length
+    ? rowOffsets[rowOffsets.length - 1] + rowHeights[rowHeights.length - 1]
+    : 0;
+  const OVERSCAN = 6;
+  let winStart = 0;
+  while (winStart < filteredGames.length && rowOffsets[winStart] + rowHeights[winStart] < scrollTop) winStart++;
+  winStart = Math.max(0, winStart - OVERSCAN);
+  let winEnd = winStart;
+  while (winEnd < filteredGames.length && rowOffsets[winEnd] < scrollTop + viewportH) winEnd++;
+  winEnd = Math.min(filteredGames.length, winEnd + OVERSCAN);
+  const visibleGames = filteredGames.slice(winStart, winEnd);
+  const spacerTop = winStart > 0 ? rowOffsets[winStart] : 0;
+  const spacerBottom = winEnd < filteredGames.length ? totalH - rowOffsets[winEnd] : 0;
+
+  const onListScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    setScrollTop(el.scrollTop);
+    if (el.clientHeight > 0 && Math.abs(el.clientHeight - viewportH) > 4) {
+      setViewportH(el.clientHeight);
+    }
+  };
+
+  // Arrow-key navigation between mounted row headers; scrolling follows focus.
+  const onListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-archive-index]');
+    if (!target) return;
+    const idx = Number(target.dataset.archiveIndex);
+    const nextIdx = e.key === 'ArrowDown' ? idx + 1 : idx - 1;
+    if (nextIdx < 0 || nextIdx >= filteredGames.length) return;
+    e.preventDefault();
+    const container = e.currentTarget;
+    const top = rowOffsets[nextIdx] ?? 0;
+    if (top < container.scrollTop || top > container.scrollTop + container.clientHeight - ROW_H) {
+      container.scrollTop = Math.max(0, top - ROW_H);
+    }
+    window.requestAnimationFrame(() => {
+      container
+        .querySelector<HTMLElement>(`[data-archive-index="${nextIdx}"]`)
+        ?.focus();
+    });
+  };
 
   const handleToggleExpand = (gameId: string) => {
     setExpandedGameId((prev) => (prev === gameId ? null : gameId));
@@ -191,7 +267,14 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
         </div>
 
         {/* Scrollable Vertical Expandable Game List */}
-        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
+        <div
+          data-archive-scroll="true"
+          onScroll={onListScroll}
+          onKeyDown={onListKeyDown}
+          role="list"
+          aria-label={`${filteredGames.length} master games`}
+          className="flex-1 overflow-y-auto px-3 py-3"
+        >
           {filteredGames.length === 0 ? (
             <div className="py-10 px-4 text-center space-y-2">
               <p className="text-xs font-semibold text-[#F2F5FA]">No matching master games</p>
@@ -210,7 +293,10 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
               </button>
             </div>
           ) : (
-            filteredGames.map((game) => {
+            <>
+              <div aria-hidden="true" style={{ height: spacerTop }} />
+              {visibleGames.map((game, vi) => {
+              const gameIndex = winStart + vi;
               const isLoaded = game.id === selectedGameId;
               const isExpanded = game.id === expandedGameId;
               const moveCount = Math.ceil(game.moves.length / 2);
@@ -219,8 +305,10 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
               return (
                 <div
                   key={game.id}
-                  ref={isLoaded ? activeItemRef : undefined}
-                  className={`rounded-lg border transition-colors ${
+                  role="listitem"
+                  aria-posinset={gameIndex + 1}
+                  aria-setsize={filteredGames.length}
+                  className={`mb-2 rounded-lg border transition-colors ${
                     isLoaded
                       ? 'bg-[#17243D] border-[#E5B84B]'
                       : isExpanded
@@ -231,6 +319,7 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
                   {/* Accordion Header Row */}
                   <button
                     type="button"
+                    data-archive-index={gameIndex}
                     aria-expanded={isExpanded}
                     onClick={() => handleToggleExpand(game.id)}
                     className="w-full text-left px-3 py-2.5 flex items-start justify-between gap-2 cursor-pointer"
@@ -340,7 +429,9 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
                   )}
                 </div>
               );
-            })
+              })}
+              <div aria-hidden="true" style={{ height: spacerBottom }} />
+            </>
           )}
         </div>
     </>
