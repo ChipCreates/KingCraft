@@ -672,16 +672,18 @@ export const HistoricGamesView: React.FC<HistoricGamesViewProps> = ({
 
   return (
     <>
-      <HistoricArchiveDrawer
-        open={archiveOpen}
-        games={HISTORIC_GAMES}
-        selectedGameId={selectedGame.id}
-        onSelectGame={resetForGame}
-        onClose={() => setArchiveOpen(false)}
-      />
+      <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)_300px] xl:grid-cols-[340px_minmax(0,1fr)_320px] gap-4 xl:gap-5 items-start">
+        <HistoricArchiveDrawer
+          open={archiveOpen}
+          games={HISTORIC_GAMES}
+          selectedGameId={selectedGame.id}
+          onSelectGame={resetForGame}
+          onClose={() => setArchiveOpen(false)}
+          selectedIndex={selectedGameIndex}
+          onStepGame={stepHistoricGame}
+        />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] gap-4 xl:gap-5 items-start">
-        {/* MAIN COLUMN: Archive Trigger Header + Walnut Wood-Framed Board + Playback Bar */}
+        {/* MAIN COLUMN: Walnut Wood-Framed Board + Playback Bar */}
         <section
           aria-label="Historic board playback"
           className="flex flex-col items-center gap-3 min-w-0"
@@ -693,7 +695,7 @@ export const HistoricGamesView: React.FC<HistoricGamesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setArchiveOpen(true)}
-                  className="inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#EFC663] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                  className="lg:hidden inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#EFC663] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0"
                 >
                   <BookOpen className="w-3.5 h-3.5 shrink-0" />
                   <span>Select Historical Game</span>
@@ -702,26 +704,6 @@ export const HistoricGamesView: React.FC<HistoricGamesViewProps> = ({
                   </span>
                 </button>
 
-                <div className="inline-flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => stepHistoricGame(-1)}
-                    title="Previous master game"
-                    aria-label="Previous master game"
-                    className="w-8 h-8 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#B4C0D4] hover:text-[#F2F5FA] hover:bg-[#1E2E4D] flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => stepHistoricGame(1)}
-                    title="Next master game"
-                    aria-label="Next master game"
-                    className="w-8 h-8 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#B4C0D4] hover:text-[#F2F5FA] hover:bg-[#1E2E4D] flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">

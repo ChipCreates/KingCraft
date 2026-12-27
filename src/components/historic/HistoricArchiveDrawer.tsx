@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, Play, Search, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Play, Search, X } from 'lucide-react';
 import { HistoricGame, HistoricGameTag } from '../../engine/historicGames';
 
 export type ArchiveFilter = 'all' | HistoricGameTag | 'black-wins';
@@ -10,6 +10,8 @@ interface HistoricArchiveDrawerProps {
   selectedGameId: string;
   onSelectGame: (game: HistoricGame) => void;
   onClose: () => void;
+  selectedIndex: number;
+  onStepGame: (delta: -1 | 1) => void;
 }
 
 const FILTER_OPTIONS: { id: ArchiveFilter; label: string }[] = [
@@ -32,6 +34,8 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
   selectedGameId,
   onSelectGame,
   onClose,
+  selectedIndex,
+  onStepGame,
 }) => {
   const [filter, setFilter] = useState<ArchiveFilter>('all');
   const [query, setQuery] = useState('');
@@ -57,7 +61,6 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
   }, [open, onClose]);
 
   useEffect(() => {
-    if (!open) return;
     const raf = window.requestAnimationFrame(() => {
       activeItemRef.current?.scrollIntoView({ block: 'nearest' });
     });
@@ -85,28 +88,8 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
     setExpandedGameId((prev) => (prev === gameId ? null : gameId));
   };
 
-  return (
-    <div
-      aria-hidden={!open}
-      className={`fixed inset-0 z-50 transition-opacity duration-200 ${
-        open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-      }`}
-    >
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        className="absolute inset-0 bg-[#04070E]/75 backdrop-blur-[2px]"
-      />
-
-      {/* Left Fly-Out Sidebar Panel */}
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label="Master Archive game selector"
-        className={`absolute inset-y-0 left-0 w-[min(420px,94vw)] bg-[#111B2E] border-r border-[#2B3B59] shadow-2xl flex flex-col transition-transform duration-200 ease-out ${
-          open ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
+  const panel = (
+    <>
         {/* Header */}
         <div className="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-[#2B3B59] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -124,9 +107,34 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close Master Archive"
-            className="w-8 h-8 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#B4C0D4] hover:text-[#F2F5FA] hover:bg-[#1E2E4D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="lg:hidden w-8 h-8 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#B4C0D4] hover:text-[#F2F5FA] hover:bg-[#1E2E4D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Game pagination */}
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#2B3B59] shrink-0 bg-[#0D1627]">
+          <button
+            type="button"
+            onClick={() => onStepGame(-1)}
+            title="Previous master game"
+            aria-label="Previous master game"
+            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#17243D] border border-[#2B3B59] text-xs font-semibold text-[#B4C0D4] hover:text-[#F2F5FA] hover:bg-[#1E2E4D] transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" /> Prev
+          </button>
+          <span className="font-mono text-xs tabular-nums text-[#E5B84B]">
+            {selectedIndex + 1} / {games.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => onStepGame(1)}
+            title="Next master game"
+            aria-label="Next master game"
+            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#17243D] border border-[#2B3B59] text-xs font-semibold text-[#B4C0D4] hover:text-[#F2F5FA] hover:bg-[#1E2E4D] transition-colors cursor-pointer"
+          >
+            Next <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
@@ -335,7 +343,38 @@ export const HistoricArchiveDrawer: React.FC<HistoricArchiveDrawerProps> = ({
             })
           )}
         </div>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop: fixed left sidebar, always visible and scrollable */}
+      <aside
+        aria-label="Master Archive game list"
+        className="hidden lg:flex flex-col bg-[#111B2E] border border-[#2B3B59] rounded-xl overflow-hidden lg:sticky lg:top-4 lg:h-[calc(100vh-7rem)] min-w-0"
+      >
+        {panel}
       </aside>
-    </div>
+
+      {/* Mobile: fly-out drawer */}
+      <div
+        aria-hidden={!open}
+        className={`lg:hidden fixed inset-0 z-50 transition-opacity duration-200 ${
+          open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        <div onClick={onClose} className="absolute inset-0 bg-[#04070E]/75 backdrop-blur-[2px]" />
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label="Master Archive game selector"
+          className={`absolute inset-y-0 left-0 w-[min(420px,94vw)] bg-[#111B2E] border-r border-[#2B3B59] shadow-2xl flex flex-col transition-transform duration-200 ease-out ${
+            open ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          {panel}
+        </aside>
+      </div>
+    </>
   );
 };
