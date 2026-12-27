@@ -12,7 +12,8 @@ import {
   toFen,
 } from '../engine/core';
 import { formatEvalWhiteCp } from '../engine/gameReview';
-import { probeTablebase, TablebaseResult } from '../engine/tablebase';
+import { loadWasmEngine, TablebaseResult } from '../engine/wasmBridge';
+import { probeTablebaseExtra } from '../engine/tablebaseExtra';
 import { engineWorkerClient } from '../engine/workerClient';
 
 interface CandidateLine {
@@ -34,6 +35,7 @@ export function AnalysisView() {
   const [fenInput, setFenInput] = useState('');
   const [flipped, setFlipped] = useState(false);
   const [tablebase, setTablebase] = useState<TablebaseResult | null>(null);
+  const [tablebaseMsg, setTablebaseMsg] = useState<string | null>(null);
 
   const fen = toFen(pos);
   const legal = useMemo(() => legalMoves(pos), [pos]);
@@ -68,12 +70,48 @@ export function AnalysisView() {
         });
       }
       setTablebase(null); // exact probe is on-demand (first solve is cached)
+      setTablebaseMsg(null);
     })();
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen]);
+
+  const probeExact = async () => {
+    setTablebase(null);
+    setTablebaseMsg('Probing exact tablebase…');
+    // Let the probing state paint before the first (blocking) solve.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    let wasmUnavailable = false;
+    try {
+      const wasm = await loadWasmEngine();
+      if (wasm?.tablebase_json) {
+        const result = JSON.parse(wasm.tablebase_json(fen)) as TablebaseResult | null;
+        if (result) {
+          setTablebase(result);
+          setTablebaseMsg(null);
+          return;
+        }
+      } else {
+        wasmUnavailable = true;
+      }
+    } catch {
+      wasmUnavailable = true;
+    }
+    // KBN/KBB vs K is still solved by the TypeScript extra solver.
+    const extra = probeTablebaseExtra(pos);
+    if (extra) {
+      setTablebase(extra);
+      setTablebaseMsg(null);
+      return;
+    }
+    setTablebaseMsg(
+      wasmUnavailable
+        ? 'Tablebase unavailable: the Rust/WASM engine could not be loaded.'
+        : 'No exact tablebase for this material (KQ/KR/KP/KBN/KBB vs K only).'
+    );
+  };
 
   const play = (san: string) => {
     const mv = parseSan(pos, san);
@@ -175,14 +213,20 @@ export function AnalysisView() {
           ))}
         </div>
         <button
-          onClick={() => setTablebase(probeTablebase(pos))}
+          onClick={() => void probeExact()}
           className="px-4 py-2 rounded-lg bg-[#16233C] border border-[#E5B84B]/50 text-sm font-semibold"
         >
-          Probe tablebase (KQ/KR/KP vs K, exact)
+          Probe tablebase (KQ/KR/KP/KBN/KBB vs K, exact)
         </button>
+        <p className="text-xs text-[#9BB4D8]">
+          Exact retrograde solver, computed on-device on first probe of each
+          signature and cached. KBN/KBB first solve can take a while on
+          low-end hardware.
+        </p>
+        {tablebaseMsg && <p className="text-sm text-[#9BB4D8]">{tablebaseMsg}</p>}
         {tablebase && (
           <div className="rounded-xl bg-[#101B30] border border-[#E5B84B]/40 p-4">
-            <h3 className="font-bold text-[#E5B84B]">Tablebase (exact)</h3>
+            <h3 className="font-bold text-[#E5B84B]">Tablebase (exact) · {tablebase.signature}</h3>
             <p className="text-sm mt-1">
               {tablebase.wdl === 'draw'
                 ? 'Draw with perfect play.'
