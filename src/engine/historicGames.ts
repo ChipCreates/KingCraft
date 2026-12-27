@@ -1,8 +1,9 @@
-// Curated set of 50 iconic historical master games (1834–2023, public-domain game scores;
+// Curated set of 80 iconic historical master games (1834–2023, public-domain game scores;
 // original plain-language commentary CC BY-SA 4.0 for KingCraft).
 
 import { Color, makeMove, Move, parseSan, Position, startPosition } from './core';
 import { HISTORIC_GAMES_EXTENDED } from './historicGamesExtended';
+import { HISTORIC_GAMES_MORE } from './historicGamesMore';
 
 export type HistoricGameTag = 'tactical' | 'positional' | 'endgame';
 
@@ -728,7 +729,7 @@ const [OPERA_GAME, ...OTHER_CORE_GAMES] = CORE_HISTORIC_GAMES;
 
 export const HISTORIC_GAMES: HistoricGame[] = [
   OPERA_GAME,
-  ...[...OTHER_CORE_GAMES, ...HISTORIC_GAMES_EXTENDED].sort((a, b) => a.year - b.year),
+  ...[...OTHER_CORE_GAMES, ...HISTORIC_GAMES_EXTENDED, ...HISTORIC_GAMES_MORE].sort((a, b) => a.year - b.year),
 ];
 
 export function replayHistoricGame(game: HistoricGame): {
