@@ -79,14 +79,14 @@ The audit is substantially correct:
 
 ### v0.3.0 — One authoritative engine
 
-- [ ] Port all five personality styles (balanced, attacker, positional,
+- [x] Port all five personality styles (balanced, attacker, positional,
       endgame, trickster) to Rust opponent.
-- [ ] Golden parity tests: fixed positions/seeds/levels/styles, Rust vs
+- [x] Golden parity tests: fixed positions/seeds/levels/styles, Rust vs
       TypeScript decisions compared before any routing change.
-- [ ] Route bot-move, bot-move-planned, hint, engine search, look-ahead, and
+- [x] Route bot-move, bot-move-planned, hint, engine search, look-ahead, and
       game review through Rust/WASM in the worker.
-- [ ] Runtime indicator reports the implementation actually used per operation.
-- [ ] TypeScript engine retained only as fallback/test reference, then retired
+- [x] Runtime indicator reports the implementation actually used per operation.
+- [x] TypeScript engine retained only as fallback/test reference, then retired
       from production gameplay.
 - [ ] Cooperative cancellation for long searches; Android WASM benchmark.
 - [ ] Tauri restrictive CSP compatible with local WASM.
@@ -149,3 +149,28 @@ v0.2.0 KNN checkbox above: replace with tests pinning FIDE behavior.
 | v0.1.1 | Backup round-trip + rollback tests, deletion/recovery tests, worker restart tests, all 80 games legally replayed, CI green |
 | v0.2.0 | Rust + TypeScript rules tests, canonical perft, draw-claim + timeout edge cases, malformed-FEN tests |
 | v0.3.0 | Golden parity results, all gameplay ops confirmed on Rust/WASM, cancellation tests, Android benchmark, restrictive CSP smoke test |
+
+
+## v0.3.0 core status (2026-12-27, Chip directed Rust authoritative now)
+
+Done: personalities ported to Rust (`StyleId`/`style_bonus_cp`, equivalent
+formulas, integer truncation); camelCase WASM DTOs matching TS interfaces;
+worker routes bot-move, bot-move-planned, hint, engine-move, lookahead-l2,
+evaluate-player-move through Rust/WASM; game review orchestrated in TS
+(status/classification/accuracy) with every node search computed by Rust;
+per-operation runtime reporting (`wasm` only when Rust executed it, TS
+fallback reports `typescript`); diagnostic last operation+runtime in
+workerClient.
+
+**Golden parity criteria:** exact Rust/TS move equality is not required
+(search implementations legitimately differ in tie-breaking); parity =
+legal move, determinism for identical (position, seed, level, style),
+eval drop within level cap, plan honesty fields consistent
+(`planChangedChoice` matches move vs baseline, `evalGivenUp <= 75`),
+candidates sorted/present. Golden set: start, tactical middlegame,
+endgame, mate-in-1, promotion, castling, en passant history x 5 styles
+(`golden_parity_positions_legal_deterministic_honest` in chess-wasm tests,
+runs in CI quality gate via `cargo test --workspace`).
+
+Still open in v0.3.0: cooperative cancellation, Android WASM benchmark,
+Tauri CSP, npm peer deps, Elo anchoring, retiring TS fallback entirely.

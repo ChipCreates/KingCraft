@@ -103,9 +103,16 @@ Rust workspace (7 crates): `chess-core` (FIDE rules, bitboards,
 incremental Zobrist) → `chess-engine` (alpha-beta, PVS, SEE with
 X-ray, null-move pruning, LMR, tapered eval) → `chess-opponent` /
 `chess-tutor` → `chess-store` / `chess-wasm` / `chess-cli`. Front end
-is React 19 + Vite + TypeScript; the WASM engine runs in a Web Worker
-with a TypeScript fallback engine. Desktop and Android builds wrap
-the same app in Tauri 2 (`src-tauri/`).
+is React 19 + Vite + TypeScript for presentation and orchestration only.
+**Rust is the single authoritative production engine**: compiled to WASM
+it executes every gameplay operation in the Web Worker (bot moves,
+confessed plans, personalities, hints, search, look-ahead, player-move
+evaluation, and the search behind game review), and the same Rust crates
+power the CLI. Each worker response reports the runtime that actually
+executed that operation. A TypeScript engine remains only as a fallback
+for environments where WASM is unavailable, and reports itself as
+`typescript` when used. Desktop and Android builds wrap the same app in
+Tauri 2 (`src-tauri/`).
 
 ## Downloads & releases
 

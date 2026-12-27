@@ -117,6 +117,7 @@ class EngineWorkerClient {
 
     const worker = this.ensureWorker();
     if (!worker) {
+      this.runtime = 'typescript';
       this.lastOutcome = 'unavailable';
       return Promise.resolve(null);
     }
@@ -152,6 +153,8 @@ class EngineWorkerClient {
             this.lastOutcome = (res as { error?: string }).error
               ? 'invalid-request'
               : 'success';
+            // Per-operation runtime: implementation that actually executed it.
+            if (res.runtime) this.runtime = res.runtime;
           }
           resolve((res as TRes | null) ?? null);
         },
@@ -176,6 +179,7 @@ class EngineWorkerClient {
     if (signal?.aborted) return null;
     const worker = this.ensureWorker();
     if (!worker) {
+      this.runtime = 'typescript';
       const pos = this.resolvePositionSync(params);
       if (!pos) return null;
       return chooseLevelMove(pos, getLevelConfig(params.levelId), params.seed, params.styleId ?? 'balanced');
@@ -201,6 +205,7 @@ class EngineWorkerClient {
     if (signal?.aborted) return null;
     const worker = this.ensureWorker();
     if (!worker) {
+      this.runtime = 'typescript';
       const pos = this.resolvePositionSync(params);
       if (!pos) return null;
       return choosePlannedMove(
@@ -227,6 +232,7 @@ class EngineWorkerClient {
     if (signal?.aborted) return null;
     const worker = this.ensureWorker();
     if (!worker) {
+      this.runtime = 'typescript';
       const pos = this.resolvePositionSync(params);
       if (!pos) return null;
       return computeHint(pos, params.seed);
@@ -246,6 +252,7 @@ class EngineWorkerClient {
     if (signal?.aborted) return null;
     const worker = this.ensureWorker();
     if (!worker) {
+      this.runtime = 'typescript';
       const pos = this.resolvePositionSync(params);
       if (!pos) return null;
       return search(
@@ -269,6 +276,7 @@ class EngineWorkerClient {
     if (signal?.aborted) return null;
     const worker = this.ensureWorker();
     if (!worker) {
+      this.runtime = 'typescript';
       const pos = this.resolvePositionSync(params);
       if (!pos) return null;
       return computeLevel2Challenge(pos, params.seed);
@@ -288,6 +296,7 @@ class EngineWorkerClient {
     if (signal?.aborted) return null;
     const worker = this.ensureWorker();
     if (!worker) {
+      this.runtime = 'typescript';
       const pos = this.resolvePositionSync(params);
       if (!pos) return null;
       const playedMv = parseUciMove(pos, params.playedMoveUci);
@@ -319,6 +328,7 @@ class EngineWorkerClient {
     if (signal?.aborted) return null;
     const worker = this.ensureWorker();
     if (!worker) {
+      this.runtime = 'typescript';
       return analyzeGame(params.startFen, params.uciMoves, params.seed);
     }
     const res = await this.send<Extract<WorkerResponse, { type: 'review-game' }>>(

@@ -4,28 +4,39 @@
  * Uses Vite's `import.meta.glob` so:
  * - When `npm run build:wasm` has populated `src/wasm-pkg/chess_wasm.js`, the Worker
  *   automatically initializes and executes the compiled Rust bitboard WASM binary.
- * - When `src/wasm-pkg` is not built in the current environment, Vite bundles cleanly
- *   and the Worker falls back seamlessly to the parity-verified TypeScript engine.
+ * - Rust/WASM is the single authoritative production engine. When `src/wasm-pkg`
+ *   is not built or WASM is unavailable, the Worker falls back to the TypeScript
+ *   engine and reports runtime 'typescript' for that operation.
  */
 
 export interface ChessWasmModule {
   default: () => Promise<unknown>;
   list_levels_json?: () => string;
+  bot_move_json?: (
+    startFen: string,
+    uciMovesJson: string,
+    levelId: string,
+    seed: number,
+    styleId: string
+  ) => string;
   bot_move_with_plan_json?: (
     startFen: string,
     uciMovesJson: string,
     levelId: string,
     planStateJson: string,
     ply: number,
-    seed: number
+    seed: number,
+    styleId: string
   ) => string;
+  lookahead_l2_json?: (startFen: string, uciMovesJson: string, seed: number) => string;
   compute_hint_json?: (startFen: string, uciMovesJson: string, seed: number) => string;
   search_position_json?: (
     startFen: string,
     uciMovesJson: string,
     maxDepth: number,
     maxNodes: number,
-    seed: number
+    seed: number,
+    rootWindowMargin: number
   ) => string;
   store_statement_json?: (op: string, payloadJson: string) => string;
   evaluate_player_move_json?: (

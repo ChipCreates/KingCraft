@@ -1,11 +1,13 @@
 import {
+  gameStatus,
   movesEqual,
   parseFen,
   parseUciMove,
   positionFromMoveHistory,
   Position,
+  toFen,
 } from './core';
-import { analyzeGame, GameReviewReport } from './gameReview';
+import { analyzeGame, GameReviewReport, ReviewNodeEvaluator } from './gameReview';
 import {
   chooseLevelMove,
   StyleId,
@@ -18,12 +20,7 @@ import {
 import { choosePlannedMove, PlannedMoveDecision, PlanState } from './plans';
 import { search, SearchResult } from './search';
 import { computeLevel2Challenge, Level2Challenge } from './tutor';
-import {
-  ChessWasmModule,
-  EngineRuntimeKind,
-  getActiveEngineRuntime,
-  loadWasmEngine,
-} from './wasmBridge';
+import { ChessWasmModule, EngineRuntimeKind, loadWasmEngine } from './wasmBridge';
 
 export interface PositionInput {
   /** Direct FEN fallback when no move history is supplied (e.g., Engine Lab / Tutor puzzles). */
@@ -135,190 +132,207 @@ function resolvePosition(
   return parseFen(req.fen);
 }
 
-/**
- * Attempts to fulfill `evaluate-player-move` via compiled `chess-wasm` if present.
- * Returns `undefined` when WASM isn't loaded or doesn't expose the method so TS runs cleanly.
- */
-function tryWasmEvaluatePlayerMove(
-  wasm: ChessWasmModule | null,
-  req: Extract<WorkerRequest, { type: 'evaluate-player-move' }>
-): PlayerMoveEvalResult | null | undefined {
-  if (!wasm?.evaluate_player_move_json) return undefined;
+// ---------------------------------------------------------------------------
+// Rust/WASM is the single authoritative production engine (v0.3.0). Every
+// operation below routes through chess-wasm when available and reports
+// runtime 'wasm' only when Rust actually executed it; the TypeScript engine
+// is fallback-only and reports 'typescript'.
+// ---------------------------------------------------------------------------
+
+function historyArgs(req: PositionInput): [string, string] {
+  return [req.startFen ?? req.fen, JSON.stringify(req.uciMoves ?? [])];
+}
+
+function tryWasm<T>(fn: (() => string) | undefined): T | undefined {
+  if (!fn) return undefined;
   try {
-    const startFen = req.startFen ?? req.fen;
-    const movesJson = JSON.stringify(req.uciMoves ?? []);
-    const raw = wasm.evaluate_player_move_json(startFen, movesJson, req.playedMoveUci, req.seed >>> 0);
-    const parsed = JSON.parse(raw) as {
-      played_san: string;
-      best_san: string;
-      drop_cp: number;
-      solid: boolean;
-    } | null;
-    if (!parsed) return null;
-    return {
-      playedSan: parsed.played_san,
-      bestSan: parsed.best_san,
-      dropCp: parsed.drop_cp,
-      solid: parsed.solid,
-    };
+    return JSON.parse(fn()) as T;
   } catch {
     return undefined;
   }
 }
 
+function wasmReviewEvaluator(wasm: ChessWasmModule): ReviewNodeEvaluator | undefined {
+  if (!wasm.search_position_json) return undefined;
+  const searchJson = wasm.search_position_json;
+  return (pos, _idx, maxDepth, maxNodes, seed) => {
+    // Orchestration (status/classification) in TS; search computed by Rust.
+    // Position FEN loses repetition history, acceptable for review evals and
+    // identical to the former TS review which searched each node position.
+    const st = gameStatus(pos);
+    if (st.kind === 'Checkmate') {
+      return { whiteCp: st.winner === 'w' ? 10_000 : -10_000, bestSan: '', bestUci: '' };
+    }
+    if (st.kind === 'Draw') return { whiteCp: 0, bestSan: '', bestUci: '' };
+    const raw = searchJson(toFen(pos), '[]', maxDepth, maxNodes, seed >>> 0, 120);
+    const res = JSON.parse(raw) as SearchResult;
+    const best = res.candidates[0];
+    const bestScoreCp = best?.scoreCp ?? res.staticEval.sideToMoveCp;
+    const whiteCp = pos.sideToMove === 'w' ? bestScoreCp : -bestScoreCp;
+    const bestUci = best
+      ? `${'abcdefgh'[best.mv.from % 8]}${Math.floor(best.mv.from / 8) + 1}${'abcdefgh'[best.mv.to % 8]}${Math.floor(best.mv.to / 8) + 1}${best.mv.promotion ?? ''}`
+      : '';
+    return { whiteCp, bestSan: best?.san ?? '', bestUci };
+  };
+}
+
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const req = event.data;
   const wasm = await loadWasmEngine();
-  const runtime = getActiveEngineRuntime();
+  const post = (res: WorkerResponse) => self.postMessage(res);
 
   if (req.type === 'review-game') {
-    const report = analyzeGame(req.startFen, req.uciMoves, req.seed);
-    self.postMessage({
-      id: req.id,
-      type: 'review-game',
-      report,
-      runtime,
-      error: report ? undefined : 'Failed to parse game for review',
-    } satisfies WorkerResponse);
-    return;
-  }
-
-  const parsed = resolvePosition(req);
-
-  if (!parsed.ok) {
-    if (req.type === 'bot-move') {
-      self.postMessage({
+    const evaluator = wasm ? wasmReviewEvaluator(wasm) : undefined;
+    try {
+      const report = analyzeGame(req.startFen, req.uciMoves, req.seed, evaluator);
+      post({
         id: req.id,
-        type: 'bot-move',
-        decision: null,
-        runtime,
-        error: parsed.error,
-      } satisfies WorkerResponse);
-    } else if (req.type === 'bot-move-planned') {
-      self.postMessage({
+        type: 'review-game',
+        report,
+        runtime: evaluator ? 'wasm' : 'typescript',
+        error: report ? undefined : 'Failed to parse game for review',
+      });
+    } catch (err) {
+      post({
         id: req.id,
-        type: 'bot-move-planned',
-        planned: null,
-        runtime,
-        error: parsed.error,
-      } satisfies WorkerResponse);
-    } else if (req.type === 'hint') {
-      self.postMessage({
-        id: req.id,
-        type: 'hint',
-        hint: null,
-        runtime,
-        error: parsed.error,
-      } satisfies WorkerResponse);
-    } else if (req.type === 'engine-move') {
-      self.postMessage({
-        id: req.id,
-        type: 'engine-move',
-        result: null,
-        runtime,
-        error: parsed.error,
-      } satisfies WorkerResponse);
-    } else if (req.type === 'lookahead-l2') {
-      self.postMessage({
-        id: req.id,
-        type: 'lookahead-l2',
-        challenge: null,
-        runtime,
-        error: parsed.error,
-      } satisfies WorkerResponse);
-    } else {
-      self.postMessage({
-        id: req.id,
-        type: 'evaluate-player-move',
-        evalResult: null,
-        runtime,
-        error: parsed.error,
-      } satisfies WorkerResponse);
+        type: 'review-game',
+        report: null,
+        runtime: evaluator ? 'wasm' : 'typescript',
+        error: err instanceof Error ? err.message : 'Review failed',
+      });
     }
     return;
   }
 
+  const [startFen, movesJson] = historyArgs(req);
+  const seed = req.seed >>> 0;
+
+  // --- Rust/WASM production paths ---
+  if (wasm) {
+    if (req.type === 'bot-move' && wasm.bot_move_json) {
+      const decision = tryWasm<LevelMoveDecision>(() =>
+        wasm.bot_move_json!(startFen, movesJson, req.levelId, seed, req.styleId ?? 'balanced')
+      );
+      if (decision) return post({ id: req.id, type: 'bot-move', decision, runtime: 'wasm' });
+    } else if (req.type === 'bot-move-planned' && wasm.bot_move_with_plan_json) {
+      const planned = tryWasm<PlannedMoveDecision>(() =>
+        wasm.bot_move_with_plan_json!(
+          startFen, movesJson, req.levelId, JSON.stringify(req.planState),
+          req.ply, seed, req.styleId ?? 'balanced'
+        )
+      );
+      if (planned) {
+        return post({ id: req.id, type: 'bot-move-planned', planned, runtime: 'wasm' });
+      }
+    } else if (req.type === 'hint' && wasm.compute_hint_json) {
+      const hint = tryWasm<HintDecision>(() => wasm.compute_hint_json!(startFen, movesJson, seed));
+      if (hint) return post({ id: req.id, type: 'hint', hint, runtime: 'wasm' });
+    } else if (req.type === 'engine-move' && wasm.search_position_json) {
+      const started = performance.now();
+      const result = tryWasm<SearchResult>(() =>
+        wasm.search_position_json!(startFen, movesJson, req.maxDepth, req.maxNodes, seed, -1)
+      );
+      if (result) {
+        result.elapsedMs = Math.round(performance.now() - started);
+        return post({ id: req.id, type: 'engine-move', result, runtime: 'wasm' });
+      }
+    } else if (req.type === 'lookahead-l2' && wasm.lookahead_l2_json) {
+      const challenge = tryWasm<Level2Challenge | null>(() =>
+        wasm.lookahead_l2_json!(startFen, movesJson, seed)
+      );
+      if (challenge !== undefined) {
+        return post({ id: req.id, type: 'lookahead-l2', challenge, runtime: 'wasm' });
+      }
+    } else if (req.type === 'evaluate-player-move' && wasm.evaluate_player_move_json) {
+      const parsed = tryWasm<{
+        played_san: string; best_san: string; drop_cp: number; solid: boolean;
+      } | null>(() =>
+        wasm.evaluate_player_move_json!(startFen, movesJson, req.playedMoveUci, seed)
+      );
+      if (parsed !== undefined) {
+        return post({
+          id: req.id,
+          type: 'evaluate-player-move',
+          evalResult: parsed
+            ? {
+                playedSan: parsed.played_san,
+                bestSan: parsed.best_san,
+                dropCp: parsed.drop_cp,
+                solid: parsed.solid,
+              }
+            : null,
+          runtime: 'wasm',
+        });
+      }
+    }
+  }
+
+  // --- TypeScript fallback (WASM unavailable or call failed) ---
+  const runtime: EngineRuntimeKind = 'typescript';
+  const parsed = resolvePosition(req);
+  if (!parsed.ok) {
+    const base = { id: req.id, runtime, error: parsed.error };
+    if (req.type === 'bot-move') post({ ...base, type: 'bot-move', decision: null });
+    else if (req.type === 'bot-move-planned') post({ ...base, type: 'bot-move-planned', planned: null });
+    else if (req.type === 'hint') post({ ...base, type: 'hint', hint: null });
+    else if (req.type === 'engine-move') post({ ...base, type: 'engine-move', result: null });
+    else if (req.type === 'lookahead-l2') post({ ...base, type: 'lookahead-l2', challenge: null });
+    else post({ ...base, type: 'evaluate-player-move', evalResult: null });
+    return;
+  }
+
   if (req.type === 'bot-move') {
-    const level = getLevelConfig(req.levelId);
-    const decision = chooseLevelMove(parsed.position, level, req.seed, req.styleId ?? 'balanced');
-    self.postMessage({ id: req.id, type: 'bot-move', decision, runtime } satisfies WorkerResponse);
+    const decision = chooseLevelMove(
+      parsed.position, getLevelConfig(req.levelId), req.seed, req.styleId ?? 'balanced'
+    );
+    post({ id: req.id, type: 'bot-move', decision, runtime });
   } else if (req.type === 'bot-move-planned') {
-    const level = getLevelConfig(req.levelId);
-    const planned = choosePlannedMove(parsed.position, level, req.planState, req.ply, req.seed, req.styleId ?? 'balanced');
-    self.postMessage({
-      id: req.id,
-      type: 'bot-move-planned',
-      planned,
-      runtime,
-    } satisfies WorkerResponse);
+    const planned = choosePlannedMove(
+      parsed.position, getLevelConfig(req.levelId), req.planState, req.ply, req.seed,
+      req.styleId ?? 'balanced'
+    );
+    post({ id: req.id, type: 'bot-move-planned', planned, runtime });
   } else if (req.type === 'hint') {
-    const hint = computeHint(parsed.position, req.seed);
-    self.postMessage({ id: req.id, type: 'hint', hint, runtime } satisfies WorkerResponse);
+    post({ id: req.id, type: 'hint', hint: computeHint(parsed.position, req.seed), runtime });
   } else if (req.type === 'engine-move') {
     const result = search(
       parsed.position,
       { maxDepth: req.maxDepth, maxNodes: req.maxNodes, ttEntries: 32_768 },
       req.seed
     );
-    self.postMessage({ id: req.id, type: 'engine-move', result, runtime } satisfies WorkerResponse);
+    post({ id: req.id, type: 'engine-move', result, runtime });
   } else if (req.type === 'lookahead-l2') {
-    const challenge = computeLevel2Challenge(parsed.position, req.seed);
-    self.postMessage({
-      id: req.id,
-      type: 'lookahead-l2',
-      challenge,
-      runtime,
-    } satisfies WorkerResponse);
+    post({
+      id: req.id, type: 'lookahead-l2',
+      challenge: computeLevel2Challenge(parsed.position, req.seed), runtime,
+    });
   } else {
-    const wasmResult = tryWasmEvaluatePlayerMove(wasm, req);
-    if (wasmResult !== undefined) {
-      self.postMessage({
-        id: req.id,
-        type: 'evaluate-player-move',
-        evalResult: wasmResult,
-        runtime,
-      } satisfies WorkerResponse);
-      return;
-    }
-
     const playedMv = parseUciMove(parsed.position, req.playedMoveUci);
     if (!playedMv) {
-      self.postMessage({
-        id: req.id,
-        type: 'evaluate-player-move',
-        evalResult: null,
-        runtime,
+      post({
+        id: req.id, type: 'evaluate-player-move', evalResult: null, runtime,
         error: `Illegal move '${req.playedMoveUci}'`,
-      } satisfies WorkerResponse);
+      });
       return;
     }
     const check = search(
-      parsed.position,
-      { maxDepth: 2, maxNodes: 4_500, ttEntries: 8_192 },
-      req.seed
+      parsed.position, { maxDepth: 2, maxNodes: 4_500, ttEntries: 8_192 }, req.seed
     );
     const best = check.candidates[0];
     const played = check.candidates.find((c) => movesEqual(c.mv, playedMv));
-    if (!best || !played) {
-      self.postMessage({
-        id: req.id,
-        type: 'evaluate-player-move',
-        evalResult: null,
-        runtime,
-      } satisfies WorkerResponse);
-      return;
-    }
-    const dropCp = Math.max(0, best.scoreCp - played.scoreCp);
-    self.postMessage({
+    post({
       id: req.id,
       type: 'evaluate-player-move',
-      evalResult: {
-        playedSan: played.san,
-        bestSan: best.san,
-        dropCp,
-        solid: dropCp <= 50,
-      },
+      evalResult:
+        best && played
+          ? {
+              playedSan: played.san,
+              bestSan: best.san,
+              dropCp: Math.max(0, best.scoreCp - played.scoreCp),
+              solid: Math.max(0, best.scoreCp - played.scoreCp) <= 50,
+            }
+          : null,
       runtime,
-    } satisfies WorkerResponse);
+    });
   }
 };

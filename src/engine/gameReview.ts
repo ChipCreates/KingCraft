@@ -130,10 +130,27 @@ function buildTurningPointSummary(
  * Evaluates a complete (or in-progress) game offline using bounded-window alpha-beta search.
  * Single search per ply keeps a 60–80 ply game review comfortably around 1–2.5 seconds in a Worker.
  */
+export interface ReviewNodeEval {
+  whiteCp: number;
+  bestSan: string;
+  bestUci: string;
+}
+
+/** Node evaluator: production worker supplies Rust/WASM search; default is
+ * the TypeScript fallback search. Classification/accuracy stay orchestration. */
+export type ReviewNodeEvaluator = (
+  pos: Position,
+  idx: number,
+  maxDepth: number,
+  maxNodes: number,
+  seed: number
+) => ReviewNodeEval;
+
 export function analyzeGame(
   startFen: string,
   uciMoves: string[],
-  seed = 1337
+  seed = 1337,
+  nodeEvaluator?: ReviewNodeEvaluator
 ): GameReviewReport | null {
   const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const parsed = parseFen(startFen);
@@ -180,13 +197,12 @@ export function analyzeGame(
   const maxDepth = 3;
   const maxNodes = totalPlies <= 45 ? 3_800 : totalPlies <= 85 ? 2_800 : 2_000;
 
-  interface NodeEval {
-    whiteCp: number;
-    bestSan: string;
-    bestUci: string;
-  }
+  type NodeEval = ReviewNodeEval;
 
   const evalNode = (pos: Position, idx: number): NodeEval => {
+    if (nodeEvaluator) {
+      return nodeEvaluator(pos, idx, maxDepth, maxNodes, (seed + idx * 37) >>> 0);
+    }
     const st = gameStatus(pos);
     if (st.kind === 'Checkmate') {
       const whiteCp = st.winner === 'w' ? 10_000 : -10_000;
