@@ -69,8 +69,15 @@ export const AboutView: React.FC = () => (
     ))}
 
     <section aria-label="Dedication" className="text-center space-y-1 py-2">
-      <p className="text-sm text-[#D3DCEB] italic">For David Jacobs, who loved this game</p>
-      <p className="text-xs text-[#8E9FB9] max-w-md mx-auto leading-relaxed">Every board set up is an invitation, and some chairs stay empty. This one was built with his seat in mind — he would have loved it here.</p>
+      <p className="text-sm text-[#D3DCEB] italic">For David Jacobs, who loved this game.</p>
+      <p className="text-xs text-[#8E9FB9] max-w-md mx-auto leading-relaxed">
+        Every board set up is an invitation: to think deeply, to be bold, to begin again.
+      </p>
+      <p className="text-xs text-[#8E9FB9] max-w-md mx-auto leading-relaxed">
+        Some chairs stay empty, but the game goes on, and so does what you brought to it.
+        This one was built with your seat in mind.
+      </p>
+      <p className="text-sm text-[#E5B84B] italic">Your move, David.</p>
     </section>
 
     <footer className="text-center text-xs text-[#8E9FB9] space-y-1 pb-4">

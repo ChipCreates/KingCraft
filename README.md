@@ -153,9 +153,15 @@ engine-checked, not just written.
 
 ---
 
-*For David Jacobs, who loved this game. Every board set up is an
-invitation, and some chairs stay empty. This one was built with his
-seat in mind — he would have loved it here.*
+*For David Jacobs, who loved this game.*
+
+*Every board set up is an invitation: to think deeply, to be bold, to
+begin again.*
+
+*Some chairs stay empty, but the game goes on, and so does what you
+brought to it. This one was built with your seat in mind.*
+
+*Your move, David.*
 
 *KingCraft is part of [Grey Harbor](https://greyharbor.net/) — free
 browser games with no ads, accounts, subscriptions, or tracking.
