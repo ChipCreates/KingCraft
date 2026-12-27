@@ -45,7 +45,7 @@ export const AboutView: React.FC = () => (
         subscriptions, no tracking. Your games live in a local SQLite
         database and never leave the machine.
       </p>
-      <p className="font-mono text-xs text-[#8E9FB9]">Version 0.1.0 · MIT License</p>
+      <p className="font-mono text-xs text-[#8E9FB9]">Version 0.3.0 · MIT License</p>
     </header>
 
     <section aria-label="How to play" className="bg-[#111B2E] border border-[#2B3B59] rounded-xl px-5 py-4 space-y-2">
