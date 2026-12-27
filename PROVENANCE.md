@@ -34,3 +34,5 @@ Tracks every rule reference, asset, engine, and dataset used in **KingCraft**. U
 | 2026-12-27 | `lessons/curriculum-v1.json` | 4 original plain-language lessons (1 per curriculum stage) | CC BY-SA 4.0 |
 | 2026-12-27 | `crates/chess-opponent/src/plans.rs` | Phase 5 opponent plans (`open-file`, `attack-king`, `push-passed-pawn`), 8-ply cooldown & dual-run honesty log | MIT |
 | 2026-12-27 | `src/components/PlanReviewPanel.tsx` | Phase 5 post-game plan guessing, honest confession inspector & live-game confidence calibration | MIT |
+| 2026-12-27 | `src/engine/historicGames.ts` | Curated 8-game historical chess scores (1851–1956, public domain game facts) with original plain-language key-moment notes | MIT (code) / CC BY-SA 4.0 (original notes) |
+| 2026-12-27 | `src/components/SettingsDrawer.tsx`, `src/components/MoveHistorySidebar.tsx`, `src/components/HistoricGamesView.tsx` | Offline settings panel, responsive desktop/mobile move history viewer & playable historical games UI | MIT |

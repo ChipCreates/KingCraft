@@ -8,6 +8,7 @@ import {
   sqFile,
   sqRank,
 } from '../engine/core';
+import { BOARD_THEMES, useAppSettings } from '../engine/settings';
 
 interface ChessBoardProps {
   position: Position;
@@ -67,6 +68,8 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   maxWidthClass = 'max-w-[440px]',
   markedSquares,
 }) => {
+  const { settings } = useAppSettings();
+  const theme = BOARD_THEMES[settings.boardTheme];
   const checked = inCheck(position);
   const checkedKingSq = checked ? kingSquare(position, position.sideToMove) : -1;
 
@@ -91,18 +94,18 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
             const isLight = (file + rank) % 2 === 1;
             const piece = position.board[sq];
             const isSelected = selectedSquare === sq;
-            const isTarget = targetSquares.has(sq);
+            const isTarget = settings.showLegalMoves && targetSquares.has(sq);
             const isLast = lastMove && (lastMove.from === sq || lastMove.to === sq);
             const isPreview = highlightMove && (highlightMove.from === sq || highlightMove.to === sq);
             const isCheckedKing = sq === checkedKingSq;
 
-            let bg = isLight ? 'bg-[#EFECE4]' : 'bg-[#7A9478]';
-            if (isLast) bg = isLight ? 'bg-[#E7DF9F]' : 'bg-[#B2B85E]';
+            let bg = isLight ? theme.light : theme.dark;
+            if (isLast) bg = isLight ? theme.lastLight : theme.lastDark;
             if (isPreview) bg = isLight ? 'bg-[#CFE3D4]' : 'bg-[#4E8560]';
             if (isSelected) bg = 'bg-[#D6C56A]';
             if (isCheckedKing) bg = 'bg-[#DC2626]/80';
 
-            const coordColor = isLight ? 'text-[#5C725A]' : 'text-[#EFECE4]';
+            const coordColor = isLight ? theme.coordLight : theme.coordDark;
 
             return (
               <button
@@ -115,14 +118,14 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                 }`}
                 aria-label={`${String.fromCharCode(97 + file)}${rank + 1}`}
               >
-                {fVis === 0 && (
+                {settings.showCoordinates && fVis === 0 && (
                   <span
                     className={`absolute top-0.5 left-1 text-[10px] font-mono font-semibold leading-none ${coordColor}`}
                   >
                     {rank + 1}
                   </span>
                 )}
-                {rVis === 7 && (
+                {settings.showCoordinates && rVis === 7 && (
                   <span
                     className={`absolute bottom-0.5 right-1 text-[10px] font-mono font-semibold leading-none ${coordColor}`}
                   >

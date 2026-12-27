@@ -3,11 +3,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Download,
   Eye,
   Lightbulb,
   RotateCcw,
-  Upload,
+  Settings,
   XCircle,
 } from 'lucide-react';
 import {
@@ -24,6 +23,7 @@ import {
   toAlgebraic,
   toFen,
 } from '../engine/core';
+import { useAppSettings } from '../engine/settings';
 import { playChessSound } from '../engine/sound';
 import {
   BranchNode,
@@ -44,8 +44,6 @@ import {
   appendConfidenceRecord,
   appendUnlistedMoveLog,
   ConfidenceLevel,
-  exportTutorProfileJson,
-  importTutorProfileJson,
   loadTutorProfile,
   recordLessonReview,
   REVIEW_INTERVALS_DAYS,
@@ -78,15 +76,29 @@ function parseLessonPos(fen: string): Position {
   return parsed.position;
 }
 
-export const TutorView: React.FC = () => {
+interface TutorViewProps {
+  onOpenSettings?: () => void;
+  profileVersion?: number;
+}
+
+export const TutorView: React.FC<TutorViewProps> = ({
+  onOpenSettings,
+  profileVersion = 0,
+}) => {
+  const { settings } = useAppSettings();
+  const soundEnabledRef = useRef(settings.soundEnabled);
+  soundEnabledRef.current = settings.soundEnabled;
+
   const lessons = CORE_CURRICULUM.lessons;
   const [selectedLessonId, setSelectedLessonId] = useState<string>(lessons[0].id);
   const [step, setStep] = useState<LessonStep>('idea');
   const [showReviewPanel, setShowReviewPanel] = useState<boolean>(false);
 
   const [profile, setProfile] = useState<TutorProfile>(() => loadTutorProfile());
-  const [importError, setImportError] = useState<string | null>(null);
-  const [importSuccess, setImportSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    setProfile(loadTutorProfile());
+  }, [profileVersion]);
 
   const lesson: Lesson = useMemo(
     () => lessons.find((l) => l.id === selectedLessonId) ?? lessons[0],
@@ -267,7 +279,7 @@ export const TutorView: React.FC = () => {
         title: `Correct — ${outcome.playerSan}`,
         body: outcome.feedback,
       });
-      playChessSound('game-end', true);
+      playChessSound('game-end', soundEnabledRef.current);
     } else if (outcome.kind === 'correct-advance') {
       setProfile(
         appendConfidenceRecord(profile, {
@@ -296,7 +308,7 @@ export const TutorView: React.FC = () => {
           ? `${outcome.feedback} ${outcome.opponentFeedback}`
           : outcome.feedback,
       });
-      playChessSound(inCheck(outcome.nextPosition) ? 'check' : 'move', true);
+      playChessSound(inCheck(outcome.nextPosition) ? 'check' : 'move', soundEnabledRef.current);
     } else if (outcome.kind === 'scripted-refutation') {
       const p1 = appendConfidenceRecord(profile, {
         lessonId: lesson.id,
@@ -316,7 +328,7 @@ export const TutorView: React.FC = () => {
         title: `Not quite — ${outcome.playerSan}`,
         body: outcome.feedback,
       });
-      playChessSound('capture', true);
+      playChessSound('capture', soundEnabledRef.current);
     } else {
       // Unlisted legal move: board stays at current position, does NOT advance, logged separately!
       const p1 = appendUnlistedMoveLog(profile, lesson.id, movePath, outcome.playerSan);
@@ -393,7 +405,7 @@ export const TutorView: React.FC = () => {
       })
     );
     setLaFirstAttempt(false);
-    playChessSound(grade.exactMatch ? 'game-end' : 'move', true);
+    playChessSound(grade.exactMatch ? 'game-end' : 'move', soundEnabledRef.current);
   };
 
   const laLegalMoves = useMemo(() => legalMoves(laPos), [laPos]);
@@ -423,7 +435,7 @@ export const TutorView: React.FC = () => {
           })
         );
         setLaFirstAttempt(false);
-        playChessSound(grade.accepted ? 'game-end' : 'move', true);
+        playChessSound(grade.accepted ? 'game-end' : 'move', soundEnabledRef.current);
         return;
       }
     }
@@ -476,7 +488,10 @@ export const TutorView: React.FC = () => {
         setPlayOutLastMove(bestMove);
         setPlayOutMoves((m) => [...m, san]);
         setPlayOutThinking(false);
-        playChessSound(inCheck(next) ? 'check' : bestMove.isCapture ? 'capture' : 'move', true);
+        playChessSound(
+          inCheck(next) ? 'check' : bestMove.isCapture ? 'capture' : 'move',
+          soundEnabledRef.current
+        );
       }, 360);
     };
 
@@ -513,7 +528,10 @@ export const TutorView: React.FC = () => {
         setPlayOutLastMove(chosen);
         setPlayOutMoves((m) => [...m, san]);
         setPlayOutSelectedSq(null);
-        playChessSound(inCheck(next) ? 'check' : chosen.isCapture ? 'capture' : 'move', true);
+        playChessSound(
+          inCheck(next) ? 'check' : chosen.isCapture ? 'capture' : 'move',
+          soundEnabledRef.current
+        );
         return;
       }
     }
@@ -529,37 +547,6 @@ export const TutorView: React.FC = () => {
     () => summarizeCalibration(profile.confidenceLog),
     [profile.confidenceLog]
   );
-
-  const handleExportProfile = () => {
-    const json = exportTutorProfileJson(profile);
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'kingcraft-tutor-profile.json';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleImportProfile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = typeof reader.result === 'string' ? reader.result : '';
-      const res = importTutorProfileJson(text);
-      if (!res.ok) {
-        setImportError(res.error);
-        setImportSuccess(null);
-      } else {
-        setProfile(res.profile);
-        setImportError(null);
-        setImportSuccess('Imported local tutor profile.');
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  };
 
   const flipped = lessonPlayerColor === 'b';
   const l1AllCaptures = useMemo(() => getLevel1OpponentCaptures(laPos), [laPos]);
@@ -692,32 +679,20 @@ export const TutorView: React.FC = () => {
               ))}
             </div>
 
-            <div className="pt-4 border-t border-slate-200 space-y-2.5">
+            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-slate-500 leading-relaxed">
-                Your progress stays offline in browser storage. Clearing browser data erases it—export a JSON backup anytime.
+                Progress stays offline in browser storage. Export or import JSON backups in Settings.
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              {onOpenSettings && (
                 <button
                   type="button"
-                  onClick={handleExportProfile}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 cursor-pointer"
+                  onClick={onOpenSettings}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  Export Progress JSON
+                  <Settings className="w-3.5 h-3.5" />
+                  Manage Backups
                 </button>
-                <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  Import JSON
-                  <input
-                    type="file"
-                    accept="application/json"
-                    onChange={handleImportProfile}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-              {importError && <p className="text-xs text-red-700">{importError}</p>}
-              {importSuccess && <p className="text-xs text-[#14532D]">{importSuccess}</p>}
+              )}
             </div>
           </section>
         </div>
