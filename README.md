@@ -153,8 +153,9 @@ engine-checked, not just written.
 
 ---
 
-*In honor of David Jacobs — he loved chess, and he would have loved
-this game.*
+*For David Jacobs, who loved this game. Every board set up is an
+invitation, and some chairs stay empty. This one was built with his
+seat in mind — he would have loved it here.*
 
 *KingCraft is part of [Grey Harbor](https://greyharbor.net/) — free
 browser games with no ads, accounts, subscriptions, or tracking.
