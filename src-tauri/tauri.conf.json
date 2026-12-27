@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "KingCraft",
+  "version": "0.1.0",
+  "identifier": "net.greyharbor.kingcraft",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build:wasm && npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "KingCraft — Sovereign Offline Chess & Tutor",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 380,
+        "minHeight": 640
+      }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/icon.png", "icons/128x128.png", "icons/icon-1024.png"],
+    "category": "Game",
+    "shortDescription": "Sovereign offline chess game and tutor",
+    "longDescription": "Free, offline-first chess with a clean-room Rust engine, confessed opponent plans, confidence-calibration training, 64 lessons, and historic games. No ads, no accounts, no tracking."
+  }
+}

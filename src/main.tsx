@@ -8,7 +8,7 @@ createRoot(document.getElementById('root')!).render(<App />);
 // Production only, so dev HMR is never served stale.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
       // Offline support is progressive enhancement; the app works without it.
     });
   });

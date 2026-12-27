@@ -99,7 +99,7 @@ function schedulePersist(db: Database): void {
 
 async function initDb(): Promise<Database | null> {
   try {
-    const SQL = await initSqlJs({ locateFile: () => '/sql-wasm.wasm' });
+    const SQL = await initSqlJs({ locateFile: () => `${import.meta.env.BASE_URL}sql-wasm.wasm` });
     const blob = await loadBlob();
     const db = blob ? new SQL.Database(blob) : new SQL.Database();
     const schema = await rustStatement('schema', {}, {

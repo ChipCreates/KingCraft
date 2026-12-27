@@ -64,3 +64,14 @@ Installable as a PWA.
 
 MIT. Lessons are CC BY-SA 4.0. Fonts: Alata, Instrument Sans, and
 Source Code Pro under the SIL Open Font License 1.1.
+
+## Play online / releases
+
+- **Web/PWA:** https://chipcreates.github.io/KingCraft/ (GitHub Pages,
+  deployed from `main` by `.github/workflows/pages.yml`)
+- **Desktop/Android releases:** push a `v*` tag; `.github/workflows/release.yml`
+  builds Windows, Linux, macOS (universal), Android APK, and a Web/PWA zip
+  via Tauri 2 (`src-tauri/`), attaching desktop installers to a draft
+  GitHub Release. Android is debug-signed until a release keystore is
+  configured in repo secrets; macOS/Windows builds are unsigned until
+  signing certificates are added.

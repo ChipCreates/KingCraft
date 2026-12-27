@@ -2,16 +2,16 @@
    Cache-first for same-origin GETs; the app shell, JS/WASM bundles,
    fonts, and icons are cached on first load and served offline after.
    Bump CACHE_VERSION when the shell contract changes. */
-const CACHE_VERSION = 'kingcraft-v2';
+const CACHE_VERSION = 'kingcraft-v3';
 const CORE = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/fonts/fonts.css',
-  '/sql-wasm.wasm',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/favicon.ico',
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './fonts/fonts.css',
+  './sql-wasm.wasm',
+  './pwa-192x192.png',
+  './pwa-512x512.png',
+  './favicon.ico',
 ];
 
 self.addEventListener('install', (event) => {
@@ -44,7 +44,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => cached || (request.mode === 'navigate' ? caches.match('/index.html') : Response.error()));
+        .catch(() => cached || (request.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
       // Stale-while-revalidate: instant offline, fresh when online.
       return cached || network;
     })

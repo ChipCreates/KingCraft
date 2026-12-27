@@ -1,0 +1,93 @@
+name: Release (Windows, Linux, macOS, Android, Web)
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target universal-apple-darwin
+          - platform: ubuntu-22.04
+            args: ""
+          - platform: windows-latest
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin,wasm32-unknown-unknown' || 'wasm32-unknown-unknown' }}
+      - uses: jetli/wasm-pack-action@v0.4.0
+      - run: npm ci --legacy-peer-deps
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "KingCraft ${{ github.ref_name }}"
+          releaseBody: "Sovereign offline chess. No ads, no accounts, no tracking. Web/PWA: https://chipcreates.github.io/KingCraft/"
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android,wasm32-unknown-unknown
+      - uses: jetli/wasm-pack-action@v0.4.0
+      - run: npm ci --legacy-peer-deps
+      - name: Build Android APK (debug-signed until release keystore secrets are set)
+        env:
+          NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
+        run: |
+          npx --yes @tauri-apps/cli@^2 android init
+          npx --yes @tauri-apps/cli@^2 android build --apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kingcraft-android-apk
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: jetli/wasm-pack-action@v0.4.0
+      - run: npm ci --legacy-peer-deps
+      - run: npm run build:wasm && npm run build
+      - run: cd dist && zip -r ../kingcraft-web-pwa.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kingcraft-web-pwa
+          path: kingcraft-web-pwa.zip
