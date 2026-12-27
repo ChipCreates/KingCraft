@@ -9,8 +9,10 @@
 
 pub mod eval;
 pub mod search;
+pub mod tablebase;
 pub mod tt;
 
 pub use eval::{evaluate, EvalBreakdown, EvalTerms, PositionFeatures, PIECE_VALUES};
 pub use search::{search, CandidateMove, SearchLimits, SearchResult, MATE_SCORE, MATE_THRESHOLD};
+pub use tablebase::{probe_tablebase, TablebaseResult, TablebaseWdl};
 pub use tt::{Bound, TranspositionTable};

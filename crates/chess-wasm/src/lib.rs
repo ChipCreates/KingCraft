@@ -6,7 +6,9 @@
 //! and to `wasm32-unknown-unknown` when `wasm-bindgen` is enabled.
 
 use chess_core::{DrawReason, GameStatus, Move, Position, START_FEN};
-use chess_engine::{evaluate, search, EvalBreakdown, SearchLimits};
+use chess_engine::{
+    evaluate, probe_tablebase, search, EvalBreakdown, SearchLimits, TablebaseResult,
+};
 use chess_opponent::{
     choose_level_move, choose_planned_move, level_config, LevelId, LevelMoveDecision, PlanState,
     PlannedMoveDecision, LEVELS,
@@ -270,6 +272,13 @@ fn snapshot(pos: &Position) -> GameSnapshotDto {
         legal_moves,
         eval: evaluate(pos),
     }
+}
+
+/// Exact KQ/KR/KP-vs-K tablebase probe (Rust retrograde solver in
+/// `chess-engine`). `Ok(None)` for material outside the tablebase.
+pub fn tablebase_probe(fen: &str) -> Result<Option<TablebaseResult>, String> {
+    let pos = Position::from_fen(fen).map_err(|e| e.to_string())?;
+    Ok(probe_tablebase(&pos))
 }
 
 pub fn default_start_fen() -> &'static str {
@@ -881,6 +890,14 @@ mod wasm_exports {
         serde_json::to_string(&statement).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
+    /// Exact tablebase probe: JSON `TablebaseResult` or `null` when the
+    /// material is outside KQ/KR/KP/KB/KN-vs-K.
+    #[wasm_bindgen]
+    pub fn tablebase_json(fen: &str) -> Result<String, JsValue> {
+        let res = tablebase_probe(fen).map_err(|e| JsValue::from_str(&e))?;
+        serde_json::to_string(&res).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
     #[wasm_bindgen]
     pub fn evaluate_player_move_json(
         start_fen: &str,
@@ -969,6 +986,20 @@ mod tests {
             assert!(!search.candidates.is_empty());
             assert!(search.candidates[0].score_cp >= search.candidates.last().unwrap().score_cp - 10_000);
         }
+    }
+
+    #[test]
+    fn tablebase_probe_matches_ts_verified_dtm() {
+        // KQvK dtm 9, verified against the former TypeScript solver.
+        let res = tablebase_probe("8/8/8/4k3/8/3QK3/8/8 w - - 0 1")
+            .unwrap()
+            .expect("KQvK is a tablebase position");
+        assert_eq!(res.dtm, Some(9));
+        assert_eq!(res.best_san.as_deref(), Some("Qd7"));
+        let json = serde_json::to_string(&res).unwrap();
+        assert!(json.contains("\"wdl\":\"win\""), "{json}");
+        assert!(json.contains("\"bestSan\":\"Qd7\""), "{json}");
+        assert_eq!(tablebase_probe(START_FEN).unwrap(), None);
     }
 
     #[test]
