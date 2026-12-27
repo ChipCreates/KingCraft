@@ -27,9 +27,11 @@ Game state is an immutable/copyable value containing:
 ## 4. Game End Conditions
 - **Checkmate:** Side to move is in check and has zero legal moves.
 - **Stalemate:** Side to move is not in check and has zero legal moves (draw).
-- **50-move rule:** Halfmove clock reaches 100 (draw).
-- **Threefold repetition:** The same position (placement, side to move, castling rights, en passant availability) occurs three times (draw).
-- **Insufficient material:** Dead positions (e.g., K vs K, K+B vs K, K+N vs K, K+B vs K+B on same-colored squares).
+- **Claimable draws (FIDE 9.2/9.3):** Threefold repetition and the 50-move rule (halfmove clock 100) may be claimed by the side to move, including a claim based on an announced legal move that would create the third occurrence or complete the 50 moves. They are not automatic. The player claims via the Claim Draw button; KingCraft claims when it is not winning (eval <= +50cp).
+- **Automatic draws (FIDE 9.6):** Fivefold repetition and the 75-move rule (halfmove clock 150) end the game immediately, unless the final move is checkmate, which prevails.
+- **Dead position (FIDE 5.2.2):** Checkmate impossible by any legal sequence (K vs K, K+B vs K, K+N vs K, bishops-only with every bishop on the same colour). K+N+N vs K is NOT a dead position: mate is possible with cooperation, so play continues.
+- **Timeout (FIDE 6.9):** A flag fall loses unless the opponent cannot checkmate by any possible series of legal moves (position-aware possible-mate test, not a material count; e.g. timeout against K+N+N stands as a win, against K+B is a draw).
+- **FEN validation:** Castling rights require king/rook on home squares, en passant requires the double-pushed pawn and empty target/origin squares, duplicate flags and malformed fields are rejected, exactly one king per side, pawns off ranks 1/8, side not to move not in check.
 
 ## 5. Perft Verification Targets
 `chess-core` must pass the following exact node counts:

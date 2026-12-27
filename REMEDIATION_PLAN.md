@@ -63,19 +63,19 @@ The audit is substantially correct:
 
 ### v0.2.0 — Rules correctness (FIDE-exact)
 
-- [ ] Claimable draws: threefold repetition and 50-move rule claimable by the
+- [x] Claimable draws: threefold repetition and 50-move rule claimable by the
       player (Claim Draw button) and by the bot when beneficial; automatic
       fivefold repetition and 75-move rule. `FivefoldRepetition` and
       `SeventyFiveMoveRule` result types; rules.md updated to match.
-- [ ] Insufficient material: add KNN vs K (and audit same-color bishops) in
+- [x] Insufficient material: add KNN vs K (and audit same-color bishops) in
       Rust and TypeScript with regression tests.
-- [ ] Timeout adjudication: position-aware mating-possibility test replacing
+- [x] Timeout adjudication: position-aware mating-possibility test replacing
       the minor-piece count; FIDE edge-case tests.
-- [ ] FEN hardening: validate king/rook home squares for castling rights,
+- [x] FEN hardening: validate king/rook home squares for castling rights,
       en passant target occupancy and captured pawn, duplicate flags,
       malformed fields; errors, never panics; negative tests both runtimes.
-- [ ] Null-move search must not advance the real halfmove clock.
-- [ ] Repetition/draw/timeout test suites; canonical perft in CI.
+- [x] Null-move search must not advance the real halfmove clock.
+- [x] Repetition/draw/timeout test suites; canonical perft in CI.
 
 ### v0.3.0 — One authoritative engine
 
@@ -174,3 +174,16 @@ runs in CI quality gate via `cargo test --workspace`).
 
 Still open in v0.3.0: cooperative cancellation, Android WASM benchmark,
 Tauri CSP, npm peer deps, Elo anchoring, retiring TS fallback entirely.
+
+## v0.2.0 status (2026-12-27, Chip directed proceed)
+
+Done: FIDE-exact draw adjudication in Rust chess-core + TS mirror
+(claimable threefold/50-move incl. announced-move claims, automatic
+fivefold/75-move with checkmate precedence, Claim Draw button, bot claim
+policy eval <= +50cp); dead-position exact (KNN vs K not automatic, pinned
+by tests); timeout possible-checkmate test (cooperative helpmate search
+for blocked structures, conservative on budget); FEN hardening both
+runtimes with negative tests; null-move preserves halfmove clock both
+runtimes; search draw scoring documented; WASM snapshot exposes
+can_claim_draw/claim_reason; TS rules parity script `scripts/check-rules.ts`
+in CI quality gate. rules.md updated.
