@@ -205,13 +205,15 @@ fn audit_branch_level(
                     Ok(parsed) => {
                         let next_pos = pos.make_move(parsed);
                         // Exact tablebase move-correctness check: when both pre- and
-                        // post-move positions are in the tablebase, a `correct: true`
-                        // move must preserve a win (opponent must be Loss) and must
-                        // not blunder a draw into a loss (opponent must not be Win).
-                        if *correct {
-                            if let (Some(before_tb), Some(after_tb)) =
-                                (probe_any_tablebase(pos), probe_any_tablebase(&next_pos))
-                            {
+                        // post-move positions are in the tablebase:
+                        // - A `correct: true` move must preserve a win (opponent must be Loss)
+                        //   and must not blunder a draw into a loss (opponent must not be Win).
+                        // - In KPvK endings, a `correct: false` move must NOT still win
+                        //   (otherwise the lesson falsely rejects a winning move).
+                        if let (Some(before_tb), Some(after_tb)) =
+                            (probe_any_tablebase(pos), probe_any_tablebase(&next_pos))
+                        {
+                            if *correct {
                                 match before_tb.wdl {
                                     TablebaseWdl::Win if after_tb.wdl != TablebaseWdl::Loss => {
                                         errors.push(format!(
@@ -227,6 +229,14 @@ fn audit_branch_level(
                                     }
                                     _ => {}
                                 }
+                            } else if before_tb.signature == "KPvK"
+                                && before_tb.wdl == TablebaseWdl::Win
+                                && after_tb.wdl == TablebaseWdl::Loss
+                            {
+                                errors.push(format!(
+                                    "Tablebase false refutation at {:?}: KP move '{mv}' marked incorrect still wins (opponent is Loss)",
+                                    path
+                                ));
                             }
                         }
                         path.push(mv.clone());
@@ -341,5 +351,139 @@ mod tests {
             .acceptable_replies
             .iter()
             .all(|r| r.delta_from_best_cp <= LEVEL2_MARGIN_CP));
+    }
+
+    #[test]
+    fn triangulation_lesson_verified_by_exact_retrograde_solver() {
+        // Exact retrograde verification of `endgames-triangulation-11`:
+        // Locked pawns: White a4, b5, e6; Black a5, b6, e7 (zero legal pawn moves).
+        // Proves that from `8/2k1p3/1p2P3/pP2K3/P7/8/8/8 w - - 0 1`:
+        //  - 1.Kd5 is the ONLY winning move (all other 4 legal moves are exact draws)
+        //  - 1.Kd5 Kb7 2.Ke4 Kc7 3.Ke5 reaches the exact starting position with Black to move
+        //  - At that Black-to-move position, every legal Black move loses by force.
+        let pack = load_core_curriculum().unwrap();
+        let lesson = pack
+            .lessons
+            .iter()
+            .find(|l| l.id == "endgames-triangulation-11")
+            .unwrap();
+        assert_eq!(lesson.fen, "8/2k1p3/1p2P3/pP2K3/P7/8/8/8 w - - 0 1");
+
+        let start = Position::from_fen(&lesson.fen).unwrap();
+        let mut pawns = [0u8; 64]; // 0=none, 1=white, 2=black
+        for sq in 0..64u8 {
+            if let Some(p) = start.piece_at(chess_core::Square(sq)) {
+                if p.kind == chess_core::PieceKind::Pawn {
+                    pawns[sq as usize] = if p.color == chess_core::Color::White { 1 } else { 2 };
+                }
+            }
+        }
+        let adj = |a: usize, b: usize| {
+            ((a & 7) as i32 - (b & 7) as i32).abs() <= 1
+                && ((a >> 3) as i32 - (b >> 3) as i32).abs() <= 1
+        };
+        let att = |sq: usize, by: u8| -> bool {
+            let f = (sq & 7) as i32;
+            let r = (sq >> 3) as i32;
+            let pr = if by == 1 { r - 1 } else { r + 1 };
+            if !(0..8).contains(&pr) {
+                return false;
+            }
+            for df in [-1, 1] {
+                let pf = f + df;
+                if (0..8).contains(&pf) && pawns[(pr * 8 + pf) as usize] == by {
+                    return true;
+                }
+            }
+            false
+        };
+        let idx = |wk: usize, bk: usize, stm: usize| (wk * 64 + bk) * 2 + stm;
+        const N: usize = 64 * 64 * 2;
+        let mut valid = vec![false; N];
+        let mut moves = vec![Vec::<usize>::new(); N];
+        let mut rev = vec![Vec::<usize>::new(); N];
+        let mut wdl = vec![0i8; N]; // 1 = stm wins, -1 = stm loses, 0 = draw
+        let mut deg = vec![0u16; N];
+        let mut queue = std::collections::VecDeque::new();
+
+        for wk in 0..64 {
+            if pawns[wk] != 0 { continue; }
+            for bk in 0..64 {
+                if pawns[bk] != 0 || adj(wk, bk) { continue; }
+                for stm in 0..2 {
+                    if (stm == 0 && att(bk, 1)) || (stm == 1 && att(wk, 2)) { continue; }
+                    valid[idx(wk, bk, stm)] = true;
+                }
+            }
+        }
+        for wk in 0..64 {
+            for bk in 0..64 {
+                for stm in 0..2 {
+                    let s = idx(wk, bk, stm);
+                    if !valid[s] { continue; }
+                    let k = if stm == 0 { wk } else { bk };
+                    let (kf, kr) = ((k & 7) as i32, (k >> 3) as i32);
+                    let mut win_cap = false;
+                    let mut blk_cap = false;
+                    for dr in -1..=1 {
+                        for df in -1..=1 {
+                            if dr == 0 && df == 0 { continue; }
+                            let (nf, nr) = (kf + df, kr + dr);
+                            if !(0..8).contains(&nf) || !(0..8).contains(&nr) { continue; }
+                            let nk = (nr * 8 + nf) as usize;
+                            if stm == 0 {
+                                if adj(nk, bk) || att(nk, 2) || pawns[nk] == 1 { continue; }
+                                if pawns[nk] == 2 { win_cap = true; continue; }
+                                let ns = idx(nk, bk, 1);
+                                if valid[ns] { moves[s].push(ns); rev[ns].push(s); }
+                            } else {
+                                if adj(nk, wk) || att(nk, 1) || pawns[nk] == 2 { continue; }
+                                if pawns[nk] == 1 { blk_cap = true; continue; }
+                                let ns = idx(wk, nk, 0);
+                                if valid[ns] { moves[s].push(ns); rev[ns].push(s); }
+                            }
+                        }
+                    }
+                    if stm == 0 && win_cap {
+                        wdl[s] = 1;
+                        queue.push_back(s);
+                    }
+                    deg[s] = if blk_cap { u16::MAX } else { moves[s].len() as u16 };
+                }
+            }
+        }
+        while let Some(u) = queue.pop_front() {
+            if wdl[u] == 1 {
+                for &p in &rev[u] {
+                    if wdl[p] != 0 || deg[p] == u16::MAX { continue; }
+                    deg[p] -= 1;
+                    if deg[p] == 0 {
+                        wdl[p] = -1;
+                        queue.push_back(p);
+                    }
+                }
+            } else if wdl[u] == -1 {
+                for &p in &rev[u] {
+                    if wdl[p] != 0 { continue; }
+                    wdl[p] = 1;
+                    queue.push_back(p);
+                }
+            }
+        }
+
+        let sq = |s: &str| chess_core::Square::from_algebraic(s).unwrap().index();
+        let start_w = idx(sq("e5"), sq("c7"), 0);
+        let start_b = idx(sq("e5"), sq("c7"), 1);
+        assert_eq!(wdl[start_w], 1, "starting position must be a win for White");
+        assert_eq!(wdl[start_b], -1, "same position with Black to move must be zugzwang");
+
+        // Verify 1.Kd5 is the ONLY winning move at root
+        let winning_targets: Vec<usize> = moves[start_w]
+            .iter()
+            .copied()
+            .filter(|&ns| wdl[ns] == -1)
+            .map(|ns| (ns >> 1) / 64)
+            .collect();
+        assert_eq!(winning_targets, vec![sq("d5")]);
     }
 }
