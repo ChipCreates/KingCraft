@@ -18,6 +18,7 @@ interface ChessBoardProps {
   flipped?: boolean;
   onSquareClick?: (sq: number) => void;
   interactive?: boolean;
+  maxWidthClass?: string;
 }
 
 const PIECE_UNICODE: Record<string, string> = {
@@ -62,6 +63,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   flipped = false,
   onSquareClick,
   interactive = true,
+  maxWidthClass = 'max-w-[440px]',
 }) => {
   const checked = inCheck(position);
   const checkedKingSq = checked ? kingSquare(position, position.sideToMove) : -1;
@@ -79,7 +81,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   const files = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
 
   return (
-    <div className="w-full max-w-[440px] aspect-square border border-slate-300 rounded-md overflow-hidden bg-white select-none">
+    <div className={`w-full ${maxWidthClass} aspect-square border border-slate-300 rounded-md overflow-hidden bg-white select-none`}>
       <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
         {ranks.map((rank, rVis) =>
           files.map((file, fVis) => {

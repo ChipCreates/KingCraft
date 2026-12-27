@@ -8,13 +8,14 @@ import { Download } from 'lucide-react';
 import { ArchitectureView } from './components/ArchitectureView';
 import { CliRunnerView } from './components/CliRunnerView';
 import { EngineLabView } from './components/EngineLabView';
+import { PlayBoardView } from './components/PlayBoardView';
 import { RustSourceView } from './components/RustSourceView';
 import { WORKSPACE_FILES } from './engine/rustFiles';
 
-type Tab = 'source' | 'engine' | 'cli' | 'architecture';
+type Tab = 'play' | 'engine' | 'cli' | 'source' | 'architecture';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('source');
+  const [activeTab, setActiveTab] = useState<Tab>('play');
 
   const handleDownloadWorkspace = () => {
     const bundle = WORKSPACE_FILES.map(
@@ -29,7 +30,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'kingcraft-phase2-workspace.txt';
+    a.download = 'kingcraft-phase3-workspace.txt';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -41,7 +42,7 @@ export default function App() {
         <div className="max-w-[1320px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <button
             type="button"
-            onClick={() => setActiveTab('source')}
+            onClick={() => setActiveTab('play')}
             className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
             KingCraft
@@ -50,9 +51,10 @@ export default function App() {
           <nav className="flex items-center gap-6 overflow-x-auto text-sm font-medium">
             {(
               [
-                ['source', 'Rust Source'],
+                ['play', 'Play'],
                 ['engine', 'Engine Lab'],
                 ['cli', 'CLI Runner'],
+                ['source', 'Rust Source'],
                 ['architecture', 'Architecture'],
               ] as [Tab, string][]
             ).map(([id, label]) => {
@@ -87,29 +89,31 @@ export default function App() {
         </div>
       </header>
 
-      {/* Contextual page heading */}
+      {/* Main content */}
       <main className="flex-1 max-w-[1320px] w-full mx-auto px-6 py-7 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-xs text-slate-500 mb-1">
-              Phase 2 Deliverable · crates/chess-engine &amp; crates/chess-cli · MIT License · Offline-first
+              Phase 3 · Web Board, Calibrated Levels &amp; Web Worker Engine · Offline-first · MIT License
             </div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 [text-wrap:balance]">
-              {activeTab === 'source' && 'Phase 2 Rust Implementation'}
+              {activeTab === 'play' && 'Play Offline Against Calibrated Levels'}
               {activeTab === 'engine' && 'Stateless Search & Separated Evaluation Lab'}
               {activeTab === 'cli' && 'Command-Line Verification & Self-Play'}
+              {activeTab === 'source' && 'Rust Workspace Source (Phases 1–3)'}
               {activeTab === 'architecture' && 'Workspace Architecture & Licensing Boundaries'}
             </h1>
           </div>
 
           <div className="text-xs text-slate-500 tabular-nums">
-            {WORKSPACE_FILES.length} workspace files drafted · Zero network calls · Zero GPL bundled
+            {WORKSPACE_FILES.length} workspace files · Zero network calls · Zero accounts
           </div>
         </div>
 
-        {activeTab === 'source' && <RustSourceView />}
+        {activeTab === 'play' && <PlayBoardView />}
         {activeTab === 'engine' && <EngineLabView />}
         {activeTab === 'cli' && <CliRunnerView />}
+        {activeTab === 'source' && <RustSourceView />}
         {activeTab === 'architecture' && <ArchitectureView />}
       </main>
     </div>

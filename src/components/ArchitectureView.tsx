@@ -9,39 +9,39 @@ const CRATE_LAYERS = [
   },
   {
     name: 'chess-engine',
-    phase: 'Phase 2 · Drafted',
+    phase: 'Phase 2 · Complete',
     dependsOn: 'chess-core',
     responsibility: 'Stateless iterative deepening alpha-beta search, TT, quiescence, seeded tie-breaking, separated EvalTerms.',
   },
   {
     name: 'chess-cli',
-    phase: 'Phase 2 · Drafted',
+    phase: 'Phase 2 · Complete',
     dependsOn: 'chess-core, chess-engine',
     responsibility: 'Perft runner (rules.md suite + --divide), FEN/PGN validators, deterministic self-play, optional dev-only --stockfish check.',
   },
   {
+    name: 'chess-opponent',
+    phase: 'Phase 3 · Levels complete (Plans Phase 5)',
+    dependsOn: 'chess-core, chess-engine',
+    responsibility: '5 calibrated beginner-to-casual levels with deterministic seeded selection; Phase 5 adds plans (open-file, attack-king, push-passed-pawn), 8-ply cooldown, and dual-run honesty log (maxPlanEvalSacrificeCp = 75).',
+  },
+  {
+    name: 'chess-wasm',
+    phase: 'Phase 3 · Complete',
+    dependsOn: 'chess-core, chess-engine, chess-opponent, chess-tutor, chess-store',
+    responsibility: 'Single serializable front-end interface bridge paired with Web Worker execution so search never freezes the board.',
+  },
+  {
     name: 'chess-store',
-    phase: 'Phase 3–4 · Scaffolded',
+    phase: 'Phase 3–4 · Local PGN active',
     dependsOn: 'chess-core',
-    responsibility: 'Local offline profile, saved PGNs, spaced review schedule (1/3/7/21 days), single-click export.',
+    responsibility: 'Local offline profile, saved PGNs in browser storage, spaced review schedule (1/3/7/21 days), single-click export.',
   },
   {
     name: 'chess-tutor',
     phase: 'Phase 4 · Scaffolded',
     dependsOn: 'chess-core, chess-engine (never chess-opponent)',
     responsibility: 'Branching v1 lessons, Look-Ahead Levels 1 & 2 (level2MarginCp = 30), firstAttempt-only confidence calibration.',
-  },
-  {
-    name: 'chess-opponent',
-    phase: 'Phase 5 · Scaffolded',
-    dependsOn: 'chess-core, chess-engine',
-    responsibility: 'Plans (open-file, attack-king, push-passed-pawn) with separate target, 8-ply cooldown, dual-run honesty log (maxPlanEvalSacrificeCp = 75).',
-  },
-  {
-    name: 'chess-wasm',
-    phase: 'Phase 3 · Scaffolded',
-    dependsOn: 'chess-core, chess-engine, chess-opponent, chess-tutor, chess-store',
-    responsibility: 'Single Web Worker interface bridge for the offline-first web & Tauri desktop shell.',
   },
 ];
 

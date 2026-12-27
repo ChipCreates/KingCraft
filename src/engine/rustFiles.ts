@@ -3,6 +3,11 @@ import searchRs from '../../crates/chess-engine/src/search.rs?raw';
 import ttRs from '../../crates/chess-engine/src/tt.rs?raw';
 import engineLibRs from '../../crates/chess-engine/src/lib.rs?raw';
 import engineCargoToml from '../../crates/chess-engine/Cargo.toml?raw';
+import opponentLevelsRs from '../../crates/chess-opponent/src/levels.rs?raw';
+import opponentLibRs from '../../crates/chess-opponent/src/lib.rs?raw';
+import opponentCargoToml from '../../crates/chess-opponent/Cargo.toml?raw';
+import wasmLibRs from '../../crates/chess-wasm/src/lib.rs?raw';
+import wasmCargoToml from '../../crates/chess-wasm/Cargo.toml?raw';
 import cliMainRs from '../../crates/chess-cli/src/main.rs?raw';
 import cliCargoToml from '../../crates/chess-cli/Cargo.toml?raw';
 import coreLibRs from '../../crates/chess-core/src/lib.rs?raw';
@@ -13,13 +18,62 @@ import provenanceMd from '../../PROVENANCE.md?raw';
 export interface WorkspaceFile {
   id: string;
   path: string;
-  crate: 'chess-engine' | 'chess-cli' | 'chess-core' | 'workspace';
+  crate:
+    | 'chess-opponent'
+    | 'chess-wasm'
+    | 'chess-engine'
+    | 'chess-cli'
+    | 'chess-core'
+    | 'workspace';
   summary: string;
   content: string;
   phase: string;
 }
 
 export const WORKSPACE_FILES: WorkspaceFile[] = [
+  {
+    id: 'opponent-levels-rs',
+    path: 'crates/chess-opponent/src/levels.rs',
+    crate: 'chess-opponent',
+    phase: 'Phase 3',
+    summary:
+      'Calibrated beginner-to-casual levels (Novice ~600 through Steady ~1600) with bounded centipawn drop, tactical oversight modeling, and deterministic SplitMix64 seeded sampling.',
+    content: opponentLevelsRs,
+  },
+  {
+    id: 'opponent-lib-rs',
+    path: 'crates/chess-opponent/src/lib.rs',
+    crate: 'chess-opponent',
+    phase: 'Phase 3',
+    summary:
+      'Public surface for chess-opponent levels, cleanly structured for Phase 5 plans and dual-run honesty logging.',
+    content: opponentLibRs,
+  },
+  {
+    id: 'opponent-cargo',
+    path: 'crates/chess-opponent/Cargo.toml',
+    crate: 'chess-opponent',
+    phase: 'Phase 3',
+    summary: 'Depends strictly downward on chess-core and chess-engine.',
+    content: opponentCargoToml,
+  },
+  {
+    id: 'wasm-lib-rs',
+    path: 'crates/chess-wasm/src/lib.rs',
+    crate: 'chess-wasm',
+    phase: 'Phase 3',
+    summary:
+      'Single serializable front-end interface bridge exposing game snapshots, legal moves, level-calibrated bot replies, and separated-eval hints.',
+    content: wasmLibRs,
+  },
+  {
+    id: 'wasm-cargo',
+    path: 'crates/chess-wasm/Cargo.toml',
+    crate: 'chess-wasm',
+    phase: 'Phase 3',
+    summary: 'Front-end bridge manifest aggregating workspace crates cleanly.',
+    content: wasmCargoToml,
+  },
   {
     id: 'eval-rs',
     path: 'crates/chess-engine/src/eval.rs',
@@ -109,8 +163,8 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     id: 'provenance-md',
     path: 'PROVENANCE.md',
     crate: 'workspace',
-    phase: 'Phase 2',
-    summary: 'Licensing & provenance log updated with Phase 2 crates and GPLv3 Stockfish boundary.',
+    phase: 'Phase 3',
+    summary: 'Licensing & provenance log updated through Phase 3 deliverables.',
     content: provenanceMd,
   },
 ];

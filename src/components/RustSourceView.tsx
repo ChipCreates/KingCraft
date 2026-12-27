@@ -3,6 +3,8 @@ import { Check, Copy, Download, FileCode, Search } from 'lucide-react';
 import { WORKSPACE_FILES, WorkspaceFile } from '../engine/rustFiles';
 
 const CRATE_GROUPS: { key: WorkspaceFile['crate']; label: string }[] = [
+  { key: 'chess-opponent', label: 'crates/chess-opponent' },
+  { key: 'chess-wasm', label: 'crates/chess-wasm' },
   { key: 'chess-engine', label: 'crates/chess-engine' },
   { key: 'chess-cli', label: 'crates/chess-cli' },
   { key: 'chess-core', label: 'crates/chess-core' },
@@ -10,7 +12,7 @@ const CRATE_GROUPS: { key: WorkspaceFile['crate']; label: string }[] = [
 ];
 
 export const RustSourceView: React.FC = () => {
-  const [selectedId, setSelectedId] = useState<string>('eval-rs');
+  const [selectedId, setSelectedId] = useState<string>('opponent-levels-rs');
   const [query, setQuery] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 

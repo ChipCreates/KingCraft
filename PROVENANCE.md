@@ -26,3 +26,6 @@ Tracks every rule reference, asset, engine, and dataset used in **KingCraft**. U
 | 2026-12-27 | `crates/chess-core` | Clean-room Rust FIDE rules core | MIT |
 | 2026-12-27 | `crates/chess-engine` | Clean-room alpha-beta search, TT, quiescence & separated eval | MIT |
 | 2026-12-27 | `crates/chess-cli` | Clean-room perft, FEN/PGN validator, self-play & dev-only external `--stockfish` check | MIT |
+| 2026-12-27 | `crates/chess-opponent` | Phase 3 calibrated beginner-to-casual levels (`levels.rs`) | MIT |
+| 2026-12-27 | `crates/chess-wasm` | Single front-end JSON/WASM interface bridge | MIT |
+| 2026-12-27 | `src/components/PlayBoardView.tsx` | Phase 3 offline-first playable web board & Web Worker engine runner | MIT |
