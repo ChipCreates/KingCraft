@@ -153,6 +153,9 @@ engine-checked, not just written.
 
 ---
 
+*In honor of David Jacobs — he loved chess, and he would have loved
+this game.*
+
 *KingCraft is part of [Grey Harbor](https://greyharbor.net/) — free
 browser games with no ads, accounts, subscriptions, or tracking.
 Come in from the cold. The toll booths are closed.*

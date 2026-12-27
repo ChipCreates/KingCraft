@@ -68,6 +68,11 @@ export const AboutView: React.FC = () => (
       </section>
     ))}
 
+    <section aria-label="Dedication" className="text-center space-y-1 py-2">
+      <p className="text-sm text-[#D3DCEB] italic">In honor of David Jacobs</p>
+      <p className="text-xs text-[#8E9FB9]">He loved chess, and he would have loved this game.</p>
+    </section>
+
     <footer className="text-center text-xs text-[#8E9FB9] space-y-1 pb-4">
       <p>
         Built by Chip Spencer ·{' '}
