@@ -188,3 +188,18 @@ runtimes with negative tests; null-move preserves halfmove clock both
 runtimes; search draw scoring documented; WASM snapshot exposes
 can_claim_draw/claim_reason; TS rules parity script `scripts/check-rules.ts`
 in CI quality gate. rules.md updated.
+
+## Growth levers (2026-12-27, track C)
+
+Done: historic archive list virtualized (windowed rows + spacers, arrow-key
+navigation, aria-posinset/setsize; ~20 of 80 rows mounted per panel instead
+of all 80 in both desktop sidebar and mobile drawer); repertoire drill loop
+(Repertoire tab in Train: due queue from saved lines, 1/3/7/21-day SRS,
+feedback, remove; pre-existing saved lines surface as due); tablebase
+coverage extended with exact KBNvK + KBBvK retrograde solver
+(`src/engine/tablebaseExtra.ts`, canonical symmetry states, on-demand solve
++ cache, verified longest mates 33/19 via `scripts/check-tablebase.ts`);
+puzzle pack expanded 126 -> 252 (`scripts/mine-puzzles.py`, forcing
+sequences from historic scores + lesson main lines, all solutions
+replay-validated legal/canonical SAN, FEN-deduped, ratings by documented
+depth/sacrifice/alternatives heuristic).
