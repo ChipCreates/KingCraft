@@ -12,7 +12,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, ExitCode, Stdio};
 use std::time::Instant;
 
-use chess_core::{perft, Color, DrawReason, GameStatus, Position, START_FEN};
+use chess_core::{perft, Color, DrawReason, GameStatus, MatePossibility, Position, START_FEN};
 use chess_engine::{evaluate, search, SearchLimits};
 use chess_opponent::{
     choose_level_move, choose_planned_move, level_config, LevelId, PlanState,
@@ -73,6 +73,7 @@ fn main() -> ExitCode {
         "elo-anchor" => elo_anchor::cmd_elo_anchor(&args[1..]),
         "check" => cmd_check(&args[1..]),
         "check-lessons" => cmd_check_lessons(&args[1..]),
+        "rules-probe" => cmd_rules_probe(),
         other => Err(format!("Unknown subcommand '{other}'. Run with --help.")),
     };
 
@@ -949,6 +950,99 @@ fn cmd_gauntlet(args: &[String]) -> Result<(), String> {
         );
     }
 
+    Ok(())
+}
+
+/// Reads JSONL requests `{ "fen": "...", "moves": ["e2e4", ...] }` from stdin
+/// and emits JSONL responses with canonical `chess-core` state for differential
+/// Rust-vs-TypeScript rules parity testing.
+fn cmd_rules_probe() -> Result<(), String> {
+    #[derive(serde::Deserialize)]
+    struct ProbeReq {
+        fen: String,
+        #[serde(default)]
+        moves: Vec<String>,
+    }
+
+    let stdin = std::io::stdin();
+    let stdout = std::io::stdout();
+    let mut out = stdout.lock();
+
+    for line in stdin.lock().lines() {
+        let line = line.map_err(|e| format!("stdin read failed: {e}"))?;
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let req: ProbeReq =
+            serde_json::from_str(trimmed).map_err(|e| format!("invalid probe JSON: {e}"))?;
+
+        let parsed = Position::from_fen(&req.fen);
+        let mut pos = match parsed {
+            Ok(p) => p,
+            Err(e) => {
+                let resp = serde_json::json!({ "ok": false, "error": e.0 });
+                writeln!(out, "{resp}").map_err(|e| e.to_string())?;
+                continue;
+            }
+        };
+
+        let mut move_err: Option<String> = None;
+        for uci in &req.moves {
+            match pos.parse_uci(uci) {
+                Ok(mv) => pos = pos.make_move(mv),
+                Err(e) => {
+                    move_err = Some(e.0);
+                    break;
+                }
+            }
+        }
+        if let Some(err) = move_err {
+            let resp = serde_json::json!({ "ok": false, "error": err });
+            writeln!(out, "{resp}").map_err(|e| e.to_string())?;
+            continue;
+        }
+
+        let mut legal_ucis: Vec<String> = pos.legal_moves().iter().map(|m| m.uci()).collect();
+        legal_ucis.sort();
+
+        let status = match pos.status() {
+            GameStatus::Ongoing => serde_json::json!({ "kind": "Ongoing" }),
+            GameStatus::Checkmate { winner } => serde_json::json!({
+                "kind": "Checkmate",
+                "winner": if winner == Color::White { "w" } else { "b" }
+            }),
+            GameStatus::Draw(reason) => serde_json::json!({
+                "kind": "Draw",
+                "reason": format!("{reason:?}")
+            }),
+        };
+
+        let claim = pos.claimable_draw();
+        let mp_str = |m: MatePossibility| match m {
+            MatePossibility::Possible => "Possible",
+            MatePossibility::Impossible => "Impossible",
+            MatePossibility::Unresolved => "Unresolved",
+        };
+
+        let resp = serde_json::json!({
+            "ok": true,
+            "fen": pos.to_fen(),
+            "hash": format!("{:016x}", pos.hash),
+            "legalUcis": legal_ucis,
+            "status": status,
+            "claimableDraw": {
+                "threefoldRepetition": claim.threefold_repetition,
+                "fiftyMoveRule": claim.fifty_move_rule,
+                "canClaim": claim.can_claim(),
+                "reason": claim.reason().map(|r| format!("{r:?}")),
+            },
+            "repetitionCount": pos.repetition_count(),
+            "assessWhite": mp_str(pos.assess_possible_checkmate(Color::White)),
+            "assessBlack": mp_str(pos.assess_possible_checkmate(Color::Black)),
+        });
+        writeln!(out, "{resp}").map_err(|e| e.to_string())?;
+    }
     Ok(())
 }
 

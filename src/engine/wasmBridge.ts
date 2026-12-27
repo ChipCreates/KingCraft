@@ -1,12 +1,12 @@
 /**
- * Optional `chess-wasm` runtime bridge for the KingCraft Web Worker.
+ * `chess-wasm` runtime bridge for the KingCraft Web Worker.
  *
  * Uses Vite's `import.meta.glob` so:
  * - When `npm run build:wasm` has populated `src/wasm-pkg/chess_wasm.js`, the Worker
  *   automatically initializes and executes the compiled Rust bitboard WASM binary.
- * - Rust/WASM is the single authoritative production engine. When `src/wasm-pkg`
- *   is not built or WASM is unavailable, the Worker falls back to the TypeScript
- *   engine and reports runtime 'unavailable' for that operation.
+ * - Rust/WASM is the single authoritative production engine; there is NO TypeScript
+ *   engine fallback. When `src/wasm-pkg` is not built or WASM cannot initialize,
+ *   the Worker fails explicitly and reports runtime `'unavailable'`.
  */
 
 export interface ChessWasmModule {
@@ -62,11 +62,19 @@ export interface TablebaseResult {
 
 export type EngineRuntimeKind = 'wasm' | 'unavailable';
 
-// Vite statically scans this glob at build time; returns {} if src/wasm-pkg is absent.
-const wasmLoaders = import.meta.glob('../wasm-pkg/chess_wasm.js') as Record<
-  string,
-  () => Promise<ChessWasmModule>
->;
+// Vite statically replaces `import.meta.glob(...)` at build time (leaving no
+// runtime `import.meta` reference in IIFE worker bundles); the try/catch lets
+// non-Vite Node/tsx test scripts import this module cleanly.
+const wasmLoaders: Record<string, () => Promise<ChessWasmModule>> = (() => {
+  try {
+    return import.meta.glob('../wasm-pkg/chess_wasm.js') as Record<
+      string,
+      () => Promise<ChessWasmModule>
+    >;
+  } catch {
+    return {};
+  }
+})();
 
 let cachedModule: ChessWasmModule | null = null;
 let initPromise: Promise<ChessWasmModule | null> | null = null;

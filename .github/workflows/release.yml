@@ -6,7 +6,10 @@ on:
 permissions:
   contents: write
 jobs:
+  quality:
+    uses: ./.github/workflows/quality.yml
   desktop:
+    needs: [quality]
     strategy:
       fail-fast: false
       matrix:
@@ -47,6 +50,7 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
   android:
+    needs: [quality]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -79,6 +83,7 @@ jobs:
           name: kingcraft-android-apk
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
   web:
+    needs: [quality]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

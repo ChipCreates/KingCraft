@@ -72,7 +72,7 @@ Two ideas make KingCraft different:
 | **Play** | 7 tiers × 5 personalities, real clocks, opening book, variation branching, FEN/PGN import, PGN export, wooden move audio |
 | **Learn** | 64 lessons (Basics / Openings / Middlegame / Endgames), confidence calibration, Look-Ahead Levels 1–2, traps from both sides |
 | **Train** | 126 rated puzzles mined from master games, mistake trainer with 1/3/7/21-day SRS, opening explorer + repertoire, progress dashboard |
-| **Historic** | 80 masterpieces (1834–computer age): replay, guess-the-move at the critical moment, or spar from any position |
+| **Historic** | 80 masterpieces (1750–2023, from Légal's Mate to the modern era): replay, guess-the-move at the critical moment, or spar from any position |
 | **Analysis** | Multi-PV lines, eval graph, exact KQ/KR/KP/KBN/KBB tablebase, FEN loading |
 | **Engine Lab** | Live eval breakdown, perft, self-play gauntlets, lesson auditor — in the browser or via `chess-cli` |
 
@@ -102,18 +102,21 @@ Two ideas make KingCraft different:
 Rust workspace (7 crates): `chess-core` (FIDE rules, bitboards,
 incremental Zobrist) → `chess-engine` (alpha-beta, PVS, SEE with
 X-ray, null-move pruning, LMR, tapered eval) → `chess-opponent` /
-`chess-tutor` → `chess-store` / `chess-wasm` / `chess-cli`. Front end
-is React 19 + Vite + TypeScript for presentation and orchestration only.
-**Rust is the single authoritative production engine**: compiled to WASM
-it executes every gameplay operation in the Web Worker (bot moves,
-confessed plans, personalities, hints, search, look-ahead, player-move
-evaluation, and the search behind game review), and the same Rust crates
-power the CLI. Each worker response reports the runtime that actually
-executed that operation. There is no TypeScript engine: if WASM is
-unavailable the operation fails explicitly and the UI shows an
-engine-unavailable banner with retry. TypeScript keeps only DTOs, UI
-metadata, lesson/book data lookup, and board-legality presentation logic. Desktop and Android builds wrap the same app in
-Tauri 2 (`src-tauri/`).
+`chess-tutor` → `chess-store` / `chess-wasm` / `chess-cli`. Front end is React 19 + Vite + TypeScript. **Rust is the single
+authoritative production AI/search engine**: compiled to WASM it
+executes every search and evaluation operation in the Web Worker (bot
+moves, confessed plans, personalities, hints, multi-PV search,
+look-ahead, player-move evaluation, tablebase probes, and the search
+behind game review), and the same Rust crates power the CLI. Each worker
+response reports the runtime that actually executed that operation; if
+WASM is unavailable, operations fail explicitly and the UI shows an
+engine-unavailable banner with retry (no TypeScript search fallback).
+`src/engine/core.ts` is an intentionally maintained **UI-side rules
+mirror** used for synchronous board legality, draw claims, timeout
+adjudication, and replay without round-tripping the worker, continuously
+cross-checked against Rust `chess-core` by the Quality Gate's
+differential parity harness (`npm run check-parity`). Desktop and
+Android builds wrap the same app in Tauri 2 (`src-tauri/`).
 
 ## Downloads & releases
 
@@ -128,13 +131,11 @@ Tauri 2 (`src-tauri/`).
 ## Build from source
 
 ```sh
-npm install
+npm ci
 npm run build:wasm               # Rust -> src/wasm-pkg (needs wasm-pack)
 npm run build                    # -> dist/
 npm run preview
 ```
-
-Known install wart: a clean `npm install` fails on an esbuild/vite
 
 ## Verify
 
@@ -144,6 +145,10 @@ cargo run --release -p chess-cli -- perft --suite
 cargo run --release -p chess-cli -- check-lessons
 cargo run --release -p chess-cli -- gauntlet --pair master:advanced --games 16
 npm run lint                     # tsc --noEmit
+npm run check-rules              # TS rules checks
+npm run check-parity             # Rust vs TS differential rules parity
+npm run check-storage            # SQLite failure recovery & atomic backup import
+npm run check-historic           # Replay & verify all 80 historic games
 ```
 
 The lesson auditor searches every lesson position at depth 5 and fails

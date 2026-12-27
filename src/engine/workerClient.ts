@@ -193,13 +193,13 @@ class EngineWorkerClient {
         resolve(null);
       }, timeoutMs);
       const onAbort = () => {
-        // Cooperative cancellation, hard form: SharedArrayBuffer needs
-        // COOP/COEP headers GitHub Pages cannot set, and a synchronous
-        // WASM search cannot observe a posted cancel message. Terminating
-        // the worker is the only prompt stop; the next request recreates
-        // a fresh worker. All pending requests resolve null (the worker
-        // is serial, so queued work dies with it) and no stale response
-        // can be applied because the worker is gone.
+        // Hard cancellation via worker termination and recreation (not
+        // cooperative in-search cancellation): SharedArrayBuffer requires
+        // COOP/COEP headers GitHub Pages cannot set, and a synchronous WASM
+        // search cannot observe a posted cancel message mid-search.
+        // Terminating the worker stops execution promptly; the next request
+        // spawns a fresh worker. All pending requests resolve null and no
+        // stale response can be applied because the terminated worker is gone.
         window.clearTimeout(timeout);
         this.lastOutcome = 'cancellation';
         const entries = [...this.pending.values()];

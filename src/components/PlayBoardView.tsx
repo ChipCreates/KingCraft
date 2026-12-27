@@ -135,12 +135,14 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
           canOfferDraw={game.phase === 'PLAYING' && !game.botThinking}
           canClaimDraw={game.canClaimDrawNow}
           claimDrawReason={game.claimDrawReason}
+          announcedDrawMoves={game.announcedDrawMoves}
           canResign={game.phase === 'PLAYING'}
           onNewGame={() => game.startNewGame()}
           onTakeBack={game.handleTakeBack}
           onRequestHint={game.handleRequestHint}
           onOfferDraw={game.handleOfferDraw}
           onClaimDraw={game.handleClaimDraw}
+          onClaimDrawWithMove={game.handleClaimDrawWithMove}
           onResign={game.handleResign}
           onFlipBoard={() => game.setFlipped((f) => !f)}
           onOpenLoadModal={() => setLoadModalOpen(true)}

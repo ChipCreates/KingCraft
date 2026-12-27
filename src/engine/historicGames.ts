@@ -1,4 +1,4 @@
-// Curated set of 80 iconic historical master games (1834–2023, public-domain game scores;
+// Curated set of 80 iconic historical master games (1750–2023, public-domain game scores;
 // original plain-language commentary CC BY-SA 4.0 for KingCraft).
 
 import { Color, makeMove, Move, parseSan, Position, startPosition } from './core';

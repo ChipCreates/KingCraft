@@ -101,11 +101,18 @@ export function loadTutorProfile(): TutorProfile {
 }
 
 export function persistTutorProfile(profile: TutorProfile): void {
+  if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
   } catch {
     // Ignore storage quota errors
   }
+}
+
+/** Strict persistence used by atomic backup imports: throws if storage write fails. */
+export function persistTutorProfileStrict(profile: TutorProfile): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
 }
 
 export function recordLessonReview(
@@ -317,27 +324,160 @@ export function exportTutorProfileJson(profile: TutorProfile): string {
   return JSON.stringify(profile, null, 2);
 }
 
-export function importTutorProfileJson(
+const VALID_CONFIDENCE_LEVELS = new Set<string>(['low', 'medium', 'high']);
+const VALID_EXERCISE_KINDS = new Set<string>([
+  'lesson-move',
+  'lookahead-level1',
+  'lookahead-level2',
+  'live-game-plan',
+  'live-game-move',
+]);
+const VALID_PLAN_KINDS = new Set<string>(['open-file', 'attack-king', 'push-passed-pawn']);
+
+function isNonNegativeInt(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0;
+}
+
+function isStringArray(v: unknown): v is string[] {
+  return Array.isArray(v) && v.every((x) => typeof x === 'string');
+}
+
+function isValidReviewEntry(item: unknown): item is ReviewEntry {
+  if (!item || typeof item !== 'object') return false;
+  const r = item as Record<string, unknown>;
+  return (
+    typeof r.lessonId === 'string' && r.lessonId.length > 0 &&
+    isNonNegativeInt(r.lessonVersion) && r.lessonVersion >= 1 &&
+    isNonNegativeInt(r.stageIndex) && r.stageIndex < REVIEW_INTERVALS_DAYS.length &&
+    typeof r.nextDueIso === 'string' && r.nextDueIso.length > 0 &&
+    typeof r.lastReviewedIso === 'string' && r.lastReviewedIso.length > 0 &&
+    isNonNegativeInt(r.streak) &&
+    isNonNegativeInt(r.totalPasses) &&
+    isNonNegativeInt(r.totalMisses)
+  );
+}
+
+function isValidConfidenceRecord(item: unknown): item is ConfidenceRecord {
+  if (!item || typeof item !== 'object') return false;
+  const c = item as Record<string, unknown>;
+  return (
+    typeof c.id === 'string' && c.id.length > 0 &&
+    typeof c.lessonId === 'string' && c.lessonId.length > 0 &&
+    isNonNegativeInt(c.lessonVersion) && c.lessonVersion >= 1 &&
+    typeof c.exerciseKind === 'string' && VALID_EXERCISE_KINDS.has(c.exerciseKind) &&
+    isStringArray(c.movePath) &&
+    isNonNegativeInt(c.hintsUsed) &&
+    typeof c.firstAttempt === 'boolean' &&
+    typeof c.rating === 'string' && VALID_CONFIDENCE_LEVELS.has(c.rating) &&
+    typeof c.correct === 'boolean' &&
+    typeof c.timestampIso === 'string' && c.timestampIso.length > 0 &&
+    (c.capturedTargets === undefined || isStringArray(c.capturedTargets)) &&
+    (c.predictedReplySan === undefined || typeof c.predictedReplySan === 'string')
+  );
+}
+
+function isValidUnlistedMoveLogEntry(item: unknown): item is UnlistedMoveLogEntry {
+  if (!item || typeof item !== 'object') return false;
+  const u = item as Record<string, unknown>;
+  return (
+    typeof u.lessonId === 'string' && u.lessonId.length > 0 &&
+    isStringArray(u.movePath) &&
+    typeof u.san === 'string' && u.san.length > 0 &&
+    typeof u.timestampIso === 'string' && u.timestampIso.length > 0
+  );
+}
+
+export function isValidPlanGuessRecord(item: unknown): item is PlanGuessRecord {
+  if (!item || typeof item !== 'object') return false;
+  const g = item as Record<string, unknown>;
+  return (
+    typeof g.gameId === 'string' && g.gameId.length > 0 &&
+    typeof g.guessedPlan === 'string' && VALID_PLAN_KINDS.has(g.guessedPlan) &&
+    typeof g.actualDominantPlan === 'string' && VALID_PLAN_KINDS.has(g.actualDominantPlan) &&
+    typeof g.correct === 'boolean' &&
+    typeof g.confidence === 'string' && VALID_CONFIDENCE_LEVELS.has(g.confidence) &&
+    typeof g.firstAttempt === 'boolean' &&
+    typeof g.timestampIso === 'string' && g.timestampIso.length > 0
+  );
+}
+
+/**
+ * Pure validation of a TutorProfile object (no side effects / no storage writes).
+ * Validates schema version and every record across all four arrays.
+ */
+export function validateTutorProfile(
+  input: unknown
+): { ok: true; profile: TutorProfile } | { ok: false; error: string } {
+  if (!input || typeof input !== 'object') {
+    return { ok: false, error: 'Invalid KingCraft tutor profile schema.' };
+  }
+  const parsed = input as Record<string, unknown>;
+  if (parsed.schemaVersion !== 1 || !Array.isArray(parsed.reviews)) {
+    return { ok: false, error: 'Invalid KingCraft tutor profile schema.' };
+  }
+  if (!parsed.reviews.every(isValidReviewEntry)) {
+    return { ok: false, error: 'Tutor profile contains an invalid review record.' };
+  }
+
+  if (parsed.confidenceLog !== undefined && !Array.isArray(parsed.confidenceLog)) {
+    return { ok: false, error: 'Tutor profile confidenceLog must be an array.' };
+  }
+  const confidenceLog = parsed.confidenceLog ?? [];
+  if (!confidenceLog.every(isValidConfidenceRecord)) {
+    return { ok: false, error: 'Tutor profile contains an invalid confidence record.' };
+  }
+
+  if (parsed.unlistedMovesLog !== undefined && !Array.isArray(parsed.unlistedMovesLog)) {
+    return { ok: false, error: 'Tutor profile unlistedMovesLog must be an array.' };
+  }
+  const unlistedMovesLog = parsed.unlistedMovesLog ?? [];
+  if (!unlistedMovesLog.every(isValidUnlistedMoveLogEntry)) {
+    return { ok: false, error: 'Tutor profile contains an invalid unlisted-move record.' };
+  }
+
+  if (parsed.planGuesses !== undefined && !Array.isArray(parsed.planGuesses)) {
+    return { ok: false, error: 'Tutor profile planGuesses must be an array.' };
+  }
+  const planGuesses = parsed.planGuesses ?? [];
+  if (!planGuesses.every(isValidPlanGuessRecord)) {
+    return { ok: false, error: 'Tutor profile contains an invalid plan-guess record.' };
+  }
+
+  return {
+    ok: true,
+    profile: {
+      schemaVersion: 1,
+      reviews: parsed.reviews,
+      confidenceLog,
+      unlistedMovesLog,
+      planGuesses,
+    },
+  };
+}
+
+export function parseTutorProfileJson(
   raw: string
 ): { ok: true; profile: TutorProfile } | { ok: false; error: string } {
   if (raw.length > MAX_IMPORT_BYTES) {
     return { ok: false, error: 'Profile JSON exceeds 2 MB safety cap.' };
   }
   try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || parsed.schemaVersion !== 1 || !Array.isArray(parsed.reviews)) {
-      return { ok: false, error: 'Invalid KingCraft tutor profile schema.' };
-    }
-    const profile: TutorProfile = {
-      schemaVersion: 1,
-      reviews: parsed.reviews,
-      confidenceLog: Array.isArray(parsed.confidenceLog) ? parsed.confidenceLog : [],
-      unlistedMovesLog: Array.isArray(parsed.unlistedMovesLog) ? parsed.unlistedMovesLog : [],
-      planGuesses: Array.isArray(parsed.planGuesses) ? parsed.planGuesses : [],
-    };
-    persistTutorProfile(profile);
-    return { ok: true, profile };
+    const parsed: unknown = JSON.parse(raw);
+    return validateTutorProfile(parsed);
   } catch {
     return { ok: false, error: 'Malformed JSON file.' };
   }
+}
+
+export function importTutorProfileJson(
+  raw: string
+): { ok: true; profile: TutorProfile } | { ok: false; error: string } {
+  const res = parseTutorProfileJson(raw);
+  if (!res.ok) return res;
+  try {
+    persistTutorProfileStrict(res.profile);
+  } catch {
+    return { ok: false, error: 'Could not persist tutor profile to local storage.' };
+  }
+  return res;
 }

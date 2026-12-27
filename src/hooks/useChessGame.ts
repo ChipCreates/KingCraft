@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   canPossiblyCheckmate,
   claimableDraw,
+  claimDrawWithMove,
   Color,
+  DrawReason,
   gameStatus,
   inCheck,
   legalMoves,
@@ -495,7 +497,12 @@ export function useChessGame(archiveVersion: number) {
   }, []);
 
   const finishClaimedDraw = useCallback(
-    (reason: string, claimedBy: 'player' | 'bot') => {
+    (
+      reason: string,
+      claimedBy: 'player' | 'bot',
+      historyOverride?: HistoryPly[],
+      announcedSan?: string
+    ) => {
       if (pendingBotTimerRef.current !== null) {
         window.clearTimeout(pendingBotTimerRef.current);
         pendingBotTimerRef.current = null;
@@ -503,13 +510,17 @@ export function useChessGame(archiveVersion: number) {
       activeGameTokenRef.current += 1;
       const label =
         reason === 'ThreefoldRepetition' ? 'Threefold repetition' : '50-move rule';
+      const moveNote = announcedSan ? ` with ${announcedSan}` : '';
+      const finalHistory = historyOverride ?? history;
       const finalOutcome: GameOutcome = {
         result: '1/2-1/2',
         headline:
           claimedBy === 'player'
-            ? `Draw claimed — ${label.toLowerCase()}`
-            : `KingCraft claims the draw — ${label.toLowerCase()}`,
-        termination: `${label} (claimed)`,
+            ? `Draw claimed${moveNote} — ${label.toLowerCase()}`
+            : `KingCraft claims the draw${moveNote} — ${label.toLowerCase()}`,
+        termination: announcedSan
+          ? `${label} (claimed with ${announcedSan})`
+          : `${label} (claimed)`,
       };
       setPhase('GAME_OVER');
       setOutcome(finalOutcome);
@@ -521,7 +532,7 @@ export function useChessGame(archiveVersion: number) {
       persistFinishedGame(
         activeGameId,
         finalOutcome,
-        history,
+        finalHistory,
         playerColor,
         activeLevelId,
         activeSeed,
@@ -543,10 +554,49 @@ export function useChessGame(archiveVersion: number) {
   const canClaimDrawNow =
     phase === 'PLAYING' && isPlayerTurn && !botThinking && playerClaim.canClaim;
 
+  const announcedDrawMoves = useMemo<
+    { move: Move; uci: string; san: string; reason: DrawReason }[]
+  >(() => {
+    if (phase !== 'PLAYING' || !isPlayerTurn || botThinking) return [];
+    const list: { move: Move; uci: string; san: string; reason: DrawReason }[] = [];
+    for (const mv of liveLegalMoves) {
+      const reason = claimDrawWithMove(livePosition, mv);
+      if (reason) {
+        list.push({
+          move: mv,
+          uci: moveUci(mv),
+          san: moveToSan(livePosition, mv),
+          reason,
+        });
+      }
+    }
+    return list;
+  }, [botThinking, isPlayerTurn, liveLegalMoves, livePosition, phase]);
+
   const handleClaimDraw = useCallback(() => {
     if (!canClaimDrawNow || !playerClaim.reason) return;
     finishClaimedDraw(playerClaim.reason, 'player');
   }, [canClaimDrawNow, finishClaimedDraw, playerClaim.reason]);
+
+  /** FIDE Art. 9.2.1 / 9.3.1: claim a draw by announcing a legal move that creates
+   * the third occurrence or completes 50 moves without pawn move or capture. */
+  const handleClaimDrawWithMove = useCallback(
+    (mv: Move) => {
+      if (phase !== 'PLAYING' || !isPlayerTurn || botThinking) return;
+      const reason = claimDrawWithMove(livePosition, mv);
+      if (!reason) return;
+      const san = moveToSan(livePosition, mv);
+      const nextPos = makeMove(livePosition, mv);
+      const nextHist: HistoryPly[] = [...history, { move: mv, san, positionAfter: nextPos }];
+      setHistory(nextHist);
+      setViewPly(null);
+      setVariation(null);
+      setSelectedSquare(null);
+      setPendingPromo(null);
+      finishClaimedDraw(reason, 'player', nextHist, san);
+    },
+    [botThinking, finishClaimedDraw, history, isPlayerTurn, livePosition, phase]
+  );
 
   // Bot turn using shared singleton engineWorkerClient
   useEffect(() => {
@@ -606,7 +656,39 @@ export function useChessGame(archiveVersion: number) {
         const waitMs = Math.max(0, 180 - (performance.now() - startedAt));
         pendingBotTimerRef.current = window.setTimeout(() => {
           if (controller.signal.aborted || activeGameTokenRef.current !== gameToken) return;
-          const nextPos = makeMove(livePosition, planned.decision.mv);
+
+          // FIDE Art. 9.2.1 / 9.3.1 bot announced-move draw claim policy:
+          // - If the bot's chosen move creates a claimable draw and the bot is
+          //   not winning (scoreCp <= +50), announce the move and claim.
+          // - If the bot is losing (scoreCp < -50) and any legal move creates a
+          //   claimable draw, announce that move and claim.
+          // Checkmate and automatic draws always prevail because `claimDrawWithMove`
+          // returns null whenever the resulting position is not `Ongoing`.
+          let chosenMove = planned.decision.mv;
+          let chosenSan = planned.decision.san;
+          let announcedReason: DrawReason | null = null;
+          let usePlannedEntry = true;
+
+          const directClaim = claimDrawWithMove(livePosition, chosenMove);
+          if (directClaim && planned.decision.chosenScoreCp <= 50) {
+            announcedReason = directClaim;
+          } else if (!directClaim && planned.decision.chosenScoreCp < -50) {
+            const legal = legalMoves(livePosition).sort((a, b) =>
+              moveUci(a).localeCompare(moveUci(b))
+            );
+            for (const cand of legal) {
+              const r = claimDrawWithMove(livePosition, cand);
+              if (r) {
+                chosenMove = cand;
+                chosenSan = moveToSan(livePosition, cand);
+                announcedReason = r;
+                usePlannedEntry = false;
+                break;
+              }
+            }
+          }
+
+          const nextPos = makeMove(livePosition, chosenMove);
           const botSide = livePosition.sideToMove;
           if (isTimedGame && activeTimeControl.incrementMs > 0) {
             if (botSide === 'w') {
@@ -615,19 +697,33 @@ export function useChessGame(archiveVersion: number) {
               setBlackClockMs((ms) => ms + activeTimeControl.incrementMs);
             }
           }
-          const nextEntry: HistoryPly = {
-            move: planned.decision.mv,
-            san: planned.decision.san,
-            positionAfter: nextPos,
-            botDecision: planned.decision,
-            planLogEntry: planned.logEntry,
-            planStateAfter: planned.planState,
-          };
+          const nextEntry: HistoryPly = usePlannedEntry
+            ? {
+                move: chosenMove,
+                san: chosenSan,
+                positionAfter: nextPos,
+                botDecision: planned.decision,
+                planLogEntry: planned.logEntry,
+                planStateAfter: planned.planState,
+              }
+            : {
+                move: chosenMove,
+                san: chosenSan,
+                positionAfter: nextPos,
+              };
           const nextHist = [...history, nextEntry];
           setHistory(nextHist);
-          setPlanState(planned.planState);
+          if (usePlannedEntry) {
+            setPlanState(planned.planState);
+          }
           setBotThinking(false);
           setSelectedSquare(null);
+
+          if (announcedReason) {
+            finishClaimedDraw(announcedReason, 'bot', nextHist, chosenSan);
+            return;
+          }
+
           const ended = checkAndHandleTermination(
             nextPos,
             nextHist,
@@ -636,7 +732,7 @@ export function useChessGame(archiveVersion: number) {
             activeSeed
           );
           if (!ended) {
-            playMoveSound(planned.decision.mv, nextPos);
+            playMoveSound(chosenMove, nextPos);
           }
         }, waitMs);
       });
@@ -1539,6 +1635,8 @@ export function useChessGame(archiveVersion: number) {
     canClaimDrawNow,
     claimDrawReason: playerClaim.reason,
     handleClaimDraw,
+    announcedDrawMoves,
+    handleClaimDrawWithMove,
     handleResign,
     handleSubmitPlanGuess,
     handleLoadSavedGameForReview,

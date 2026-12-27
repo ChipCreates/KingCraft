@@ -138,12 +138,22 @@ function historyArgs(req: PositionInput): [string, string] {
   return [req.startFen ?? req.fen, JSON.stringify(req.uciMoves ?? [])];
 }
 
-function tryWasm<T>(fn: (() => string) | undefined): T | undefined {
-  if (!fn) return undefined;
+type WasmCallResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; missing: boolean; error: string };
+
+function tryWasm<T>(fn: (() => string) | undefined): WasmCallResult<T> {
+  if (!fn) return { ok: false, missing: true, error: UNAVAILABLE };
   try {
-    return JSON.parse(fn()) as T;
-  } catch {
-    return undefined;
+    return { ok: true, value: JSON.parse(fn()) as T };
+  } catch (err) {
+    // WASM executed and rejected the request (e.g. invalid FEN or illegal UCI move);
+    // do NOT misclassify this as engine unavailability.
+    return {
+      ok: false,
+      missing: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
   }
 }
 
@@ -174,8 +184,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const req = event.data;
   const wasm = await loadWasmEngine();
   const post = (res: WorkerResponse) => self.postMessage(res);
-  const fail = () => {
-    const base = { id: req.id, runtime: 'unavailable' as const, error: UNAVAILABLE };
+  const fail = (runtime: EngineRuntimeKind = 'unavailable', error: string = UNAVAILABLE) => {
+    const base = { id: req.id, runtime, error };
     if (req.type === 'bot-move') post({ ...base, type: 'bot-move', decision: null });
     else if (req.type === 'bot-move-planned') post({ ...base, type: 'bot-move-planned', planned: null });
     else if (req.type === 'hint') post({ ...base, type: 'hint', hint: null });
@@ -186,6 +196,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     else if (req.type === 'review-game') post({ ...base, type: 'review-game', report: null });
     else post({ ...base, type: 'evaluate-player-move', evalResult: null });
   };
+  const failFromCall = (res: { missing: boolean; error: string }) =>
+    fail(res.missing ? 'unavailable' : 'wasm', res.error);
   if (!wasm) return fail();
 
   if (req.type === 'review-game') {
@@ -205,52 +217,99 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   if (req.type === 'tablebase') {
     // Exact tablebase probe (KQ/KR/KP/KBN/KBB vs K) in Rust; first probe
     // of a signature solves it in the worker, never on the main thread.
-    const result = tryWasm<TablebaseResult | null>(() => wasm.tablebase_json!(req.fen));
-    if (result !== undefined) {
-      return post({ id: req.id, type: 'tablebase', result, runtime: 'wasm' });
+    const res = tryWasm<TablebaseResult | null>(
+      wasm.tablebase_json ? () => wasm.tablebase_json!(req.fen) : undefined
+    );
+    if (res.ok) {
+      return post({ id: req.id, type: 'tablebase', result: res.value, runtime: 'wasm' });
     }
-    return fail();
+    return failFromCall(res);
   }
 
   const [startFen, movesJson] = historyArgs(req);
   const seed = 'seed' in req ? req.seed >>> 0 : 0;
 
   if (req.type === 'bot-move') {
-    const decision = tryWasm<LevelMoveDecision>(() =>
-      wasm.bot_move_json!(startFen, movesJson, req.levelId, seed, req.styleId ?? 'balanced'));
-    if (decision) return post({ id: req.id, type: 'bot-move', decision, runtime: 'wasm' });
+    const res = tryWasm<LevelMoveDecision>(
+      wasm.bot_move_json
+        ? () => wasm.bot_move_json!(startFen, movesJson, req.levelId, seed, req.styleId ?? 'balanced')
+        : undefined
+    );
+    if (res.ok) return post({ id: req.id, type: 'bot-move', decision: res.value, runtime: 'wasm' });
+    return failFromCall(res);
   } else if (req.type === 'bot-move-planned') {
-    const planned = tryWasm<PlannedMoveDecision>(() =>
-      wasm.bot_move_with_plan_json!(startFen, movesJson, req.levelId,
-        JSON.stringify(req.planState), req.ply, seed, req.styleId ?? 'balanced'));
-    if (planned) return post({ id: req.id, type: 'bot-move-planned', planned, runtime: 'wasm' });
+    const res = tryWasm<PlannedMoveDecision>(
+      wasm.bot_move_with_plan_json
+        ? () =>
+            wasm.bot_move_with_plan_json!(
+              startFen,
+              movesJson,
+              req.levelId,
+              JSON.stringify(req.planState),
+              req.ply,
+              seed,
+              req.styleId ?? 'balanced'
+            )
+        : undefined
+    );
+    if (res.ok) return post({ id: req.id, type: 'bot-move-planned', planned: res.value, runtime: 'wasm' });
+    return failFromCall(res);
   } else if (req.type === 'hint') {
-    const hint = tryWasm<HintDecision>(() => wasm.compute_hint_json!(startFen, movesJson, seed));
-    if (hint) return post({ id: req.id, type: 'hint', hint, runtime: 'wasm' });
+    const res = tryWasm<HintDecision>(
+      wasm.compute_hint_json ? () => wasm.compute_hint_json!(startFen, movesJson, seed) : undefined
+    );
+    if (res.ok) return post({ id: req.id, type: 'hint', hint: res.value, runtime: 'wasm' });
+    return failFromCall(res);
   } else if (req.type === 'engine-move') {
     const started = performance.now();
-    const result = tryWasm<SearchResult>(() =>
-      wasm.search_position_json!(startFen, movesJson, req.maxDepth, req.maxNodes, seed, -1));
-    if (result) {
-      result.elapsedMs = Math.round(performance.now() - started);
-      return post({ id: req.id, type: 'engine-move', result, runtime: 'wasm' });
+    const res = tryWasm<SearchResult>(
+      wasm.search_position_json
+        ? () => wasm.search_position_json!(startFen, movesJson, req.maxDepth, req.maxNodes, seed, -1)
+        : undefined
+    );
+    if (res.ok) {
+      res.value.elapsedMs = Math.round(performance.now() - started);
+      return post({ id: req.id, type: 'engine-move', result: res.value, runtime: 'wasm' });
     }
+    return failFromCall(res);
   } else if (req.type === 'evaluate') {
-    const result = tryWasm<SearchResult>(() =>
-      wasm.search_position_json!(startFen, movesJson, 1, 1, 0, -1));
-    if (result) return post({ id: req.id, type: 'evaluate', evalBreakdown: result.staticEval, runtime: 'wasm' });
-  } else if (req.type === 'lookahead-l2') {
-    const challenge = tryWasm<Level2Challenge | null>(() =>
-      wasm.lookahead_l2_json!(startFen, movesJson, seed));
-    if (challenge !== undefined) return post({ id: req.id, type: 'lookahead-l2', challenge, runtime: 'wasm' });
-  } else if (req.type === 'evaluate-player-move') {
-    const parsed = tryWasm<{ played_san: string; best_san: string; drop_cp: number; solid: boolean } | null>(() =>
-      wasm.evaluate_player_move_json!(startFen, movesJson, req.playedMoveUci, seed));
-    if (parsed !== undefined) {
-      return post({ id: req.id, type: 'evaluate-player-move', runtime: 'wasm',
-        evalResult: parsed ? { playedSan: parsed.played_san, bestSan: parsed.best_san,
-          dropCp: parsed.drop_cp, solid: parsed.solid } : null });
+    const res = tryWasm<SearchResult>(
+      wasm.search_position_json
+        ? () => wasm.search_position_json!(startFen, movesJson, 1, 1, 0, -1)
+        : undefined
+    );
+    if (res.ok) {
+      return post({ id: req.id, type: 'evaluate', evalBreakdown: res.value.staticEval, runtime: 'wasm' });
     }
+    return failFromCall(res);
+  } else if (req.type === 'lookahead-l2') {
+    const res = tryWasm<Level2Challenge | null>(
+      wasm.lookahead_l2_json ? () => wasm.lookahead_l2_json!(startFen, movesJson, seed) : undefined
+    );
+    if (res.ok) return post({ id: req.id, type: 'lookahead-l2', challenge: res.value, runtime: 'wasm' });
+    return failFromCall(res);
+  } else if (req.type === 'evaluate-player-move') {
+    const res = tryWasm<{ played_san: string; best_san: string; drop_cp: number; solid: boolean } | null>(
+      wasm.evaluate_player_move_json
+        ? () => wasm.evaluate_player_move_json!(startFen, movesJson, req.playedMoveUci, seed)
+        : undefined
+    );
+    if (res.ok) {
+      return post({
+        id: req.id,
+        type: 'evaluate-player-move',
+        runtime: 'wasm',
+        evalResult: res.value
+          ? {
+              playedSan: res.value.played_san,
+              bestSan: res.value.best_san,
+              dropCp: res.value.drop_cp,
+              solid: res.value.solid,
+            }
+          : null,
+      });
+    }
+    return failFromCall(res);
   }
   return fail();
 };

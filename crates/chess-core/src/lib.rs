@@ -203,6 +203,20 @@ pub enum GameStatus {
     Draw(DrawReason),
 }
 
+/// Result of the timeout possible-checkmate assessment (FIDE Art. 6.9).
+/// Explicitly separates proven-possible, proven-impossible, and budget-unresolved
+/// positions so a bounded search is never mislabeled as an exact proof.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MatePossibility {
+    /// Proven possible: exact material class or an explicit legal helpmate was found.
+    Possible,
+    /// Proven impossible: dead position, bare attacker king, or exhaustive BFS found no mate.
+    Impossible,
+    /// Unresolved within the bounded BFS search budget; conservatively treated as
+    /// allowing a timeout win rather than falsely adjudicating a draw.
+    Unresolved,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParseError(pub String);
 
@@ -517,7 +531,46 @@ impl Position {
         Square(self.pieces[color.index()][PieceKind::King.index()].trailing_zeros() as u8)
     }
 
-    fn compute_hash(&self) -> u64 {
+    /// True when `self.ep_square` is set and at least one pawn of `self.side_to_move`
+    /// can legally capture en passant without leaving its king in check.
+    /// Per FIDE Art. 9.2.2, an en-passant target distinguishes position identity
+    /// only when a legal en-passant capture actually exists.
+    pub fn has_legal_ep_capture(&self) -> bool {
+        let Some(ep) = self.ep_square else {
+            return false;
+        };
+        let us = self.side_to_move;
+        let them = us.opposite();
+        let mut attackers =
+            pawn_attacks_from(ep, them) & self.pieces[us.index()][PieceKind::Pawn.index()];
+        if attackers == 0 {
+            return false;
+        }
+        let cap_sq = Square(if us == Color::White {
+            ep.0 - 8
+        } else {
+            ep.0 + 8
+        });
+        let cap_bit = cap_sq.bit();
+        let ep_bit = ep.bit();
+
+        while attackers != 0 {
+            let from = Square(attackers.trailing_zeros() as u8);
+            attackers &= attackers - 1;
+            let from_bit = from.bit();
+            let mut sim = self.clone();
+            sim.pieces[us.index()][PieceKind::Pawn.index()] ^= from_bit | ep_bit;
+            sim.occupancy[us.index()] ^= from_bit | ep_bit;
+            sim.pieces[them.index()][PieceKind::Pawn.index()] ^= cap_bit;
+            sim.occupancy[them.index()] ^= cap_bit;
+            if !sim.is_king_attacked(us) {
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn compute_hash(&self) -> u64 {
         let mut h = 0u64;
         for c in 0..2 {
             for k in 0..6 {
@@ -534,7 +587,9 @@ impl Position {
         }
         h ^= zobrist_castle(self.castling);
         if let Some(ep) = self.ep_square {
-            h ^= zobrist_ep(ep.file());
+            if self.has_legal_ep_capture() {
+                h ^= zobrist_ep(ep.file());
+            }
         }
         h
     }
@@ -582,10 +637,12 @@ impl Position {
         let mover = self.piece_at(mv.from).expect("Move source square has piece");
         debug_assert_eq!(mover.color, us);
 
-        // Remove old castling & ep from hash
+        // Remove old castling & ep (only if it was actually hashed) from hash
         next.hash ^= zobrist_castle(next.castling);
-        if let Some(ep) = next.ep_square {
-            next.hash ^= zobrist_ep(ep.file());
+        if let Some(ep) = self.ep_square {
+            if self.has_legal_ep_capture() {
+                next.hash ^= zobrist_ep(ep.file());
+            }
         }
         next.ep_square = None;
 
@@ -644,7 +701,6 @@ impl Position {
         if mover.kind == PieceKind::Pawn && mv.from.rank().abs_diff(mv.to.rank()) == 2 {
             let ep_sq = Square((mv.from.0 + mv.to.0) / 2);
             next.ep_square = Some(ep_sq);
-            next.hash ^= zobrist_ep(ep_sq.file());
         }
 
         // Clocks & repetition history
@@ -660,6 +716,11 @@ impl Position {
 
         next.side_to_move = them;
         next.hash ^= zobrist_side();
+        if let Some(ep_sq) = next.ep_square {
+            if next.has_legal_ep_capture() {
+                next.hash ^= zobrist_ep(ep_sq.file());
+            }
+        }
         next.history.push(next.hash);
         next
     }
@@ -667,8 +728,10 @@ impl Position {
     /// Plays a null (pass) move for Null-Move Pruning inside search.
     pub fn make_null_move(&self) -> Self {
         let mut next = self.clone();
-        if let Some(ep) = next.ep_square {
-            next.hash ^= zobrist_ep(ep.file());
+        if let Some(ep) = self.ep_square {
+            if self.has_legal_ep_capture() {
+                next.hash ^= zobrist_ep(ep.file());
+            }
             next.ep_square = None;
         }
         // A null move is a search device, not a chess move: it must not
@@ -983,17 +1046,32 @@ impl Position {
         false
     }
 
-    /// FIDE 6.9 timeout test: can `attacker` checkmate the opposing king by
-    /// some possible series of legal moves (cooperation allowed)? This is a
-    /// position-aware test, not a material count.
-    pub fn can_possibly_checkmate(&self, attacker: Color) -> bool {
+    /// FIDE 6.9 timeout assessment: can `attacker` checkmate the opposing king by
+    /// some possible series of legal moves (cooperation allowed)?
+    ///
+    /// Returns an explicit 3-valued `MatePossibility`:
+    /// - `Impossible` for exact dead positions, bare attacker king, or when an
+    ///   exhaustive (unpruned) BFS cooperative search finishes without finding mate.
+    /// - `Possible` for exact non-dead minor-piece endgames, attacker queen/rook
+    ///   (when not dead), or when BFS finds an explicit legal helpmate.
+    /// - `Unresolved` when the 20,000-node BFS budget is exhausted on a complex
+    ///   position without proving either outcome.
+    pub fn assess_possible_checkmate(&self, attacker: Color) -> MatePossibility {
         let a = attacker.index();
-        let d = attacker.opposite().index();
         let has = |c: usize, k: PieceKind| self.pieces[c][k.index()] != 0;
         let count = |c: usize, k: PieceKind| self.pieces[c][k.index()].count_ones();
 
         if self.is_insufficient_material() {
-            return false;
+            return MatePossibility::Impossible;
+        }
+        let attacker_non_king = count(a, PieceKind::Pawn)
+            + count(a, PieceKind::Knight)
+            + count(a, PieceKind::Bishop)
+            + count(a, PieceKind::Rook)
+            + count(a, PieceKind::Queen);
+        if attacker_non_king == 0 {
+            // A bare king can never deliver checkmate, regardless of defender material.
+            return MatePossibility::Impossible;
         }
         // No pawns/rooks/queens anywhere: mate is possible iff not dead
         // (covers KNN vs K, KB+KN, KN vs KN, opposite-colour bishops...).
@@ -1001,92 +1079,66 @@ impl Position {
             .iter()
             .any(|&k| has(0, k) || has(1, k));
         if !heavy {
-            // Attacker needs at least one minor; a bare king cannot mate
-            // even with defender minors blocking (defender pieces alone
-            // cannot deliver check). With >=1 attacker minor and total
-            // minors >=2 (not dead, checked above), a helpmate exists.
-            return count(a, PieceKind::Knight) + count(a, PieceKind::Bishop) >= 1;
+            return if count(a, PieceKind::Knight) + count(a, PieceKind::Bishop) >= 1 {
+                MatePossibility::Possible
+            } else {
+                MatePossibility::Impossible
+            };
         }
         if has(a, PieceKind::Queen) || has(a, PieceKind::Rook) {
-            return true;
+            return MatePossibility::Possible;
         }
-        if !has(a, PieceKind::Pawn)
-            && count(a, PieceKind::Knight) + count(a, PieceKind::Bishop) == 0
-        {
-            return false;
-        }
-        // Attacker has pawns/minors but no rook/queen. If any attacker pawn
-        // can move or capture (hence potentially promote), mate is possible.
-        // Otherwise the pawn structure may be permanently blocked: search
-        // cooperatively for a helpmate; exhaustive failure proves impossibility.
-        if self.any_pawn_move_possible(attacker) {
-            return true;
-        }
-        let _ = d;
+        // Attacker has only pawns and/or minor pieces (no rook/queen), with pawns
+        // or defender heavy pieces present. Run an unpruned BFS cooperative search
+        // so that an exhaustive miss proves impossibility and a hit proves possibility.
         self.cooperative_mate_search(attacker, 20_000)
     }
 
-    fn any_pawn_move_possible(&self, color: Color) -> bool {
-        // A pawn move by `color` in either side-to-move variant counts:
-        // the flagging side may have to move first in the hypothetical series.
-        for stm in [color, color.opposite()] {
-            let mut probe = self.clone();
-            probe.side_to_move = stm;
-            probe.ep_square = None;
-            for mv in probe.legal_moves() {
-                if stm == color
-                    && probe.piece_at(mv.from).map(|p| p.kind) == Some(PieceKind::Pawn)
-                {
-                    return true;
-                }
-            }
-        }
-        false
+    /// Convenience wrapper for timeout adjudication: returns `false` only when
+    /// checkmate is proven `Impossible`, conservatively returning `true` for
+    /// `Possible` and `Unresolved`.
+    pub fn can_possibly_checkmate(&self, attacker: Color) -> bool {
+        self.assess_possible_checkmate(attacker) != MatePossibility::Impossible
     }
 
-    /// Bounded cooperative (helpmate) search: both sides cooperate to mate
-    /// `attacker`'s opponent. Returns true if a mate is found, false if the
-    /// reachable state space is exhausted without one, and true (conservative
-    /// for timeout wins) if the node budget runs out first.
-    fn cooperative_mate_search(&self, attacker: Color, budget: usize) -> bool {
-        use std::collections::HashSet;
+    /// Unpruned BFS cooperative (helpmate) search within `budget` visited states.
+    /// Explores ALL legal moves for both sides (including defender captures):
+    /// - Returns `Possible` if a legal checkmate against `defender` is reached.
+    /// - Returns `Impossible` if the entire reachable state space is exhausted.
+    /// - Returns `Unresolved` if `budget` is exceeded first.
+    fn cooperative_mate_search(&self, attacker: Color, budget: usize) -> MatePossibility {
+        use std::collections::{HashSet, VecDeque};
         let defender = attacker.opposite();
         let mut seen: HashSet<u64> = HashSet::new();
         let mut root = self.clone();
         root.history.clear();
         root.history.push(root.hash);
-        let mut stack: Vec<Position> = vec![root];
+        let mut queue: VecDeque<Position> = VecDeque::new();
+        queue.push_back(root);
         let mut nodes = 0usize;
-        while let Some(pos) = stack.pop() {
-            if !seen.insert(pos.hash ^ ((pos.side_to_move.index() as u64) << 63)) {
+        while let Some(pos) = queue.pop_front() {
+            if !seen.insert(pos.hash) {
                 continue;
             }
             nodes += 1;
             if nodes > budget {
-                return true;
+                return MatePossibility::Unresolved;
             }
             let moves = pos.legal_moves();
             if moves.is_empty() {
                 if pos.side_to_move == defender && pos.in_check() {
-                    return true;
+                    return MatePossibility::Possible;
                 }
                 continue;
             }
-            // Prune captures of attacker mating material by defender? No:
-            // cooperation means defender simply won't choose them; exploring
-            // them only adds states. Skip defender captures of attacker
-            // non-king pieces to keep the search tractable.
             for mv in moves {
-                if pos.side_to_move == defender && mv.is_capture {
-                    continue;
-                }
                 let mut next = pos.make_move(mv);
                 next.history.clear();
                 next.history.push(next.hash);
-                stack.push(next);
+                queue.push_back(next);
             }
         }
-        false
+        MatePossibility::Impossible
     }
 
     pub fn status(&self) -> GameStatus {
@@ -1444,5 +1496,76 @@ mod fide_rules_tests {
     #[test]
     fn perft_startpos_depth3() {
         assert_eq!(perft(&Position::start_position(), 3), 8902);
+    }
+
+    #[test]
+    fn repetition_ep_no_adjacent_enemy_pawn() {
+        // 1. e4 creates ep=e3, but Black has no pawn on d4/f4 so EP is not legal.
+        // Returning to the same position via reversible knight shuffles must
+        // count the initial post-e4 position as occurrence #1.
+        let mut pos = play(&Position::start_position(), &["e2e4"]);
+        assert!(pos.ep_square.is_some());
+        assert!(!pos.has_legal_ep_capture());
+        assert_eq!(pos.hash, pos.compute_hash());
+
+        let after_one_cycle = play(&pos, &["g8f6", "g1f3", "f6g8", "f3g1"]);
+        assert_eq!(after_one_cycle.ep_square, None);
+        assert_eq!(after_one_cycle.hash, pos.hash);
+        assert_eq!(after_one_cycle.repetition_count(), 2);
+
+        pos = play(&after_one_cycle, &["g8f6", "g1f3", "f6g8", "f3g1"]);
+        assert_eq!(pos.repetition_count(), 3);
+        assert!(pos.claimable_draw().threefold_repetition);
+    }
+
+    #[test]
+    fn repetition_ep_pinned_adjacent_pawn() {
+        // Horizontal pin on 5th rank: White king a5, White pawn d5, Black rook h5.
+        // Black plays e7e5, creating ep=e6, but dxe6 is illegal because it exposes
+        // the White king on a5 to the Black rook on h5.
+        let start = Position::from_fen("4k3/4p3/8/K2P3r/8/8/8/7R b - - 0 1").unwrap();
+        let after_push = play(&start, &["e7e5"]);
+        assert_eq!(after_push.ep_square, Square::from_algebraic("e6"));
+        assert!(!after_push.has_legal_ep_capture());
+        assert_eq!(after_push.hash, after_push.compute_hash());
+
+        // Compare with identical FEN without EP target.
+        let no_ep = Position::from_fen("4k3/8/8/K2Pp2r/8/8/8/7R w - - 0 2").unwrap();
+        assert_eq!(after_push.hash, no_ep.hash);
+
+        // Reversible shuffle returns to the same position twice -> threefold!
+        let rep2 = play(&after_push, &["h1g1", "e8d8", "g1h1", "d8e8"]);
+        assert_eq!(rep2.repetition_count(), 2);
+        let rep3 = play(&rep2, &["h1g1", "e8d8", "g1h1", "d8e8"]);
+        assert_eq!(rep3.repetition_count(), 3);
+        assert!(rep3.claimable_draw().threefold_repetition);
+    }
+
+    #[test]
+    fn repetition_ep_legal_capture_expires() {
+        // White has a legal en passant capture d5xe6 after ...e7e5.
+        // Position 1 (with EP right) MUST differ from Position 2 (after EP expires).
+        let start = Position::from_fen("4k3/4p3/8/3P4/8/8/8/4K2R b - - 0 1").unwrap();
+        let after_push = play(&start, &["e7e5"]);
+        assert_eq!(after_push.ep_square, Square::from_algebraic("e6"));
+        assert!(after_push.has_legal_ep_capture());
+        assert_eq!(after_push.hash, after_push.compute_hash());
+
+        let no_ep = Position::from_fen("4k3/8/8/3Pp3/8/8/8/4K2R w - - 0 2").unwrap();
+        assert_ne!(after_push.hash, no_ep.hash);
+
+        // After 1 reversible cycle, EP right is gone -> only 1 occurrence of the no-EP position.
+        let cycle1 = play(&after_push, &["h1g1", "e8d8", "g1h1", "d8e8"]);
+        assert_eq!(cycle1.hash, no_ep.hash);
+        assert_eq!(cycle1.repetition_count(), 1);
+
+        // After 2 cycles -> 2 occurrences; after 3 cycles -> 3 occurrences (threefold).
+        let cycle2 = play(&cycle1, &["h1g1", "e8d8", "g1h1", "d8e8"]);
+        assert_eq!(cycle2.repetition_count(), 2);
+        assert!(!cycle2.claimable_draw().threefold_repetition);
+
+        let cycle3 = play(&cycle2, &["h1g1", "e8d8", "g1h1", "d8e8"]);
+        assert_eq!(cycle3.repetition_count(), 3);
+        assert!(cycle3.claimable_draw().threefold_repetition);
     }
 }

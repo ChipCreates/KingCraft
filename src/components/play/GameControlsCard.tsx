@@ -1,5 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowUpDown, FileCode2, Flag, Handshake, Lightbulb, Play, Undo2 } from 'lucide-react';
+import type { DrawReason, Move } from '../../engine/core';
+
+export interface AnnouncedDrawMoveOption {
+  move: Move;
+  uci: string;
+  san: string;
+  reason: DrawReason;
+}
 
 interface GameControlsProps {
   canTakeBack: boolean;
@@ -8,12 +16,14 @@ interface GameControlsProps {
   canOfferDraw: boolean;
   canClaimDraw?: boolean;
   claimDrawReason?: string | null;
+  announcedDrawMoves?: AnnouncedDrawMoveOption[];
   canResign: boolean;
   onNewGame: () => void;
   onTakeBack: () => void;
   onRequestHint: () => void;
   onOfferDraw: () => void;
   onClaimDraw?: () => void;
+  onClaimDrawWithMove?: (mv: Move) => void;
   onResign: () => void;
   onFlipBoard: () => void;
   onOpenLoadModal: () => void;
@@ -26,16 +36,32 @@ export const GameControlsCard: React.FC<GameControlsProps> = ({
   canOfferDraw,
   canClaimDraw,
   claimDrawReason,
+  announcedDrawMoves = [],
   canResign,
   onNewGame,
   onTakeBack,
   onRequestHint,
   onOfferDraw,
   onClaimDraw,
+  onClaimDrawWithMove,
   onResign,
   onFlipBoard,
   onOpenLoadModal,
-}) => (
+}) => {
+  const [selectedAnnouncedUci, setSelectedAnnouncedUci] = useState<string>('');
+
+  useEffect(() => {
+    if (announcedDrawMoves.length === 0) {
+      setSelectedAnnouncedUci('');
+    } else if (!announcedDrawMoves.some((m) => m.uci === selectedAnnouncedUci)) {
+      setSelectedAnnouncedUci(announcedDrawMoves[0].uci);
+    }
+  }, [announcedDrawMoves, selectedAnnouncedUci]);
+
+  const activeAnnounced =
+    announcedDrawMoves.find((m) => m.uci === selectedAnnouncedUci) ?? announcedDrawMoves[0];
+
+  return (
   <>
     <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-3.5 flex flex-col gap-2">
       <h2 className="text-sm font-semibold text-[#F2F5FA] pb-1.5 border-b border-[#2B3B59]">
@@ -92,6 +118,33 @@ export const GameControlsCard: React.FC<GameControlsProps> = ({
         </button>
       )}
 
+      {!canClaimDraw && activeAnnounced && onClaimDrawWithMove && (
+        <div className="flex flex-col gap-1.5 p-2 rounded-lg bg-[#17243D] border border-[#E5B84B]/60">
+          {announcedDrawMoves.length > 1 && (
+            <select
+              aria-label="Select move to claim draw"
+              value={activeAnnounced.uci}
+              onChange={(e) => setSelectedAnnouncedUci(e.target.value)}
+              className="w-full px-2 py-1 rounded bg-[#0C1424] border border-[#2B3B59] text-[#F2F5FA] text-xs font-mono"
+            >
+              {announcedDrawMoves.map((m) => (
+                <option key={m.uci} value={m.uci}>
+                  {m.san} ({m.reason === 'ThreefoldRepetition' ? '3-fold' : '50-move'})
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            type="button"
+            onClick={() => onClaimDrawWithMove(activeAnnounced.move)}
+            className="w-full px-2.5 py-1.5 rounded-md bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#EFC663] flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <Handshake className="w-3.5 h-3.5 shrink-0" />
+            Claim Draw ({activeAnnounced.san})
+          </button>
+        </div>
+      )}
+
       <button
         type="button"
         onClick={onResign}
@@ -126,7 +179,8 @@ export const GameControlsCard: React.FC<GameControlsProps> = ({
       <p className="text-xs text-[#B4C0D4] italic">Good moves build a greater game.</p>
     </div>
   </>
-);
+  );
+};
 
 interface MobileActionRailProps {
   canTakeBack: boolean;

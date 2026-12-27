@@ -4,6 +4,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -30,8 +31,14 @@ jobs:
         run: cargo run -q -p chess-cli -- perft --suite
       - name: TypeScript lint
         run: npm run lint
-      - name: TS rules parity
+      - name: TS rules checks
         run: npm run check-rules
+      - name: Rust vs TS rules parity
+        run: npm run check-parity
+      - name: Storage & backup recovery checks
+        run: npm run check-storage
+      - name: Historic archive integrity (80 games)
+        run: npm run check-historic
       - name: Build WASM + web
         run: |
           npm run build:wasm

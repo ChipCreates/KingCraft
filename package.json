@@ -12,6 +12,9 @@
     "lint": "tsc --noEmit",
     "tauri": "tauri",
     "check-rules": "tsx scripts/check-rules.ts",
+    "check-parity": "tsx scripts/check-parity.ts",
+    "check-storage": "tsx scripts/check-storage.ts",
+    "check-historic": "tsx scripts/check-historic.ts",
     "check-tablebase": "tsx scripts/check-tablebase.ts"
   },
   "dependencies": {

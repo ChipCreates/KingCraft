@@ -39,6 +39,13 @@ export type GameStatus =
   | { kind: 'Checkmate'; winner: Color }
   | { kind: 'Draw'; reason: DrawReason };
 
+/**
+ * 3-valued result of the timeout possible-checkmate assessment (FIDE Art. 6.9).
+ * Explicitly separates proven-possible, proven-impossible, and budget-unresolved
+ * positions so a bounded search is never mislabeled as an exact proof.
+ */
+export type MatePossibility = 'Possible' | 'Impossible' | 'Unresolved';
+
 export const START_FEN =
   'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -135,7 +142,44 @@ export interface Position {
   history: bigint[];
 }
 
-function computeHash(pos: Omit<Position, 'hash' | 'history'>): bigint {
+/**
+ * True when `pos.epSquare` is set and at least one pawn of `pos.sideToMove`
+ * can legally capture en passant without leaving its king in check.
+ * Per FIDE Art. 9.2.2, an en-passant target distinguishes position identity
+ * only when a legal en-passant capture actually exists.
+ */
+export function hasLegalEpCapture(pos: Omit<Position, 'hash' | 'history'>): boolean {
+  if (pos.epSquare === null) return false;
+  const ep = pos.epSquare;
+  const us = pos.sideToMove;
+  const epFile = sqFile(ep);
+  const epRank = sqRank(ep);
+  const srcRank = us === 'w' ? epRank - 1 : epRank + 1;
+  if (srcRank < 0 || srcRank > 7) return false;
+  const capSq = us === 'w' ? ep - 8 : ep + 8;
+
+  for (const df of [-1, 1]) {
+    const f = epFile + df;
+    if (f < 0 || f > 7) continue;
+    const from = srcRank * 8 + f;
+    const p = pos.board[from];
+    if (!p || p.color !== us || p.kind !== 'p') continue;
+    const simBoard = pos.board.slice();
+    simBoard[from] = null;
+    simBoard[capSq] = null;
+    simBoard[ep] = { color: us, kind: 'p' };
+    const simPos: Position = {
+      ...pos,
+      board: simBoard,
+      hash: 0n,
+      history: [],
+    };
+    if (!isKingAttacked(simPos, us)) return true;
+  }
+  return false;
+}
+
+export function computeHash(pos: Omit<Position, 'hash' | 'history'>): bigint {
   let h = 0n;
   for (let sq = 0; sq < 64; sq++) {
     const p = pos.board[sq];
@@ -145,7 +189,9 @@ function computeHash(pos: Omit<Position, 'hash' | 'history'>): bigint {
   }
   if (pos.sideToMove === 'b') h ^= ZOBRIST_SIDE;
   h ^= ZOBRIST_CASTLE[pos.castling & 15];
-  if (pos.epSquare !== null) h ^= ZOBRIST_EP[sqFile(pos.epSquare)];
+  if (pos.epSquare !== null && hasLegalEpCapture(pos)) {
+    h ^= ZOBRIST_EP[sqFile(pos.epSquare)];
+  }
   return h;
 }
 
@@ -437,7 +483,9 @@ export function makeMove(pos: Position, mv: Move): Position {
 
   let hash = pos.hash;
   hash ^= ZOBRIST_CASTLE[pos.castling & 15];
-  if (pos.epSquare !== null) hash ^= ZOBRIST_EP[sqFile(pos.epSquare)];
+  if (pos.epSquare !== null && hasLegalEpCapture(pos)) {
+    hash ^= ZOBRIST_EP[sqFile(pos.epSquare)];
+  }
 
   board[mv.from] = null;
   hash ^= ZOBRIST_PIECE[usIdx][PIECE_INDEX[mover.kind]][mv.from];
@@ -473,7 +521,6 @@ export function makeMove(pos: Position, mv: Move): Position {
   let epSquare: number | null = null;
   if (mover.kind === 'p' && Math.abs(sqRank(mv.from) - sqRank(mv.to)) === 2) {
     epSquare = (mv.from + mv.to) >> 1;
-    hash ^= ZOBRIST_EP[sqFile(epSquare)];
   }
 
   const irreversible = mover.kind === 'p' || mv.isCapture;
@@ -481,15 +528,21 @@ export function makeMove(pos: Position, mv: Move): Position {
   const fullmoveNumber = us === 'b' ? pos.fullmoveNumber + 1 : pos.fullmoveNumber;
 
   hash ^= ZOBRIST_SIDE;
-  const history = irreversible ? [hash] : [...pos.history, hash];
-
-  return {
+  const nextBase = {
     board,
     sideToMove: them,
     castling,
     epSquare,
     halfmoveClock,
     fullmoveNumber,
+  };
+  if (epSquare !== null && hasLegalEpCapture(nextBase)) {
+    hash ^= ZOBRIST_EP[sqFile(epSquare)];
+  }
+  const history = irreversible ? [hash] : [...pos.history, hash];
+
+  return {
+    ...nextBase,
     hash,
     history,
   };
@@ -498,7 +551,7 @@ export function makeMove(pos: Position, mv: Move): Position {
 /** Plays a null (pass) move for Null-Move Pruning inside search. */
 export function makeNullMove(pos: Position): Position {
   let hash = pos.hash ^ ZOBRIST_SIDE;
-  if (pos.epSquare !== null) {
+  if (pos.epSquare !== null && hasLegalEpCapture(pos)) {
     hash ^= ZOBRIST_EP[sqFile(pos.epSquare)];
   }
   return {
@@ -863,52 +916,70 @@ export function isInsufficientMaterial(pos: Position): boolean {
 }
 
 /**
- * FIDE 6.9 timeout test: can `attacker` mate by some possible legal
- * sequence (cooperation allowed)? Position-aware, not a material count.
+ * FIDE 6.9 timeout assessment: can `attacker` mate by some possible legal
+ * sequence (cooperation allowed)?
+ *
+ * Returns an explicit 3-valued `MatePossibility`:
+ * - `'Impossible'` for exact dead positions, bare attacker king, or when an
+ *   exhaustive (unpruned) BFS cooperative search finishes without finding mate.
+ * - `'Possible'` for exact non-dead minor-piece endgames, attacker queen/rook
+ *   (when not dead), or when BFS finds an explicit legal helpmate.
+ * - `'Unresolved'` when the 20,000-node BFS budget is exhausted without proving
+ *   either outcome.
  */
-export function canPossiblyCheckmate(pos: Position, attacker: Color): boolean {
-  if (isInsufficientMaterial(pos)) return false;
+export function assessPossibleCheckmate(pos: Position, attacker: Color): MatePossibility {
+  if (isInsufficientMaterial(pos)) return 'Impossible';
   const count = (color: Color, kind: PieceKind) =>
     pos.board.filter((p) => p && p.color === color && p.kind === kind).length;
+  const attackerNonKing =
+    count(attacker, 'p') +
+    count(attacker, 'n') +
+    count(attacker, 'b') +
+    count(attacker, 'r') +
+    count(attacker, 'q');
+  if (attackerNonKing === 0) return 'Impossible';
+
   const heavy = (['p', 'r', 'q'] as PieceKind[]).some(
     (k) => count('w', k) + count('b', k) > 0
   );
-  if (!heavy) return count(attacker, 'n') + count(attacker, 'b') >= 1;
-  if (count(attacker, 'q') + count(attacker, 'r') > 0) return true;
-  if (count(attacker, 'p') + count(attacker, 'n') + count(attacker, 'b') === 0) return false;
-  // Any attacker pawn move (in either side-to-move variant) can promote.
-  for (const stm of [attacker, oppositeColor(attacker)] as Color[]) {
-    if (stm !== attacker) continue;
-    const probe: Position = { ...pos, sideToMove: stm, epSquare: null };
-    if (legalMoves(probe).some((mv) => probe.board[mv.from]?.kind === 'p')) return true;
-  }
-  return cooperativeMateSearch(pos, attacker, 20000);
+  if (!heavy) return count(attacker, 'n') + count(attacker, 'b') >= 1 ? 'Possible' : 'Impossible';
+  if (count(attacker, 'q') + count(attacker, 'r') > 0) return 'Possible';
+
+  return cooperativeMateSearch(pos, attacker, 20_000);
 }
 
-function cooperativeMateSearch(pos: Position, attacker: Color, budget: number): boolean {
+/**
+ * Convenience wrapper for timeout adjudication: returns `false` only when
+ * checkmate is proven `'Impossible'`, conservatively returning `true` for
+ * `'Possible'` and `'Unresolved'`.
+ */
+export function canPossiblyCheckmate(pos: Position, attacker: Color): boolean {
+  return assessPossibleCheckmate(pos, attacker) !== 'Impossible';
+}
+
+function cooperativeMateSearch(pos: Position, attacker: Color, budget: number): MatePossibility {
   const defender = oppositeColor(attacker);
-  const seen = new Set<string>();
+  const seen = new Set<bigint>();
   const root: Position = { ...pos, history: [pos.hash] };
-  const stack: Position[] = [root];
+  const queue: Position[] = [root];
+  let head = 0;
   let nodes = 0;
-  while (stack.length > 0) {
-    const cur = stack.pop()!;
-    const key = `${cur.hash.toString()}:${cur.sideToMove}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if (++nodes > budget) return true; // conservative for timeout wins
+  while (head < queue.length) {
+    const cur = queue[head++];
+    if (seen.has(cur.hash)) continue;
+    seen.add(cur.hash);
+    if (++nodes > budget) return 'Unresolved';
     const moves = legalMoves(cur);
     if (moves.length === 0) {
-      if (cur.sideToMove === defender && inCheck(cur)) return true;
+      if (cur.sideToMove === defender && inCheck(cur)) return 'Possible';
       continue;
     }
     for (const mv of moves) {
-      if (cur.sideToMove === defender && mv.isCapture) continue;
       const next = makeMove(cur, mv);
-      stack.push({ ...next, history: [next.hash] });
+      queue.push({ ...next, history: [next.hash] });
     }
   }
-  return false;
+  return 'Impossible';
 }
 
 /** @deprecated Use canPossiblyCheckmate (FIDE 6.9 position-aware test). */
