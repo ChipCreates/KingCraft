@@ -352,6 +352,9 @@ export interface UnlistedCloseMoveWarning {
   unlistedSan: string;
   unlistedScoreCp: number;
   deltaCp: number;
+  /** Outclasses the correct move by >margin while correct is not already
+   * winning: lesson defect. Otherwise an also-good alternative. */
+  defect: boolean;
 }
 
 export interface LessonAuditReport {
@@ -403,7 +406,9 @@ export function auditLesson(lesson: Lesson, marginCp = 50, seed = 42): LessonAud
     }
 
     if (correctPlayer.length > 0) {
-      const res = search(pos, { maxDepth: 3, maxNodes: 15_000, ttEntries: 16_384 }, seed);
+      // Depth 5: depth 3 cannot see through sacrificial lessons and flags
+      // every quiet move (mirrors AUDIT_MAX_DEPTH in chess-tutor).
+      const res = search(pos, { maxDepth: 5, maxNodes: 250_000, ttEntries: 65_536 }, seed);
       const bestCorrect = res.candidates.find((c) =>
         correctPlayer.includes(stripSanSuffix(c.san))
       );
@@ -420,6 +425,7 @@ export function auditLesson(lesson: Lesson, marginCp = 50, seed = 42): LessonAud
                 unlistedSan: cand.san,
                 unlistedScoreCp: cand.scoreCp,
                 deltaCp: delta,
+                defect: delta < -marginCp && bestCorrect.scoreCp < 75,
               });
             }
           }

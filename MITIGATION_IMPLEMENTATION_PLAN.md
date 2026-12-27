@@ -226,3 +226,34 @@ Before closing any milestone:
 3. **Plan Honesty Invariant:** Assert `evalGivenUp <= 75` across all simulated games in `chess-cli`.
 4. **Offline Sovereignty:** Browser DevTools Network audit confirms **zero** external network requests during play, study, historic replay, and post-game review.
 5. **Frontend Build & Type Safety:** `npm run lint` (`tsc --noEmit`) and `npm run build` succeed with zero errors.
+
+
+---
+
+## Lesson Audit Gate (added 2026-12-27)
+
+`chess-cli check-lessons` audits at depth 5 / 250k nodes (depth 3 cannot
+see through sacrificial lessons and flags every quiet move). Warnings are
+classified: a **defect** is an unlisted move outclassing the marked-correct
+move by more than the margin while the correct move is not already winning
+(correct < +75 cp, i.e. not already winning) — defects fail the gate. Everything else within the
+margin is an **also-good alternative**: thematic lessons in quiet or won
+positions where many moves work and the runner's retry-with-hint applies.
+Also-good counts are a content backlog to burn down with acknowledged-
+alternative feedback nodes, not a build failure. Baseline 2026-12-27:
+17 PASS / 15 WARN / 0 defects / 224 also-good alternatives.
+
+Curriculum expansion (2026-12-27): existing 32 lessons deepened
+(longer correct lines, more refutations, extended examples), then
+16 new lessons added (12 per stage, 48 total) matching the expanded
+length: Basics deflection/decoy/zwischenzug/smothered mate;
+Openings Italian/London/French/English; Middlegame pawn break/
+bishop pair/exchange sacrifice/h-pawn storm; Endgames queen-vs-pawn/
+rook-vs-pawn/triangulation/pawn breakthrough. Audit gate: 0 defects.
+
+Techniques + gotchas expansion (2026-12-27): 16 more lessons,
+64 total, 16 per stage. Basics interference/clearance/overloading/
+discovered attack; Openings Stafford/Blackburne Shilling/Fishing
+Pole/Noahs Ark gotchas; Middlegame LPDO/Greek Gift defense/
+stalemate-when-losing/desperado; Endgames underpromotion/Tarrasch
+rule/two-bishop mate/shouldering. Audit gate: 0 defects.

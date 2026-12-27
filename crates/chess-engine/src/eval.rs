@@ -8,7 +8,7 @@
 //! - Preserves `terms.total() == white_cp` and zero-fabrication explainability verbatim.
 
 use chess_core::{
-    bishop_attacks, king_attacks, knight_attacks, pawn_attacks_from, rook_attacks, Color,
+    bishop_attacks, king_attacks, knight_attacks, rook_attacks, Color,
     PieceKind, Position, Square, CASTLE_BK, CASTLE_BQ, CASTLE_WK, CASTLE_WQ,
 };
 use serde::{Deserialize, Serialize};

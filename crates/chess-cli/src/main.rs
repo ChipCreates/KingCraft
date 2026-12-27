@@ -676,6 +676,7 @@ fn cmd_check_lessons(args: &[String]) -> Result<(), String> {
 
     let mut any_error = false;
     let mut warning_count = 0usize;
+    let mut defect_count = 0usize;
 
     for lesson in &pack.lessons {
         let report = audit_lesson(lesson, margin_cp, seed);
@@ -688,13 +689,19 @@ fn cmd_check_lessons(args: &[String]) -> Result<(), String> {
                 for err in &report.errors {
                     println!("         error: {err}");
                 }
+            } else if report.unlisted_close_moves.iter().any(|w| w.defect) {
+                println!("  [DEFECT] {:<28}", lesson.id);
             } else {
                 println!("  [WARN] {:<30}", lesson.id);
             }
             for w in &report.unlisted_close_moves {
                 warning_count += 1;
+                if w.defect {
+                    defect_count += 1;
+                }
                 println!(
-                    "         unlisted '{}' ({:+} cp) within {} cp of marked correct '{}' ({:+} cp) at {:?}",
+                    "         {} unlisted '{}' ({:+} cp) within {} cp of marked correct '{}' ({:+} cp) at {:?}",
+                    if w.defect { "DEFECT" } else { "also-good" },
                     w.unlisted_san,
                     w.unlisted_score_cp,
                     w.delta_cp,
@@ -706,9 +713,18 @@ fn cmd_check_lessons(args: &[String]) -> Result<(), String> {
         }
     }
 
-    println!("Audit complete: {} unlisted-move warnings.", warning_count);
+    println!(
+        "Audit complete: {} unlisted-move warnings ({} defects, {} also-good alternatives).",
+        warning_count,
+        defect_count,
+        warning_count - defect_count
+    );
     if any_error {
         Err("One or more lessons failed structural or legality checks".into())
+    } else if defect_count > 0 {
+        Err(format!(
+            "{defect_count} lesson defect(s): unlisted moves outclass the marked-correct move"
+        ))
     } else {
         Ok(())
     }

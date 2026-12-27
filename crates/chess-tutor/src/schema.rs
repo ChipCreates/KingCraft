@@ -155,7 +155,9 @@ impl LessonSession {
         let clean_san = strip_san_suffix(&san);
         self.attempts_at_current_node += 1;
 
-        for node in &self.active_nodes {
+        // Clone so the loop can mutate self.active_nodes on advance/complete.
+        let active_nodes = self.active_nodes.clone();
+        for node in &active_nodes {
             if let BranchNode::Player {
                 mv: node_san,
                 correct,

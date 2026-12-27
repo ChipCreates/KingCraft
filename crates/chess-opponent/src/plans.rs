@@ -13,7 +13,7 @@
 //!   (`baseline_cp - plan_cp`: positive when the plan sacrificed raw eval, `0` when
 //!   identical/equal, negative when the plan nudged a lower level onto a stronger move).
 
-use chess_core::{Color, Move, PieceKind, Position, Square};
+use chess_core::{Color, PieceKind, Position, Square};
 use chess_engine::{evaluate, CandidateMove, EvalBreakdown, MATE_THRESHOLD};
 use serde::{Deserialize, Serialize};
 
@@ -132,8 +132,8 @@ fn parse_target_file(target: Option<&str>) -> Option<u8> {
 
 fn bot_has_heavy_piece(pos: &Position, bot: Color) -> bool {
     for sq_idx in 0..64u8 {
-        if let Some((c, k)) = pos.piece_at(Square(sq_idx)) {
-            if c == bot && matches!(k, PieceKind::Rook | PieceKind::Queen) {
+        if let Some(piece) = pos.piece_at(Square(sq_idx)) {
+            if piece.color == bot && matches!(piece.kind, PieceKind::Rook | PieceKind::Queen) {
                 return true;
             }
         }
@@ -165,7 +165,7 @@ fn check_abandon_condition(
             if let Some(target_file) = parse_target_file(active.target.as_deref()) {
                 let still_on_file = passed
                     .iter()
-                    .any(|sq| parse_target_file(Some(sq.as_str())) == Some(target_file));
+                    .any(|sq| sq.file() == target_file);
                 if !still_on_file {
                     return Some(AbandonReason::TargetGone);
                 }
@@ -212,14 +212,14 @@ fn select_best_plan(
         &eval.features.passed_pawns_black
     };
     if let Some(best_pawn) = passed.iter().max_by_key(|sq| {
-        let rank = sq.as_bytes().get(1).copied().unwrap_or(b'4') - b'1';
+        let rank = sq.rank() as i32;
         if bot == Color::White {
             rank
         } else {
             7 - rank
         }
     }) {
-        let endgame_boost = (24 - eval.phase) * 3;
+        let endgame_boost = (24 - eval.phase as i32) * 3;
         candidates.push((
             70 + endgame_boost,
             PlanKind::PushPassedPawn,
@@ -328,7 +328,7 @@ fn refresh_passed_pawn_target(eval: &EvalBreakdown, active: &mut ActivePlan, bot
     };
     if let Some(sq) = passed
         .iter()
-        .find(|s| parse_target_file(Some(s.as_str())) == Some(target_file))
+        .find(|s| s.file() == target_file)
     {
         active.target = Some(format!("{sq}-pawn"));
     }
@@ -343,7 +343,7 @@ pub fn compute_plan_move_bonus(
     bot: Color,
 ) -> i32 {
     let mv = cand.mv;
-    let moved_piece = pos_before.piece_at(mv.from).map(|(_, k)| k);
+    let moved_piece = pos_before.piece_at(mv.from).map(|piece| piece.kind);
     let sign = if bot == Color::White { 1 } else { -1 };
 
     match active.plan {

@@ -143,7 +143,7 @@ function AppShell() {
           >
             <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-lg bg-[#000B1D] border border-[#E5B84B]/55 overflow-hidden flex items-center justify-center shrink-0">
               <img
-                src="/assets/aistudio/1798371216409_88484468.jpg"
+                src="/pwa-192x192.png"
                 alt="KingCraft"
                 className="w-full h-full object-cover"
               />

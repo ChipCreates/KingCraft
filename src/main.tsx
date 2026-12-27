@@ -3,3 +3,13 @@ import App from './App.tsx';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
+
+// Offline-first: cache the app shell and assets after first load.
+// Production only, so dev HMR is never served stale.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Offline support is progressive enhancement; the app works without it.
+    });
+  });
+}
