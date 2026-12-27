@@ -1,19 +1,41 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
-    --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-display: "Alata", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --kc-bg: #0b1220;
+    --kc-surface-lowest: #080d18;
+    --kc-surface-low: #111b2e;
+    --kc-surface: #17243d;
+    --kc-surface-high: #1e2e4d;
+    --kc-surface-bright: #25385c;
+    --kc-border: #2b3b59;
+    --kc-border-strong: #647696;
+    --kc-text: #f2f5fa;
+    --kc-text-muted: #b4c0d4;
+    --kc-gold: #e5b84b;
+    --kc-on-gold: #1e1404;
+    --kc-gold-border: #9c6d16;
+    --kc-sage: #8bc38a;
+    --kc-secondary: #9bb4d8;
+    --kc-error: #ffb4ab;
+  }
+
+  html {
+    color-scheme: dark;
   }
 
   body {
     font-family: var(--font-body);
-    background-color: #f7f8fa;
-    color: #0f172a;
+    background-color: var(--kc-bg);
+    color: var(--kc-text);
   }
 
-  h1, h2, h3, h4, .font-display {
+  h1, h2, h3, .font-display {
     font-family: var(--font-display);
   }
 
@@ -25,4 +47,20 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Royal Navy scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #080d18;
+}
+::-webkit-scrollbar-thumb {
+  background: #25385c;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a5280;
 }

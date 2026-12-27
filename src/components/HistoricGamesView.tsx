@@ -1,5 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Compass, RotateCcw, Swords, Undo2 } from 'lucide-react';
+import {
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Compass,
+  Pause,
+  Play,
+  RotateCcw,
+  Shield,
+  Sparkles,
+  Swords,
+  Undo2,
+} from 'lucide-react';
 import {
   Color,
   gameStatus,
@@ -23,7 +37,7 @@ import { choosePlannedMove, emptyPlanState, PlanState } from '../engine/plans';
 import { useAppSettings } from '../engine/settings';
 import { playChessSound } from '../engine/sound';
 import type { WorkerRequest, WorkerResponse } from '../engine/engine.worker';
-import { ChessBoard } from './ChessBoard';
+import { BoardArrow, ChessBoard } from './ChessBoard';
 import { MoveHistoryEntry, MoveHistorySidebar } from './MoveHistorySidebar';
 
 interface HistoricGamesViewProps {
@@ -157,6 +171,7 @@ export const HistoricGamesView: React.FC<HistoricGamesViewProps> = ({
   }, [mode, playBranch, replayed.plies]);
 
   const activePly = mode === 'play-from-here' ? playViewPly : currentPly;
+  const maxPly = activeEntries.length;
 
   const displayedPosition: Position = useMemo(() => {
     if (mode === 'play-from-here') {
@@ -175,6 +190,13 @@ export const HistoricGamesView: React.FC<HistoricGamesViewProps> = ({
     if (currentPly === 0) return null;
     return replayed.plies[currentPly - 1]?.move ?? null;
   }, [mode, playViewPly, playBranch, currentPly, replayed]);
+
+  const boardArrows = useMemo<BoardArrow[]>(() => {
+    if (mode === 'replay' && displayedLastMove) {
+      return [{ from: displayedLastMove.from, to: displayedLastMove.to, kind: 'gold' }];
+    }
+    return [];
+  }, [mode, displayedLastMove]);
 
   const livePlayPosition: Position = useMemo(() => {
     if (playBranch.length === 0) return replayed.initialPosition;
@@ -218,7 +240,9 @@ export const HistoricGamesView: React.FC<HistoricGamesViewProps> = ({
         const end = gameStatus(nextPos);
         if (end.kind === 'Checkmate') {
           setPlayStatusText(
-            end.winner === playSide ? 'Checkmate — You won from the historic position.' : 'Checkmate — KingCraft defended and won.'
+            end.winner === playSide
+              ? 'Checkmate — You won from the historic position.'
+              : 'Checkmate — KingCraft defended and won.'
           );
           playChessSound('game-end', soundEnabledRef.current);
         } else if (end.kind === 'Draw') {
@@ -307,10 +331,34 @@ export const HistoricGamesView: React.FC<HistoricGamesViewProps> = ({
     setBotThinking(false);
     setSelectedSquare(null);
     setPendingPromo(null);
-    const pos = prefix.length > 0 ? prefix[prefix.length - 1].positionAfter : replayed.initialPosition;
+    const pos =
+      prefix.length > 0 ? prefix[prefix.length - 1].positionAfter : replayed.initialPosition;
     const st = gameStatus(pos);
     setPlayStatusText(
-      st.kind === 'Ongoing' ? null : 'This ply is already a finished game state — step back to play from an earlier move.'
+      st.kind === 'Ongoing'
+        ? null
+        : 'This ply is already a finished game state — step back to play from an earlier move.'
+    );
+  };
+
+  const enterGuessMode = () => {
+    setAutoplaying(false);
+    setMode('guess-master');
+    setFlipped(selectedGame.featuredSide === 'b');
+    const targetPly =
+      selectedGame.featuredSide === 'w'
+        ? Math.max(0, selectedGame.criticalPly - 1)
+        : Math.max(1, selectedGame.criticalPly - 1);
+    setCurrentPly(
+      targetPly % 2 === (selectedGame.featuredSide === 'w' ? 0 : 1)
+        ? targetPly
+        : Math.max(0, targetPly - 1)
+    );
+    setSelectedSquare(null);
+    setGuessFeedback(
+      `Find the winning move played by ${
+        selectedGame.featuredSide === 'w' ? selectedGame.white : selectedGame.black
+      }.`
     );
   };
 
@@ -328,21 +376,26 @@ export const HistoricGamesView: React.FC<HistoricGamesViewProps> = ({
       }));
       if (matched) {
         playChessSound(mv.isCapture ? 'capture' : 'move', soundEnabledRef.current);
-        setGuessFeedback(`Exact historical move: ${expected.san}!${expected.note ? ` ${expected.note}` : ''}`);
+        setGuessFeedback(
+          `Exact historical move: ${expected.san}!${expected.note ? ` ${expected.note}` : ''}`
+        );
         const nextPly = currentPly + 1;
         setCurrentPly(nextPly);
-        // Auto-step opponent's historical reply so player stays on the master's side
         if (nextPly < replayed.plies.length) {
           const nextPos = replayed.plies[nextPly - 1].positionAfter;
           if (nextPos.sideToMove !== selectedGame.featuredSide) {
             window.setTimeout(() => {
-              setCurrentPly((p) => (p === nextPly ? Math.min(replayed.plies.length, nextPly + 1) : p));
+              setCurrentPly((p) =>
+                p === nextPly ? Math.min(replayed.plies.length, nextPly + 1) : p
+              );
             }, 520);
           }
         }
       } else {
         setGuessFeedback(
-          `You tried ${san}, while ${selectedGame.featuredSide === 'w' ? selectedGame.white : selectedGame.black} played ${expected.san}. Try again or step forward.`
+          `You tried ${san}, while ${
+            selectedGame.featuredSide === 'w' ? selectedGame.white : selectedGame.black
+          } played ${expected.san}. Try again or step forward.`
         );
       }
       return;
@@ -418,8 +471,12 @@ export const HistoricGamesView: React.FC<HistoricGamesViewProps> = ({
     }
   };
 
-  const currentHistoricNote =
-    mode !== 'play-from-here' && currentPly > 0 ? replayed.plies[currentPly - 1]?.note : null;
+  const currentPlyEntry =
+    mode !== 'play-from-here' && currentPly > 0 ? replayed.plies[currentPly - 1] : null;
+  const currentHistoricNote = currentPlyEntry?.note ?? null;
+  const currentPlyMoveLabel = currentPlyEntry
+    ? `${Math.ceil(currentPly / 2)}.${currentPly % 2 === 1 ? ' ' : '.. '}${currentPlyEntry.san}`
+    : 'Start';
 
   const activePgn = useMemo(() => {
     if (mode !== 'play-from-here') return formatHistoricPgn(selectedGame);
@@ -429,217 +486,354 @@ export const HistoricGamesView: React.FC<HistoricGamesViewProps> = ({
     return `[Event "KingCraft Historic Takeover — ${selectedGame.title}"]\n[Site "Local Device"]\n[White "${playSide === 'w' ? 'You' : `KingCraft (${getLevelConfig(settings.defaultLevelId).name})`}"]\n[Black "${playSide === 'b' ? 'You' : `KingCraft (${getLevelConfig(settings.defaultLevelId).name})`}"]\n\n${moves} *\n`;
   }, [mode, selectedGame, playBranch, playSide, settings.defaultLevelId]);
 
+  const toggleAutoplay = () => {
+    if (currentPly >= replayed.plies.length) setCurrentPly(0);
+    setAutoplaying((a) => !a);
+  };
+
   return (
-    <div className="flex flex-col lg:flex-row gap-6 items-start">
-      {/* Main left/center column: Historic catalog + Interactive Board */}
-      <div className="flex-1 min-w-0 w-full space-y-5">
-        {/* Finite Curated Historical Games Selector */}
-        <section className="bg-white border border-slate-200 rounded-lg p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-            <h2 className="text-sm font-semibold text-slate-900">
-              Classic Games Collection ({HISTORIC_GAMES.length} curated games)
-            </h2>
-            <span className="text-xs text-slate-500">
-              1851–1956 · Verified FIDE-legal move scores
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
-            {HISTORIC_GAMES.map((game) => {
-              const active = game.id === selectedGame.id;
-              return (
-                <button
-                  key={game.id}
-                  type="button"
-                  onClick={() => resetForGame(game)}
-                  className={`text-left p-3 rounded-md border transition-colors cursor-pointer ${
-                    active
-                      ? 'border-[#14532D] bg-emerald-50/40'
-                      : 'border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-900 truncate">
-                      {game.title}
-                    </span>
-                    <span className="text-[11px] font-mono text-slate-500 tabular-nums shrink-0">
-                      {game.year}
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-slate-600 truncate mt-0.5">
-                    {game.white} vs. {game.black}
-                  </div>
-                  <div className="text-[11px] text-slate-400 font-mono tabular-nums mt-0.5">
-                    {game.result} · {Math.ceil(game.moves.length / 2)} moves
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Active Historical Board Workspace */}
-        <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-          {/* Selected game context & mode controls */}
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-3 border-b border-slate-200">
-            <div className="space-y-1 max-w-2xl">
-              <div className="text-xs text-slate-500">
-                {selectedGame.year} · {selectedGame.location} · {selectedGame.opening} ·{' '}
-                <span className="font-mono">{selectedGame.result}</span>
-              </div>
-              <h3 className="font-display text-lg font-bold text-slate-900">
-                {selectedGame.title}: {selectedGame.white} vs. {selectedGame.black}
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{selectedGame.summary}</p>
-            </div>
-
-            {/* Mode segmented switch */}
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md shrink-0">
+    <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_300px] gap-4 items-start">
+      {/* MOBILE: Compact Curated Games Horizontal Strip + Matchup/Mode Strip */}
+      <div className="lg:hidden space-y-2.5">
+        <div
+          aria-label="Curated master games"
+          className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
+        >
+          {HISTORIC_GAMES.map((game) => {
+            const active = game.id === selectedGame.id;
+            return (
               <button
+                key={game.id}
                 type="button"
-                onClick={() => {
-                  setMode('replay');
-                  setSelectedSquare(null);
-                  setGuessFeedback(null);
-                }}
-                className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap cursor-pointer ${
-                  mode === 'replay'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                onClick={() => resetForGame(game)}
+                className={`shrink-0 w-[132px] flex flex-col items-start p-2 rounded-lg border text-left transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#17243D] border-[#E5B84B]'
+                    : 'bg-[#111B2E] border-[#2B3B59] hover:bg-[#17243D]'
                 }`}
               >
-                Step Through
+                <span
+                  className={`text-xs font-semibold leading-tight truncate w-full ${
+                    active ? 'text-[#E5B84B]' : 'text-[#F2F5FA]'
+                  }`}
+                >
+                  {game.title}
+                </span>
+                <span className="font-mono text-[11px] text-[#B4C0D4] tabular-nums truncate w-full mt-0.5">
+                  {game.year} · {game.location.split(',')[0]}
+                </span>
               </button>
+            );
+          })}
+        </div>
+
+        {/* Mobile Matchup & Study Mode Strip */}
+        <div className="flex items-center justify-between gap-2 bg-[#111B2E] border border-[#2B3B59] rounded-xl px-3 py-2">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#F2F5FA] truncate">
+              {selectedGame.white} vs. {selectedGame.black}
+            </p>
+            <p className="text-xs text-[#B4C0D4] truncate">
+              {selectedGame.opening} · {Math.ceil(selectedGame.moves.length / 2)} Moves
+            </p>
+          </div>
+          <div
+            role="group"
+            aria-label="Study mode"
+            className="inline-flex rounded-lg bg-[#080D18] border border-[#2B3B59] p-0.5 shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setMode('replay');
+                setSelectedSquare(null);
+                setGuessFeedback(null);
+              }}
+              className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                mode === 'replay'
+                  ? 'bg-[#E5B84B] text-[#1E1404]'
+                  : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+              }`}
+            >
+              Step
+            </button>
+            <button
+              type="button"
+              onClick={enterGuessMode}
+              className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                mode === 'guess-master'
+                  ? 'bg-[#E5B84B] text-[#1E1404]'
+                  : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+              }`}
+            >
+              Guess
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* DESKTOP LEFT COLUMN: Curated Master Archive (1851–1956) */}
+      <aside
+        aria-label="Curated historic games"
+        className="hidden lg:flex bg-[#111B2E] border border-[#2B3B59] rounded-xl p-4 flex-col gap-2.5"
+      >
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#2B3B59]">
+          <h1 className="text-base font-semibold text-[#F2F5FA]">Master Archive</h1>
+          <span className="font-mono text-xs tabular-nums text-[#B4C0D4]">1851–1956</span>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          {HISTORIC_GAMES.map((game) => {
+            const active = game.id === selectedGame.id;
+            return (
+              <button
+                key={game.id}
+                type="button"
+                onClick={() => resetForGame(game)}
+                className={`w-full text-left p-2.5 rounded-lg border flex flex-col gap-0.5 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#17243D] border-[#E5B84B]'
+                    : 'bg-[#080D18] border-[#2B3B59] hover:bg-[#17243D]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`text-xs font-semibold truncate ${
+                      active ? 'text-[#E5B84B]' : 'text-[#F2F5FA]'
+                    }`}
+                  >
+                    {game.title}
+                  </span>
+                  <span className="font-mono text-[11px] tabular-nums text-[#B4C0D4] shrink-0">
+                    {game.year}
+                  </span>
+                </div>
+                <span
+                  className={`text-xs truncate ${
+                    active ? 'text-[#F2F5FA]' : 'text-[#B4C0D4]'
+                  }`}
+                >
+                  {game.white} vs. {game.black} · {game.result}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </aside>
+
+      {/* CENTER COLUMN: Walnut Wood-Framed Board + Mode Switcher & Playback Bar */}
+      <section aria-label="Historic board playback" className="flex flex-col items-center gap-3 min-w-0">
+        {/* Desktop Game Header Strip */}
+        <div className="hidden lg:flex w-full max-w-[560px] items-center justify-between gap-3 bg-[#111B2E] border border-[#2B3B59] rounded-xl px-4 py-2.5">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-[#F2F5FA] truncate">
+              {selectedGame.title}: {selectedGame.white} vs. {selectedGame.black}
+            </h2>
+            <p className="text-xs text-[#B4C0D4] truncate">
+              {selectedGame.year} · {selectedGame.location} · {selectedGame.opening} ·{' '}
+              <span className="font-mono text-[#E5B84B]">{selectedGame.result}</span>
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setFlipped((f) => !f)}
+              title="Flip board"
+              aria-label="Flip board"
+              className="w-8 h-8 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#B4C0D4] hover:text-[#F2F5FA] hover:bg-[#1E2E4D] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <ArrowUpDown className="w-4 h-4" />
+            </button>
+            {mode !== 'play-from-here' && (
               <button
                 type="button"
                 onClick={() => {
                   setAutoplaying(false);
-                  setMode('guess-master');
-                  setFlipped(selectedGame.featuredSide === 'b');
-                  // Start on a ply where the featured master is to move
-                  const targetPly =
-                    selectedGame.featuredSide === 'w'
-                      ? Math.max(0, selectedGame.criticalPly - 1)
-                      : Math.max(1, selectedGame.criticalPly - 1);
-                  setCurrentPly(
-                    targetPly % 2 === (selectedGame.featuredSide === 'w' ? 0 : 1)
-                      ? targetPly
-                      : Math.max(0, targetPly - 1)
-                  );
-                  setSelectedSquare(null);
-                  setGuessFeedback(
-                    `Find the winning move played by ${
-                      selectedGame.featuredSide === 'w' ? selectedGame.white : selectedGame.black
-                    }.`
-                  );
+                  setCurrentPly(Math.max(0, selectedGame.criticalPly - 1));
+                  setGuessFeedback(null);
                 }}
-                className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap cursor-pointer ${
-                  mode === 'guess-master'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                title="Jump to critical moment"
+                className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-[#17243D] border border-[#2B3B59] text-xs font-semibold text-[#E5B84B] hover:bg-[#1E2E4D] whitespace-nowrap transition-colors cursor-pointer"
               >
-                Guess Master’s Move
+                <Compass className="w-3.5 h-3.5" />
+                Critical
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Walnut-Framed Chessboard */}
+        <div className="w-full max-w-[520px] relative">
+          <ChessBoard
+            position={displayedPosition}
+            legalMoves={canInteractBoard ? activeLegalMoves : []}
+            selectedSquare={canInteractBoard ? selectedSquare : null}
+            lastMove={displayedLastMove}
+            arrows={boardArrows}
+            flipped={flipped}
+            onSquareClick={handleSquareClick}
+            interactive={canInteractBoard}
+            maxWidthClass="max-w-[520px]"
+          />
+
+          {pendingPromo && (
+            <div className="absolute inset-0 bg-[#080D18]/80 flex items-center justify-center p-4 rounded-xl z-20">
+              <div className="bg-[#111B2E] border border-[#E5B84B] rounded-xl p-4 w-full max-w-[260px] space-y-3">
+                <div className="text-xs font-semibold text-[#F2F5FA] text-center">
+                  Choose promotion piece
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {(['q', 'r', 'b', 'n'] as const).map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      onClick={() => {
+                        const mv = activeLegalMoves.find(
+                          (m) =>
+                            m.from === pendingPromo.from &&
+                            m.to === pendingPromo.to &&
+                            m.promotion === kind
+                        );
+                        if (mv) commitInteractiveMove(mv);
+                      }}
+                      className="py-2 text-xs font-semibold uppercase bg-[#17243D] text-[#F2F5FA] border border-[#2B3B59] rounded-lg hover:border-[#E5B84B] hover:text-[#E5B84B] cursor-pointer"
+                    >
+                      {kind}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Mode Switcher & Playback Transport Bar */}
+        <div className="w-full max-w-[560px] bg-[#111B2E] border border-[#2B3B59] rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          {/* Desktop segmented mode switch */}
+          <div className="hidden lg:inline-flex p-1 rounded-lg bg-[#080D18] border border-[#2B3B59] gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('replay');
+                setSelectedSquare(null);
+                setGuessFeedback(null);
+              }}
+              className={`px-3 py-1 rounded text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                mode === 'replay'
+                  ? 'bg-[#E5B84B] text-[#1E1404]'
+                  : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+              }`}
+            >
+              Step Through
+            </button>
+            <button
+              type="button"
+              onClick={enterGuessMode}
+              className={`px-3 py-1 rounded text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                mode === 'guess-master'
+                  ? 'bg-[#E5B84B] text-[#1E1404]'
+                  : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+              }`}
+            >
+              Guess Move
+            </button>
+          </div>
+
+          {/* Playback transport buttons */}
+          <div className="flex items-center justify-between lg:justify-end gap-1.5 w-full lg:w-auto">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={activePly <= 0}
+                onClick={() => handleSelectPly(0)}
+                aria-label="First move"
+                className="w-8 h-8 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] disabled:opacity-35 flex items-center justify-center cursor-pointer"
+              >
+                <ChevronsLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                disabled={activePly <= 0}
+                onClick={() => handleSelectPly(Math.max(0, activePly - 1))}
+                aria-label="Previous move"
+                className="w-8 h-8 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] disabled:opacity-35 flex items-center justify-center cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              {mode === 'replay' && (
+                <button
+                  type="button"
+                  onClick={toggleAutoplay}
+                  aria-label={autoplaying ? 'Pause replay' : 'Autoplay game'}
+                  className={`w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer ${
+                    autoplaying
+                      ? 'bg-[#E5B84B] text-[#1E1404] border-[#9C6D16]'
+                      : 'bg-[#17243D] text-[#E5B84B] border-[#2B3B59] hover:bg-[#1E2E4D]'
+                  }`}
+                >
+                  {autoplaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                </button>
+              )}
+            </div>
+
+            <span className="font-mono text-xs tabular-nums px-2 text-[#E5B84B] whitespace-nowrap">
+              {currentPlyMoveLabel} · {activePly} / {maxPly}
+            </span>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={activePly >= maxPly}
+                onClick={() => handleSelectPly(Math.min(maxPly, activePly + 1))}
+                aria-label="Next move"
+                className="w-8 h-8 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#E5B84B]/90 disabled:opacity-35 flex items-center justify-center cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                disabled={activePly >= maxPly}
+                onClick={() => handleSelectPly(maxPly)}
+                aria-label="Last move"
+                className="w-8 h-8 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] disabled:opacity-35 flex items-center justify-center cursor-pointer"
+              >
+                <ChevronsRight className="w-4 h-4" />
               </button>
             </div>
           </div>
+        </div>
 
-          {/* Board centered cleanly with player labels */}
-          <div className="max-w-[540px] mx-auto space-y-2">
-            <div className="flex items-center justify-between text-xs px-1">
-              <span className="font-semibold text-slate-900">
-                {flipped ? selectedGame.white : selectedGame.black}
-                {mode === 'play-from-here' && (
-                  <span className="font-normal text-slate-500 ml-1.5">
-                    ({(flipped ? 'w' : 'b') === playSide ? 'You' : `KingCraft · ${getLevelConfig(settings.defaultLevelId).name}`})
-                  </span>
-                )}
-              </span>
-              <span className="text-slate-500 font-mono tabular-nums">
-                {mode === 'play-from-here' && botThinking ? 'KingCraft thinking...' : ''}
-              </span>
-            </div>
-
-            <div className="relative">
-              <ChessBoard
-                position={displayedPosition}
-                legalMoves={canInteractBoard ? activeLegalMoves : []}
-                selectedSquare={canInteractBoard ? selectedSquare : null}
-                lastMove={displayedLastMove}
-                flipped={flipped}
-                onSquareClick={handleSquareClick}
-                interactive={canInteractBoard}
-                maxWidthClass="max-w-[540px]"
-              />
-
-              {pendingPromo && (
-                <div className="absolute inset-0 bg-slate-900/45 flex items-center justify-center p-4 rounded-md">
-                  <div className="bg-white border border-slate-200 rounded-lg p-4 w-full max-w-[260px] space-y-3">
-                    <div className="text-xs font-semibold text-slate-900 text-center">
-                      Choose promotion piece
-                    </div>
-                    <div className="grid grid-cols-4 gap-2">
-                      {(['q', 'r', 'b', 'n'] as const).map((kind) => (
-                        <button
-                          key={kind}
-                          type="button"
-                          onClick={() => {
-                            const mv = activeLegalMoves.find(
-                              (m) =>
-                                m.from === pendingPromo.from &&
-                                m.to === pendingPromo.to &&
-                                m.promotion === kind
-                            );
-                            if (mv) commitInteractiveMove(mv);
-                          }}
-                          className="py-2 text-xs font-semibold uppercase border border-slate-200 rounded hover:border-[#14532D] cursor-pointer"
-                        >
-                          {kind}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between text-xs px-1">
-              <span className="font-semibold text-slate-900">
-                {flipped ? selectedGame.black : selectedGame.white}
-                {mode === 'play-from-here' && (
-                  <span className="font-normal text-slate-500 ml-1.5">
-                    ({(flipped ? 'b' : 'w') === playSide ? 'You' : `KingCraft · ${getLevelConfig(settings.defaultLevelId).name}`})
-                  </span>
-                )}
-              </span>
-              {mode === 'guess-master' && guessScore.total > 0 && (
-                <span className="font-mono text-slate-600 tabular-nums">
-                  Matched {guessScore.correct}/{guessScore.total}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Commentary / Guess Feedback / Play-From-Here Banner */}
-          {currentHistoricNote && mode === 'replay' && (
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-800 leading-relaxed">
-              <span className="font-semibold text-[#14532D] mr-1.5">Key moment:</span>
-              {currentHistoricNote}
-            </div>
-          )}
-
-          {mode === 'guess-master' && guessFeedback && (
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-800 leading-relaxed">
-              {guessFeedback}
-            </div>
-          )}
-
-          {mode === 'play-from-here' && (
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-slate-800">
-                {playStatusText ??
-                  `Playing live as ${playSide === 'w' ? 'White' : 'Black'} vs. KingCraft (${getLevelConfig(settings.defaultLevelId).name}) from ${selectedGame.title}.`}
-              </span>
+        {/* Live Takeover Status Bar (when sparring from position) */}
+        {mode === 'play-from-here' && (
+          <div className="w-full max-w-[560px] p-3.5 bg-[#111B2E] border border-[#E5B84B]/60 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-[#F2F5FA]">
+              {playStatusText ??
+                (botThinking
+                  ? `KingCraft (${getLevelConfig(settings.defaultLevelId).name}) is thinking...`
+                  : `Playing live as ${playSide === 'w' ? 'White' : 'Black'} vs. KingCraft (${getLevelConfig(settings.defaultLevelId).name}).`)}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={playBranch.length === 0}
+                onClick={() => {
+                  if (botTimerRef.current !== null) window.clearTimeout(botTimerRef.current);
+                  tokenRef.current += 1;
+                  let nextLen = Math.max(0, playBranch.length - 1);
+                  while (nextLen > 0) {
+                    if (playBranch[nextLen - 1].positionAfter.sideToMove === playSide) break;
+                    nextLen--;
+                  }
+                  setPlayBranch(playBranch.slice(0, nextLen));
+                  setPlayViewPly(nextLen);
+                  setBotThinking(false);
+                  setPlayStatusText(null);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] disabled:opacity-40 whitespace-nowrap cursor-pointer"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+                Take Back
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -649,125 +843,108 @@ export const HistoricGamesView: React.FC<HistoricGamesViewProps> = ({
                   setBotThinking(false);
                   setPlayStatusText(null);
                 }}
-                className="font-medium text-[#14532D] hover:underline whitespace-nowrap cursor-pointer"
+                className="font-semibold text-[#E5B84B] hover:underline whitespace-nowrap cursor-pointer"
               >
-                Return to historical score
+                Return to score
               </button>
             </div>
-          )}
+          </div>
+        )}
+      </section>
 
-          {/* Action toolbar */}
-          <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+      {/* RIGHT COLUMN: Key Moment Callout, Spar From Position & Fixed Move History Sidebar */}
+      <aside aria-label="Key moment analysis and move history" className="flex flex-col gap-3 min-w-0">
+        {/* Key Moment / Commentary / Guess Feedback Card */}
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-4 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E5B84B]">
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              {mode === 'guess-master'
+                ? 'Guess Master’s Move'
+                : currentHistoricNote
+                  ? `Key Moment · ${currentPlyMoveLabel}`
+                  : selectedGame.title}
+            </span>
+            {mode === 'guess-master' && guessScore.total > 0 ? (
+              <span className="font-mono text-xs tabular-nums text-[#8BC38A]">
+                {guessScore.correct}/{guessScore.total}
+              </span>
+            ) : (
+              <span className="font-mono text-xs tabular-nums text-[#B4C0D4]">
+                {selectedGame.result}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-[#F2F5FA] leading-relaxed">
+            {mode === 'guess-master'
+              ? guessFeedback ??
+                `Find the move played by ${
+                  selectedGame.featuredSide === 'w' ? selectedGame.white : selectedGame.black
+                }.`
+              : currentHistoricNote ?? selectedGame.summary}
+          </p>
+        </div>
+
+        {/* Spar From Position */}
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-4 flex flex-col gap-2">
+          <h2 className="text-sm font-semibold text-[#F2F5FA]">Spar From Position</h2>
+          {mode !== 'play-from-here' ? (
+            <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
               <button
                 type="button"
-                onClick={() => setFlipped((f) => !f)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                onClick={() => startPlayFromHere('w')}
+                className="w-full py-2 px-3 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#E5B84B]/90 flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
               >
-                <ArrowUpDown className="w-3.5 h-3.5" />
-                Flip
+                <Swords className="w-3.5 h-3.5 shrink-0" />
+                Play White Here
               </button>
-
-              {mode !== 'play-from-here' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAutoplaying(false);
-                    setCurrentPly(Math.max(0, selectedGame.criticalPly - 1));
-                    setGuessFeedback(null);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-                >
-                  <Compass className="w-3.5 h-3.5" />
-                  Jump to Critical Moment
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={playBranch.length === 0}
-                  onClick={() => {
-                    if (botTimerRef.current !== null) window.clearTimeout(botTimerRef.current);
-                    tokenRef.current += 1;
-                    let nextLen = Math.max(0, playBranch.length - 1);
-                    while (nextLen > 0) {
-                      if (playBranch[nextLen - 1].positionAfter.sideToMove === playSide) break;
-                      nextLen--;
-                    }
-                    setPlayBranch(playBranch.slice(0, nextLen));
-                    setPlayViewPly(nextLen);
-                    setBotThinking(false);
-                    setPlayStatusText(null);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap cursor-pointer"
-                >
-                  <Undo2 className="w-3.5 h-3.5" />
-                  Take Back
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => startPlayFromHere('b')}
+                className="w-full py-2 px-3 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+              >
+                <Shield className="w-3.5 h-3.5 text-[#9BB4D8] shrink-0" />
+                Play Black Here
+              </button>
             </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => resetForGame(selectedGame)}
+              className="w-full py-2 px-3 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[#E5B84B]" />
+              Restart Historic Game
+            </button>
+          )}
+        </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {mode !== 'play-from-here' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => startPlayFromHere('w')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap cursor-pointer"
-                  >
-                    <Swords className="w-3.5 h-3.5" />
-                    Play White From Here
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => startPlayFromHere('b')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-800 border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-                  >
-                    Play Black From Here
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => resetForGame(selectedGame)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Restart Historic Game
-                </button>
-              )}
+        {/* Fixed Desktop Right-Hand Move History Sidebar / Sliding Panel on Mobile */}
+        <MoveHistorySidebar
+          title={mode === 'play-from-here' ? 'Live Takeover' : 'Move History'}
+          subtitle={`${selectedGame.white} vs. ${selectedGame.black}`}
+          entries={activeEntries}
+          currentPly={activePly}
+          onSelectPly={handleSelectPly}
+          pgnText={activePgn}
+          pgnFilename={`kingcraft-${selectedGame.id}.pgn`}
+          mobileOpen={mobileHistoryOpen}
+          onMobileClose={onCloseMobileHistory}
+          autoplay={
+            mode === 'replay'
+              ? {
+                  playing: autoplaying,
+                  onToggle: toggleAutoplay,
+                }
+              : undefined
+          }
+          footerSlot={
+            <div className="text-[11px] text-[#B4C0D4]">
+              Use ← / → arrow keys or click any move to step through the game.
             </div>
-          </div>
-        </section>
-      </div>
-
-      {/* Fixed right-hand Move History Sidebar on Desktop / Sliding Panel on Mobile */}
-      <MoveHistorySidebar
-        title={mode === 'play-from-here' ? 'Live Takeover Moves' : selectedGame.title}
-        subtitle={`${selectedGame.white} vs. ${selectedGame.black} (${selectedGame.year})`}
-        entries={activeEntries}
-        currentPly={activePly}
-        onSelectPly={handleSelectPly}
-        pgnText={activePgn}
-        pgnFilename={`kingcraft-${selectedGame.id}.pgn`}
-        mobileOpen={mobileHistoryOpen}
-        onMobileClose={onCloseMobileHistory}
-        autoplay={
-          mode === 'replay'
-            ? {
-                playing: autoplaying,
-                onToggle: () => {
-                  if (currentPly >= replayed.plies.length) setCurrentPly(0);
-                  setAutoplaying((a) => !a);
-                },
-              }
-            : undefined
-        }
-        footerSlot={
-          <div className="text-[11px] text-slate-500">
-            Use arrow keys (← / →) or click any move to step through the game.
-          </div>
-        }
-      />
+          }
+        />
+      </aside>
     </div>
   );
 };

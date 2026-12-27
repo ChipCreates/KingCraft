@@ -111,20 +111,17 @@ interface PerftSuiteRow {
 export const CliRunnerView: React.FC = () => {
   const [tool, setTool] = useState<CliTool>('perft');
 
-  // Perft state
   const [perftFen, setPerftFen] = useState<string>(START_FEN);
   const [perftDepth, setPerftDepth] = useState<number>(2);
   const [perftRows, setPerftRows] = useState<PerftSuiteRow[]>([]);
   const [divideRows, setDivideRows] = useState<{ uci: string; san: string; nodes: number }[]>([]);
   const [perftError, setPerftError] = useState<string | null>(null);
 
-  // FEN validator state
   const [valFen, setValFen] = useState<string>(
     'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4'
   );
   const [valFenOutput, setValFenOutput] = useState<string>('');
 
-  // PGN validator state
   const [valPgnText, setValPgnText] = useState<string>(SAMPLE_PGN_OPERA);
   const [valPgnOutput, setValPgnOutput] = useState<{
     valid: boolean;
@@ -132,7 +129,6 @@ export const CliRunnerView: React.FC = () => {
     finalPos?: Position;
   } | null>(null);
 
-  // Self-play state
   const [spDepth, setSpDepth] = useState<number>(2);
   const [spNodes, setSpNodes] = useState<number>(4000);
   const [spSeed, setSpSeed] = useState<number>(7);
@@ -144,18 +140,15 @@ export const CliRunnerView: React.FC = () => {
   const [spResult, setSpResult] = useState<string>('Ready');
   const spCancelRef = useRef<boolean>(false);
 
-  // Lesson audit state
   const [auditMarginCp, setAuditMarginCp] = useState<number>(50);
   const [auditReports, setAuditReports] = useState<LessonAuditReport[]>([]);
 
-  // Phase 5 Plan self-play audit state
   const [planLevelId, setPlanLevelId] = useState<LevelId>('club-beginner');
   const [planSeed, setPlanSeed] = useState<number>(42);
   const [planPlies, setPlanPlies] = useState<number>(24);
   const [planAuditLog, setPlanAuditLog] = useState<PlanLogEntry[]>([]);
   const [planAuditSummary, setPlanAuditSummary] = useState<string | null>(null);
 
-  // Copy helper
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const copyText = async (key: string, text: string) => {
     await navigator.clipboard.writeText(text);
@@ -332,10 +325,10 @@ export const CliRunnerView: React.FC = () => {
   const stockfishCmd = `cargo run --release -p chess-cli -- check --fen "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4" --depth 5 --nodes 50000 --seed 42 --stockfish /usr/local/bin/stockfish`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Subcommand selector */}
-      <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-md">
+      <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#080D18] border border-[#2B3B59] rounded-lg">
           {(
             [
               ['perft', 'perft'],
@@ -351,37 +344,38 @@ export const CliRunnerView: React.FC = () => {
               key={id}
               type="button"
               onClick={() => setTool(id)}
-              className={`px-3 py-1.5 text-xs font-mono font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1.5 text-xs font-mono font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 tool === id
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#E5B84B] text-[#1E1404]'
+                  : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
               }`}
             >
               {label}
             </button>
           ))}
         </div>
-        <span className="text-xs text-slate-500">
-          Live browser execution of <code className="font-mono text-slate-700">crates/chess-cli</code> commands
+        <span className="text-xs text-[#B4C0D4]">
+          Browser mirror of <code className="font-mono text-[#E5B84B]">crates/chess-cli</code>
         </span>
       </div>
 
       {/* PERFT TOOL */}
       {tool === 'perft' && (
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#2B3B59]">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-[#F2F5FA]">
                 Perft Verification Runner (rules.md targets)
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Verify exact legal move counts across all 5 FIDE benchmark positions or run per-move divide.
+              <p className="text-xs text-[#B4C0D4] mt-0.5">
+                Verify exact legal move counts across all 5 FIDE benchmark positions or run per-move
+                divide.
               </p>
             </div>
             <button
               type="button"
               onClick={runPerftSuite}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#E5B84B]/90 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
               Run rules.md Suite
@@ -394,13 +388,13 @@ export const CliRunnerView: React.FC = () => {
               value={perftFen}
               onChange={(e) => setPerftFen(e.target.value)}
               aria-label="Perft FEN"
-              className="flex-1 px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md"
+              className="flex-1 px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA]"
             />
             <select
               value={perftDepth}
               onChange={(e) => setPerftDepth(Number(e.target.value))}
               aria-label="Perft depth"
-              className="px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md"
+              className="px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA]"
             >
               <option value={1}>depth 1</option>
               <option value={2}>depth 2</option>
@@ -409,38 +403,44 @@ export const CliRunnerView: React.FC = () => {
             <button
               type="button"
               onClick={runPerftDivide}
-              className="px-4 py-2 text-xs font-medium text-slate-800 bg-slate-100 border border-slate-200 rounded-md hover:bg-slate-200 whitespace-nowrap shrink-0"
+              className="px-4 py-2 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] whitespace-nowrap shrink-0 cursor-pointer"
             >
               Run --divide
             </button>
           </div>
 
-          {perftError && <p className="text-xs text-red-700 font-medium">{perftError}</p>}
+          {perftError && <p className="text-xs text-[#FFB4AB] font-medium">{perftError}</p>}
 
           {perftRows.length > 0 && (
-            <div className="overflow-x-auto border border-slate-200 rounded-md">
+            <div className="overflow-x-auto border border-[#2B3B59] rounded-lg">
               <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                    <th className="py-2.5 px-4 font-medium">Position</th>
-                    <th className="py-2.5 px-3 font-medium text-right">Depth</th>
-                    <th className="py-2.5 px-3 font-medium text-right">Actual</th>
-                    <th className="py-2.5 px-3 font-medium text-right">Expected</th>
-                    <th className="py-2.5 px-3 font-medium text-right">Time</th>
-                    <th className="py-2.5 px-4 font-medium text-right">Result</th>
+                  <tr className="bg-[#080D18] border-b border-[#2B3B59] text-[#B4C0D4]">
+                    <th className="py-2.5 px-4 font-semibold">Position</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Depth</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Actual</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Expected</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Time</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Result</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#2B3B59]/60">
                   {perftRows.map((row, idx) => (
                     <tr key={idx}>
-                      <td className="py-2 px-4 font-sans font-medium text-slate-900">{row.name}</td>
-                      <td className="py-2 px-3 text-right text-slate-700">{row.depth}</td>
-                      <td className="py-2 px-3 text-right text-slate-900">{row.actual.toLocaleString()}</td>
-                      <td className="py-2 px-3 text-right text-slate-600">{row.expected.toLocaleString()}</td>
-                      <td className="py-2 px-3 text-right text-slate-500">{row.ms} ms</td>
+                      <td className="py-2 px-4 font-sans font-semibold text-[#F2F5FA]">
+                        {row.name}
+                      </td>
+                      <td className="py-2 px-3 text-right text-[#B4C0D4]">{row.depth}</td>
+                      <td className="py-2 px-3 text-right text-[#F2F5FA]">
+                        {row.actual.toLocaleString()}
+                      </td>
+                      <td className="py-2 px-3 text-right text-[#B4C0D4]">
+                        {row.expected.toLocaleString()}
+                      </td>
+                      <td className="py-2 px-3 text-right text-[#B4C0D4]">{row.ms} ms</td>
                       <td
                         className={`py-2 px-4 text-right font-semibold ${
-                          row.pass ? 'text-[#14532D]' : 'text-red-700'
+                          row.pass ? 'text-[#8BC38A]' : 'text-[#FFB4AB]'
                         }`}
                       >
                         {row.pass ? 'PASS' : 'FAIL'}
@@ -454,9 +454,9 @@ export const CliRunnerView: React.FC = () => {
 
           {divideRows.length > 0 && (
             <div className="space-y-2">
-              <div className="text-xs font-mono text-slate-700 tabular-nums">
+              <div className="text-xs font-mono text-[#B4C0D4] tabular-nums">
                 Total nodes at depth {perftDepth}:{' '}
-                <strong>
+                <strong className="text-[#E5B84B]">
                   {divideRows.reduce((acc, r) => acc + r.nodes, 0).toLocaleString()}
                 </strong>{' '}
                 across {divideRows.length} legal root moves
@@ -465,10 +465,10 @@ export const CliRunnerView: React.FC = () => {
                 {divideRows.map((row) => (
                   <div
                     key={row.uci}
-                    className="px-3 py-2 bg-slate-50 border border-slate-200 rounded text-xs font-mono flex items-center justify-between tabular-nums"
+                    className="px-3 py-2 bg-[#080D18] border border-[#2B3B59] rounded-lg text-xs font-mono flex items-center justify-between tabular-nums"
                   >
-                    <span className="text-slate-900 font-medium">{row.uci}</span>
-                    <span className="text-slate-600">{row.nodes.toLocaleString()}</span>
+                    <span className="text-[#F2F5FA] font-semibold">{row.uci}</span>
+                    <span className="text-[#E5B84B]">{row.nodes.toLocaleString()}</span>
                   </div>
                 ))}
               </div>
@@ -479,11 +479,12 @@ export const CliRunnerView: React.FC = () => {
 
       {/* VALIDATE-FEN TOOL */}
       {tool === 'validate-fen' && (
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 space-y-4">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">FEN Validator &amp; Static Audit</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Verifies 6-field FIDE syntax, king counts, rank 1/8 pawn legality, en passant consistency, and opponent-not-in-check invariant.
+            <h2 className="text-sm font-semibold text-[#F2F5FA]">FEN Validator &amp; Static Audit</h2>
+            <p className="text-xs text-[#B4C0D4] mt-0.5">
+              Verifies 6-field FIDE syntax, king counts, rank 1/8 pawn legality, en passant
+              consistency, and opponent-not-in-check invariant.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -491,12 +492,12 @@ export const CliRunnerView: React.FC = () => {
               type="text"
               value={valFen}
               onChange={(e) => setValFen(e.target.value)}
-              className="flex-1 px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md"
+              className="flex-1 px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA]"
             />
             <button
               type="button"
               onClick={runValidateFen}
-              className="px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap shrink-0"
+              className="px-4 py-2 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#E5B84B]/90 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Validate FEN
             </button>
@@ -504,30 +505,32 @@ export const CliRunnerView: React.FC = () => {
           <div className="flex flex-wrap gap-2 text-xs">
             <button
               type="button"
-              onClick={() => setValFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')}
-              className="text-slate-600 hover:text-slate-900 underline underline-offset-2"
+              onClick={() =>
+                setValFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')
+              }
+              className="text-[#9BB4D8] hover:text-[#F2F5FA] underline underline-offset-2 cursor-pointer"
             >
               Start position
             </button>
-            <span className="text-slate-300">·</span>
+            <span className="text-[#2B3B59]">·</span>
             <button
               type="button"
               onClick={() => setValFen('4k3/8/8/8/8/8/4R3/4K3 w - - 0 1')}
-              className="text-slate-600 hover:text-slate-900 underline underline-offset-2"
+              className="text-[#9BB4D8] hover:text-[#F2F5FA] underline underline-offset-2 cursor-pointer"
             >
               Invalid: opponent already in check
             </button>
-            <span className="text-slate-300">·</span>
+            <span className="text-[#2B3B59]">·</span>
             <button
               type="button"
               onClick={() => setValFen('4k2P/8/8/8/8/8/8/4K3 w - - 0 1')}
-              className="text-slate-600 hover:text-slate-900 underline underline-offset-2"
+              className="text-[#9BB4D8] hover:text-[#F2F5FA] underline underline-offset-2 cursor-pointer"
             >
               Invalid: pawn on 8th rank
             </button>
           </div>
           {valFenOutput && (
-            <pre className="p-4 bg-[#0F172A] text-slate-100 rounded-md text-xs font-mono overflow-x-auto leading-relaxed">
+            <pre className="p-4 bg-[#080D18] border border-[#2B3B59] text-[#F2F5FA] rounded-lg text-xs font-mono overflow-x-auto leading-relaxed">
               {valFenOutput}
             </pre>
           )}
@@ -536,12 +539,13 @@ export const CliRunnerView: React.FC = () => {
 
       {/* VALIDATE-PGN TOOL */}
       {tool === 'validate-pgn' && (
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">PGN Replay Validator</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Parses PGN headers, strips comments/variations, and legally replays every SAN move through chess-core.
+              <h2 className="text-sm font-semibold text-[#F2F5FA]">PGN Replay Validator</h2>
+              <p className="text-xs text-[#B4C0D4] mt-0.5">
+                Parses PGN headers, strips comments/variations, and legally replays every SAN move
+                through chess-core.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -551,7 +555,7 @@ export const CliRunnerView: React.FC = () => {
                   setValPgnText(SAMPLE_PGN_OPERA);
                   runValidatePgn(SAMPLE_PGN_OPERA);
                 }}
-                className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap"
+                className="px-3 py-1.5 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] whitespace-nowrap cursor-pointer"
               >
                 Load Opera Game (1858)
               </button>
@@ -561,7 +565,7 @@ export const CliRunnerView: React.FC = () => {
                   setValPgnText(SAMPLE_PGN_ILLEGAL);
                   runValidatePgn(SAMPLE_PGN_ILLEGAL);
                 }}
-                className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap"
+                className="px-3 py-1.5 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] whitespace-nowrap cursor-pointer"
               >
                 Load Illegal PGN
               </button>
@@ -572,13 +576,13 @@ export const CliRunnerView: React.FC = () => {
             rows={7}
             value={valPgnText}
             onChange={(e) => setValPgnText(e.target.value)}
-            className="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:border-slate-400"
+            className="w-full p-3 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] focus:outline-none focus:border-[#E5B84B]"
           />
 
           <button
             type="button"
             onClick={() => runValidatePgn()}
-            className="px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap"
+            className="px-4 py-2 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#E5B84B]/90 whitespace-nowrap cursor-pointer"
           >
             Validate PGN
           </button>
@@ -586,17 +590,17 @@ export const CliRunnerView: React.FC = () => {
           {valPgnOutput && (
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 pt-2 items-start">
               <pre
-                className={`p-4 rounded-md text-xs font-mono overflow-x-auto leading-relaxed ${
+                className={`p-4 rounded-lg border text-xs font-mono overflow-x-auto leading-relaxed ${
                   valPgnOutput.valid
-                    ? 'bg-[#0F172A] text-slate-100'
-                    : 'bg-red-950 text-red-100'
+                    ? 'bg-[#080D18] border-[#8BC38A]/50 text-[#F2F5FA]'
+                    : 'bg-[#93000A]/35 border-[#FFB4AB]/50 text-[#FFDAD6]'
                 }`}
               >
                 {valPgnOutput.summary}
               </pre>
               {valPgnOutput.finalPos && (
                 <div>
-                  <div className="text-xs font-medium text-slate-600 mb-2">
+                  <div className="text-xs font-semibold text-[#B4C0D4] mb-2">
                     Final replayed board position
                   </div>
                   <ChessBoard
@@ -604,6 +608,7 @@ export const CliRunnerView: React.FC = () => {
                     legalMoves={[]}
                     selectedSquare={null}
                     interactive={false}
+                    maxWidthClass="max-w-[320px]"
                   />
                 </div>
               )}
@@ -612,20 +617,22 @@ export const CliRunnerView: React.FC = () => {
         </div>
       )}
 
-      {/* CHECK-LESSONS TOOL (Phase 4 Deferred Item) */}
+      {/* CHECK-LESSONS TOOL */}
       {tool === 'check-lessons' && (
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#2B3B59]">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-[#F2F5FA]">
                 Lesson Pack Auditor (check-lessons)
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Validates every lesson FEN and branch move, and flags any unlisted legal move scoring within the centipawn margin of a marked <code className="font-mono">correct: true</code> move.
+              <p className="text-xs text-[#B4C0D4] mt-0.5">
+                Validates every lesson FEN and branch move, and flags unlisted legal moves scoring
+                within the centipawn margin of a marked{' '}
+                <code className="font-mono text-[#E5B84B]">correct: true</code> move.
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <label className="flex items-center gap-1.5 text-xs text-slate-600">
+              <label className="flex items-center gap-1.5 text-xs text-[#B4C0D4]">
                 Margin (cp)
                 <input
                   type="number"
@@ -634,7 +641,7 @@ export const CliRunnerView: React.FC = () => {
                   step={10}
                   value={auditMarginCp}
                   onChange={(e) => setAuditMarginCp(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-20 px-2 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md tabular-nums"
+                  className="w-20 px-2 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums"
                 />
               </label>
               <button
@@ -644,7 +651,7 @@ export const CliRunnerView: React.FC = () => {
                     CORE_CURRICULUM.lessons.map((l) => auditLesson(l, auditMarginCp, 42))
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#E5B84B]/90 whitespace-nowrap cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 Audit Curriculum Pack
@@ -653,18 +660,18 @@ export const CliRunnerView: React.FC = () => {
           </div>
 
           {auditReports.length > 0 && (
-            <div className="border border-slate-200 rounded-md divide-y divide-slate-100">
+            <div className="border border-[#2B3B59] rounded-lg divide-y divide-[#2B3B59]/60 bg-[#080D18]">
               {auditReports.map((rep) => (
                 <div key={rep.lessonId} className="p-3.5 text-xs space-y-1.5">
                   <div className="flex items-center justify-between gap-3 font-mono">
-                    <span className="font-semibold text-slate-900">{rep.lessonId}</span>
+                    <span className="font-semibold text-[#F2F5FA]">{rep.lessonId}</span>
                     <span
                       className={`font-semibold ${
                         rep.legalOk && rep.unlistedCloseMoves.length === 0
-                          ? 'text-[#14532D]'
+                          ? 'text-[#8BC38A]'
                           : !rep.legalOk
-                            ? 'text-red-700'
-                            : 'text-amber-700'
+                            ? 'text-[#FFB4AB]'
+                            : 'text-[#E5B84B]'
                       }`}
                     >
                       {rep.legalOk && rep.unlistedCloseMoves.length === 0
@@ -675,13 +682,14 @@ export const CliRunnerView: React.FC = () => {
                     </span>
                   </div>
                   {rep.errors.map((err, i) => (
-                    <div key={i} className="text-red-700 font-mono">
+                    <div key={i} className="text-[#FFB4AB] font-mono">
                       error: {err}
                     </div>
                   ))}
                   {rep.unlistedCloseMoves.map((w, i) => (
-                    <div key={i} className="text-amber-800 font-mono tabular-nums">
-                      unlisted {w.unlistedSan} ({w.unlistedScoreCp} cp) within {w.deltaCp} cp of marked {w.correctSan} ({w.correctScoreCp} cp)
+                    <div key={i} className="text-[#E5B84B] font-mono tabular-nums">
+                      unlisted {w.unlistedSan} ({w.unlistedScoreCp} cp) within {w.deltaCp} cp of
+                      marked {w.correctSan} ({w.correctScoreCp} cp)
                     </div>
                   ))}
                 </div>
@@ -691,17 +699,20 @@ export const CliRunnerView: React.FC = () => {
         </div>
       )}
 
-      {/* PLAN-SELF-PLAY AUDIT TOOL (Phase 5) */}
+      {/* PLAN-SELF-PLAY AUDIT TOOL */}
       {tool === 'plan-self-play' && (
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#2B3B59]">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-[#F2F5FA]">
                 Planned Opponent Dual-Run Honesty Audit (plan-self-play)
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#B4C0D4] mt-0.5">
                 Runs planned self-play verifying same-seed dual runs, 8-ply hold cooldown, and{' '}
-                <code className="font-mono">evalGivenUp &lt;= {MAX_PLAN_EVAL_SACRIFICE_CP} cp</code>.
+                <code className="font-mono text-[#E5B84B]">
+                  evalGivenUp &lt;= {MAX_PLAN_EVAL_SACRIFICE_CP} cp
+                </code>
+                .
               </p>
             </div>
             <button
@@ -731,7 +742,7 @@ export const CliRunnerView: React.FC = () => {
                   `${ok ? 'PASS' : 'FAIL'} · ${entries.length} plies · ${changed} plan-changed choices · max evalGivenUp = ${maxSac} cp (cap +${MAX_PLAN_EVAL_SACRIFICE_CP} cp)`
                 );
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#E5B84B]/90 whitespace-nowrap cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
               Run Plan Audit
@@ -740,11 +751,11 @@ export const CliRunnerView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="block">
-              <span className="text-xs text-slate-600 block mb-1">Opponent level</span>
+              <span className="text-xs font-semibold text-[#B4C0D4] block mb-1">Opponent level</span>
               <select
                 value={planLevelId}
                 onChange={(e) => setPlanLevelId(e.target.value as LevelId)}
-                className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md"
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA]"
               >
                 {LEVELS.map((l) => (
                   <option key={l.id} value={l.id}>
@@ -754,66 +765,68 @@ export const CliRunnerView: React.FC = () => {
               </select>
             </label>
             <label className="block">
-              <span className="text-xs text-slate-600 block mb-1">Seed</span>
+              <span className="text-xs font-semibold text-[#B4C0D4] block mb-1">Seed</span>
               <input
                 type="number"
                 min={0}
                 value={planSeed}
                 onChange={(e) => setPlanSeed(Math.max(0, Number(e.target.value) || 0))}
-                className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md tabular-nums"
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="text-xs text-slate-600 block mb-1">Plies</span>
+              <span className="text-xs font-semibold text-[#B4C0D4] block mb-1">Plies</span>
               <input
                 type="number"
                 min={8}
                 max={48}
                 step={4}
                 value={planPlies}
-                onChange={(e) => setPlanPlies(Math.max(8, Math.min(48, Number(e.target.value) || 24)))}
-                className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md tabular-nums"
+                onChange={(e) =>
+                  setPlanPlies(Math.max(8, Math.min(48, Number(e.target.value) || 24)))
+                }
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums"
               />
             </label>
           </div>
 
           {planAuditSummary && (
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-md text-xs font-mono font-semibold text-[#14532D] tabular-nums">
+            <div className="p-3 bg-[#080D18] border border-[#8BC38A]/50 rounded-lg text-xs font-mono font-semibold text-[#8BC38A] tabular-nums">
               {planAuditSummary}
             </div>
           )}
 
           {planAuditLog.length > 0 && (
-            <div className="border border-slate-200 rounded-md overflow-hidden max-h-[300px] overflow-y-auto">
+            <div className="border border-[#2B3B59] rounded-lg overflow-hidden max-h-[300px] overflow-y-auto">
               <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 sticky top-0">
+                <thead className="bg-[#080D18] border-b border-[#2B3B59] text-[#B4C0D4] sticky top-0">
                   <tr>
-                    <th className="py-2 pl-3 pr-2 font-medium">Ply</th>
-                    <th className="py-2 px-2 font-medium">Move</th>
-                    <th className="py-2 px-2 font-medium">Baseline</th>
-                    <th className="py-2 px-2 font-medium">Plan · Target</th>
-                    <th className="py-2 px-2 font-medium">Changed</th>
-                    <th className="py-2 pl-2 pr-3 font-medium text-right">Eval Given Up</th>
+                    <th className="py-2 pl-3 pr-2 font-semibold">Ply</th>
+                    <th className="py-2 px-2 font-semibold">Move</th>
+                    <th className="py-2 px-2 font-semibold">Baseline</th>
+                    <th className="py-2 px-2 font-semibold">Plan · Target</th>
+                    <th className="py-2 px-2 font-semibold">Changed</th>
+                    <th className="py-2 pl-2 pr-3 font-semibold text-right">Eval Given Up</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#2B3B59]/60">
                   {planAuditLog.map((e) => (
                     <tr key={e.ply}>
-                      <td className="py-1.5 pl-3 pr-2 text-slate-500">{e.ply}</td>
-                      <td className="py-1.5 px-2 font-semibold text-slate-900">{e.move}</td>
-                      <td className="py-1.5 px-2 text-slate-600">{e.baselineMove}</td>
-                      <td className="py-1.5 px-2 text-slate-700">
+                      <td className="py-1.5 pl-3 pr-2 text-[#B4C0D4]">{e.ply}</td>
+                      <td className="py-1.5 px-2 font-semibold text-[#F2F5FA]">{e.move}</td>
+                      <td className="py-1.5 px-2 text-[#B4C0D4]">{e.baselineMove}</td>
+                      <td className="py-1.5 px-2 text-[#F2F5FA]">
                         {e.plan}
                         {e.target ? ` · ${e.target}` : ''}
                       </td>
                       <td className="py-1.5 px-2">
                         {e.planChangedChoice ? (
-                          <span className="text-[#14532D] font-semibold">true</span>
+                          <span className="text-[#E5B84B] font-semibold">true</span>
                         ) : (
-                          <span className="text-slate-400">false</span>
+                          <span className="text-[#B4C0D4]/60">false</span>
                         )}
                       </td>
-                      <td className="py-1.5 pl-2 pr-3 text-right text-slate-700">
+                      <td className="py-1.5 pl-2 pr-3 text-right text-[#B4C0D4]">
                         {e.evalGivenUp > 0 ? `+${e.evalGivenUp}` : e.evalGivenUp} cp
                       </td>
                     </tr>
@@ -827,14 +840,15 @@ export const CliRunnerView: React.FC = () => {
 
       {/* SELF-PLAY TOOL */}
       {tool === 'self-play' && (
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#2B3B59]">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-[#F2F5FA]">
                 Deterministic Engine Self-Play Harness
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Plays full legal games engine vs. engine using deterministic per-ply seed derivation and FIDE termination rules.
+              <p className="text-xs text-[#B4C0D4] mt-0.5">
+                Plays full legal games engine vs. engine using deterministic per-ply seed derivation
+                and FIDE termination rules.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -842,7 +856,7 @@ export const CliRunnerView: React.FC = () => {
                 <button
                   type="button"
                   onClick={startSelfPlay}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#E5B84B]/90 whitespace-nowrap cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5" />
                   Start Self-Play
@@ -851,7 +865,7 @@ export const CliRunnerView: React.FC = () => {
                 <button
                   type="button"
                   onClick={stopSelfPlay}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-red-700 rounded-md hover:bg-red-800 whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#FFDAD6] bg-[#93000A] border border-[#FFB4AB]/40 rounded-lg hover:bg-[#93000A]/80 whitespace-nowrap cursor-pointer"
                 >
                   <StopIcon className="w-3.5 h-3.5" />
                   Stop
@@ -862,19 +876,21 @@ export const CliRunnerView: React.FC = () => {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <label className="block">
-              <span className="text-xs text-slate-600 block mb-1">Depth</span>
+              <span className="text-xs font-semibold text-[#B4C0D4] block mb-1">Depth</span>
               <input
                 type="number"
                 min={1}
                 max={4}
                 disabled={spRunning}
                 value={spDepth}
-                onChange={(e) => setSpDepth(Math.max(1, Math.min(4, Number(e.target.value) || 2)))}
-                className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md tabular-nums"
+                onChange={(e) =>
+                  setSpDepth(Math.max(1, Math.min(4, Number(e.target.value) || 2)))
+                }
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="text-xs text-slate-600 block mb-1">Nodes / Move</span>
+              <span className="text-xs font-semibold text-[#B4C0D4] block mb-1">Nodes / Move</span>
               <input
                 type="number"
                 min={1000}
@@ -882,23 +898,25 @@ export const CliRunnerView: React.FC = () => {
                 step={1000}
                 disabled={spRunning}
                 value={spNodes}
-                onChange={(e) => setSpNodes(Math.max(1000, Math.min(25000, Number(e.target.value) || 4000)))}
-                className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md tabular-nums"
+                onChange={(e) =>
+                  setSpNodes(Math.max(1000, Math.min(25000, Number(e.target.value) || 4000)))
+                }
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="text-xs text-slate-600 block mb-1">Seed</span>
+              <span className="text-xs font-semibold text-[#B4C0D4] block mb-1">Seed</span>
               <input
                 type="number"
                 min={0}
                 disabled={spRunning}
                 value={spSeed}
                 onChange={(e) => setSpSeed(Math.max(0, Number(e.target.value) || 0))}
-                className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md tabular-nums"
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="text-xs text-slate-600 block mb-1">Max Plies</span>
+              <span className="text-xs font-semibold text-[#B4C0D4] block mb-1">Max Plies</span>
               <input
                 type="number"
                 min={10}
@@ -906,8 +924,10 @@ export const CliRunnerView: React.FC = () => {
                 step={10}
                 disabled={spRunning}
                 value={spMaxPlies}
-                onChange={(e) => setSpMaxPlies(Math.max(10, Math.min(160, Number(e.target.value) || 40)))}
-                className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md tabular-nums"
+                onChange={(e) =>
+                  setSpMaxPlies(Math.max(10, Math.min(160, Number(e.target.value) || 40)))
+                }
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums"
               />
             </label>
           </div>
@@ -919,21 +939,22 @@ export const CliRunnerView: React.FC = () => {
               selectedSquare={null}
               lastMove={spLastMove}
               interactive={false}
+              maxWidthClass="max-w-[400px]"
             />
             <div className="space-y-3 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-medium text-slate-900 tabular-nums">
+                <div className="text-xs font-semibold text-[#E5B84B] tabular-nums">
                   {spResult} · {spMoves.length} plies played
                 </div>
                 {spMoves.length > 0 && (
                   <button
                     type="button"
                     onClick={() => copyText('sp-pgn', selfPlayPgn)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] whitespace-nowrap cursor-pointer"
                   >
                     {copiedKey === 'sp-pgn' ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-[#14532D]" />
+                        <Check className="w-3.5 h-3.5 text-[#8BC38A]" />
                         Copied PGN
                       </>
                     ) : (
@@ -945,7 +966,7 @@ export const CliRunnerView: React.FC = () => {
                   </button>
                 )}
               </div>
-              <pre className="p-4 bg-slate-50 border border-slate-200 rounded-md text-xs font-mono text-slate-800 whitespace-pre-wrap min-h-[220px] max-h-[340px] overflow-y-auto leading-relaxed">
+              <pre className="p-4 bg-[#080D18] border border-[#2B3B59] rounded-lg text-xs font-mono text-[#F2F5FA] whitespace-pre-wrap min-h-[220px] max-h-[340px] overflow-y-auto leading-relaxed">
                 {spMoves.length > 0
                   ? selfPlayPgn
                   : 'Click "Start Self-Play" to run a deterministic engine-vs-engine game.'}
@@ -957,30 +978,36 @@ export const CliRunnerView: React.FC = () => {
 
       {/* DEV-TIME STOCKFISH CHECK INFO */}
       {tool === 'stockfish' && (
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 space-y-4">
           <div className="flex items-start gap-3">
-            <Terminal className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
+            <Terminal className="w-5 h-5 text-[#E5B84B] shrink-0 mt-0.5" />
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-[#F2F5FA]">
                 Optional Dev-Time External Stockfish Check (GPLv3 Isolated)
               </h2>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed max-w-3xl">
-                Per <code className="font-mono">PROVENANCE.md</code>, KingCraft is MIT-licensed and never bundles, links, or ships Stockfish. The <code className="font-mono">chess-cli check --stockfish &lt;PATH&gt;</code> command spawns a local user-installed binary as a separate OS child process strictly during development to cross-check move scores and lessons.
+              <p className="text-xs text-[#B4C0D4] mt-1 leading-relaxed max-w-3xl">
+                Per <code className="font-mono text-[#E5B84B]">PROVENANCE.md</code>, KingCraft is
+                MIT-licensed and never bundles, links, or ships Stockfish. The{' '}
+                <code className="font-mono text-[#E5B84B]">
+                  chess-cli check --stockfish &lt;PATH&gt;
+                </code>{' '}
+                command spawns a local user-installed binary as a separate OS child process strictly
+                during development to cross-check move scores and lessons.
               </p>
             </div>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-700">Local CLI invocation</span>
+              <span className="text-xs font-semibold text-[#B4C0D4]">Local CLI invocation</span>
               <button
                 type="button"
                 onClick={() => copyText('sf-cmd', stockfishCmd)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] cursor-pointer"
               >
                 {copiedKey === 'sf-cmd' ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#14532D]" />
+                    <Check className="w-3.5 h-3.5 text-[#8BC38A]" />
                     Copied
                   </>
                 ) : (
@@ -991,28 +1018,34 @@ export const CliRunnerView: React.FC = () => {
                 )}
               </button>
             </div>
-            <pre className="p-4 bg-[#0F172A] text-slate-100 rounded-md text-xs font-mono overflow-x-auto leading-relaxed">
+            <pre className="p-4 bg-[#080D18] border border-[#2B3B59] text-[#F2F5FA] rounded-lg text-xs font-mono overflow-x-auto leading-relaxed">
               {stockfishCmd}
             </pre>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-200 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-[#2B3B59] text-xs">
             <div>
-              <div className="font-semibold text-slate-900 mb-1">Process Isolation</div>
-              <p className="text-slate-600 leading-relaxed">
-                Uses <code className="font-mono">std::process::Command</code> over stdin/stdout pipes only in <code className="font-mono">crates/chess-cli</code>. Zero FFI, zero static linking, zero binary assets.
+              <div className="font-semibold text-[#F2F5FA] mb-1">Process Isolation</div>
+              <p className="text-[#B4C0D4] leading-relaxed">
+                Uses <code className="font-mono text-[#E5B84B]">std::process::Command</code> over
+                stdin/stdout pipes only in{' '}
+                <code className="font-mono text-[#E5B84B]">crates/chess-cli</code>. Zero FFI or
+                binary assets.
               </p>
             </div>
             <div>
-              <div className="font-semibold text-slate-900 mb-1">No Speculative UCI Trait</div>
-              <p className="text-slate-600 leading-relaxed">
-                <code className="font-mono">chess-engine</code> exposes a pure stateless <code className="font-mono">search()</code> function with no UCI abstraction layer in v1.
+              <div className="font-semibold text-[#F2F5FA] mb-1">No Speculative UCI Trait</div>
+              <p className="text-[#B4C0D4] leading-relaxed">
+                <code className="font-mono text-[#E5B84B]">chess-engine</code> exposes a pure
+                stateless <code className="font-mono text-[#E5B84B]">search()</code> function with
+                no UCI abstraction layer in v1.
               </p>
             </div>
             <div>
-              <div className="font-semibold text-slate-900 mb-1">Phase 4 Lesson Gate</div>
-              <p className="text-slate-600 leading-relaxed">
-                Ready for Phase 4 lesson audits (flagging unlisted legal moves scoring close to <code className="font-mono">correct: true</code>).
+              <div className="font-semibold text-[#F2F5FA] mb-1">Lesson Quality Gate</div>
+              <p className="text-[#B4C0D4] leading-relaxed">
+                Audits lesson packs to flag unlisted legal moves scoring close to{' '}
+                <code className="font-mono text-[#E5B84B]">correct: true</code>.
               </p>
             </div>
           </div>

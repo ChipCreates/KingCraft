@@ -1,12 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  BookOpen,
   Check,
+  ChevronRight,
+  Cpu,
   Download,
+  GraduationCap,
   RotateCcw,
+  Settings,
   Shuffle,
+  Swords,
+  Terminal,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react';
 import { LEVELS, LevelId } from '../engine/opponent';
 import { WORKSPACE_FILES } from '../engine/rustFiles';
@@ -23,39 +29,28 @@ import {
   loadTutorProfile,
 } from '../engine/tutorStore';
 
-interface SettingsDrawerProps {
-  open: boolean;
-  onClose: () => void;
+export type SettingsNavTarget = 'play' | 'historic' | 'tutor' | 'lab' | 'settings';
+
+interface SettingsViewProps {
+  onNavigate?: (tab: SettingsNavTarget) => void;
   onGamesArchiveCleared?: () => void;
   onProfileImported?: () => void;
 }
 
-export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
-  open,
-  onClose,
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  onNavigate,
   onGamesArchiveCleared,
   onProfileImported,
 }) => {
   const { settings, updateSettings, resetSettings } = useAppSettings();
   const [confirmClearGames, setConfirmClearGames] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [savedCount, setSavedCount] = useState<number>(0);
+  const [savedCount, setSavedCount] = useState<number>(() => loadSavedGames().length);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!open) return;
     setSavedCount(loadSavedGames().length);
-    setConfirmClearGames(false);
-    setStatusMessage(null);
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
+  }, []);
 
   const handleExportProfile = () => {
     const profile = loadTutorProfile();
@@ -116,315 +111,370 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
     updateSettings({ gameSeed: next });
   };
 
+  const activeLevel = LEVELS.find((l) => l.id === settings.defaultLevelId) ?? LEVELS[1];
+
   const renderToggle = (
     label: string,
     description: string,
     checked: boolean,
     onChange: (next: boolean) => void
   ) => (
-    <label className="flex items-start justify-between gap-4 py-2.5 cursor-pointer">
-      <span className="space-y-0.5">
-        <span className="block text-xs font-medium text-slate-900">{label}</span>
-        <span className="block text-[11px] text-slate-500 leading-relaxed">{description}</span>
-      </span>
+    <div className="flex items-center justify-between gap-4 py-2.5">
+      <div className="min-w-0">
+        <div className="text-sm font-medium text-[#F2F5FA]">{label}</div>
+        <div className="text-xs text-[#B4C0D4] leading-snug mt-0.5">{description}</div>
+      </div>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors cursor-pointer mt-0.5 ${
-          checked ? 'bg-[#14532D]' : 'bg-slate-300'
+        className={`w-10 h-5 rounded-full p-0.5 flex items-center shrink-0 transition-colors cursor-pointer ${
+          checked
+            ? 'bg-[#E5B84B] justify-end'
+            : 'bg-[#25385C] border border-[#2B3B59] justify-start'
         }`}
       >
         <span
-          className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-xs transform transition-transform ${
-            checked ? 'translate-x-4' : 'translate-x-0'
+          className={`w-4 h-4 rounded-full block ${
+            checked ? 'bg-[#1E1404]' : 'bg-[#B4C0D4]'
           }`}
         />
       </button>
-    </label>
+    </div>
   );
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/35"
-      role="dialog"
-      aria-modal="true"
-      aria-label="KingCraft Settings"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-[420px] bg-white h-full border-l border-slate-200 flex flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Drawer header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
-          <div>
-            <h2 className="font-display text-base font-bold text-slate-900">Settings</h2>
-            <p className="text-xs text-slate-500">
-              Saved locally on your device · Zero network calls
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close settings"
-            className="p-2 text-slate-500 hover:text-slate-900 rounded-md hover:bg-slate-100 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <div className="grid grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)] gap-5 items-start">
+      {/* Desktop Left Workspace Navigation Column (Matches Stitch Settings Desktop) */}
+      <aside aria-label="Workspace modes" className="hidden lg:flex flex-col gap-2.5">
+        <button
+          type="button"
+          onClick={() => onNavigate?.('play')}
+          className="w-full p-4 rounded-xl bg-[#111B2E] border border-[#2B3B59] text-[#F2F5FA] flex flex-col items-center text-center gap-1 hover:bg-[#17243D] transition-colors cursor-pointer"
+        >
+          <Swords className="w-5 h-5 text-[#9BB4D8]" />
+          <span className="text-sm font-semibold">Play</span>
+          <span className="text-xs text-[#B4C0D4] leading-tight">
+            Play offline against KingCraft
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate?.('historic')}
+          className="w-full p-4 rounded-xl bg-[#111B2E] border border-[#2B3B59] text-[#F2F5FA] flex flex-col items-center text-center gap-1 hover:bg-[#17243D] transition-colors cursor-pointer"
+        >
+          <BookOpen className="w-5 h-5 text-[#9BB4D8]" />
+          <span className="text-sm font-semibold">Historic</span>
+          <span className="text-xs text-[#B4C0D4] leading-tight">
+            Study classic master games
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate?.('tutor')}
+          className="w-full p-4 rounded-xl bg-[#111B2E] border border-[#2B3B59] text-[#F2F5FA] flex flex-col items-center text-center gap-1 hover:bg-[#17243D] transition-colors cursor-pointer"
+        >
+          <GraduationCap className="w-5 h-5 text-[#9BB4D8]" />
+          <span className="text-sm font-semibold">Learn</span>
+          <span className="text-xs text-[#B4C0D4] leading-tight">
+            Lessons &amp; calibration
+          </span>
+        </button>
+
+        <div className="w-full p-4 rounded-xl bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] flex flex-col items-center text-center gap-1">
+          <Settings className="w-5 h-5" />
+          <span className="text-sm font-semibold">Settings</span>
+          <span className="text-xs leading-tight opacity-85">
+            Customize board &amp; engine
+          </span>
         </div>
+      </aside>
 
-        {/* Scrollable settings body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-          {/* 1. Board & Audio */}
-          <section className="space-y-3">
-            <h3 className="text-xs font-semibold text-slate-900 pb-1.5 border-b border-slate-200">
-              Board &amp; Audio
-            </h3>
+      {/* Main Settings Cards Grid */}
+      <section aria-label="Settings panels" className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* 1. Board & Visuals */}
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 flex flex-col gap-4">
+          <div className="flex items-center justify-between pb-2.5 border-b border-[#2B3B59]">
+            <h1 className="text-base font-semibold text-[#F2F5FA]">Board &amp; Visuals</h1>
+            <span className="text-xs font-semibold text-[#E5B84B]">
+              {BOARD_THEMES[settings.boardTheme].shortLabel}
+            </span>
+          </div>
 
-            <div className="space-y-2">
-              <div className="text-xs font-medium text-slate-700">Board theme</div>
-              <div className="grid grid-cols-3 gap-2">
-                {(Object.keys(BOARD_THEMES) as BoardThemeId[]).map((themeId) => {
-                  const t = BOARD_THEMES[themeId];
-                  const active = settings.boardTheme === themeId;
-                  return (
-                    <button
-                      key={themeId}
-                      type="button"
-                      onClick={() => updateSettings({ boardTheme: themeId })}
-                      className={`p-2 rounded-md border text-left transition-colors cursor-pointer ${
-                        active
-                          ? 'border-[#14532D] bg-emerald-50/40'
-                          : 'border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="grid grid-cols-2 w-7 h-7 rounded-xs overflow-hidden border border-slate-300 mb-1.5">
-                        <span className={t.light} />
-                        <span className={t.dark} />
-                        <span className={t.dark} />
-                        <span className={t.light} />
-                      </div>
-                      <div className="text-[11px] font-medium text-slate-900 truncate">
-                        {t.label.split(' ')[0]}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="divide-y divide-slate-100">
-              {renderToggle(
-                'Sound effects',
-                'Play subtle synthesized audio cues for moves, captures, checks, and game end.',
-                settings.soundEnabled,
-                (v) => updateSettings({ soundEnabled: v })
-              )}
-              {renderToggle(
-                'Board coordinates',
-                'Display rank numbers (1–8) and file letters (a–h) along the edges.',
-                settings.showCoordinates,
-                (v) => updateSettings({ showCoordinates: v })
-              )}
-              {renderToggle(
-                'Legal move indicators',
-                'Highlight legal target squares when a piece is selected.',
-                settings.showLegalMoves,
-                (v) => updateSettings({ showLegalMoves: v })
-              )}
-            </div>
-          </section>
-
-          {/* 2. Opponent & Game Defaults */}
-          <section className="space-y-3">
-            <h3 className="text-xs font-semibold text-slate-900 pb-1.5 border-b border-slate-200">
-              Opponent &amp; Game Defaults
-            </h3>
-
-            <div>
-              <div className="text-xs font-medium text-slate-700 mb-1.5">Default side</div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {(
-                  [
-                    ['w', 'White'],
-                    ['b', 'Black'],
-                    ['random', 'Random'],
-                  ] as [ColorPreference, string][]
-                ).map(([val, label]) => (
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-semibold text-[#B4C0D4]">Board Theme</span>
+            <div className="grid grid-cols-3 gap-2">
+              {(Object.keys(BOARD_THEMES) as BoardThemeId[]).map((themeId) => {
+                const t = BOARD_THEMES[themeId];
+                const active = settings.boardTheme === themeId;
+                return (
                   <button
-                    key={val}
+                    key={themeId}
                     type="button"
-                    onClick={() => updateSettings({ defaultColor: val })}
-                    className={`py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
-                      settings.defaultColor === val
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    onClick={() => updateSettings({ boardTheme: themeId })}
+                    className={`flex flex-col items-center gap-1.5 p-2.5 rounded-lg border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#17243D] border-[#E5B84B]'
+                        : 'bg-[#080D18] border-[#2B3B59] hover:bg-[#17243D]'
                     }`}
                   >
-                    {label}
+                    <div className="w-9 h-9 rounded-sm overflow-hidden grid grid-cols-2 grid-rows-2 border border-[#3D2414]">
+                      <span className={t.light} />
+                      <span className={t.dark} />
+                      <span className={t.dark} />
+                      <span className={t.light} />
+                    </div>
+                    <span
+                      className={`text-xs font-semibold ${
+                        active ? 'text-[#E5B84B]' : 'text-[#B4C0D4]'
+                      }`}
+                    >
+                      {t.shortLabel}
+                    </span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
+          </div>
 
-            <div>
-              <label className="block">
-                <span className="text-xs font-medium text-slate-700 block mb-1.5">
-                  Default opponent level
-                </span>
-                <select
-                  value={settings.defaultLevelId}
-                  onChange={(e) =>
-                    updateSettings({ defaultLevelId: e.target.value as LevelId })
-                  }
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-900"
-                >
-                  {LEVELS.map((lvl) => (
-                    <option key={lvl.id} value={lvl.id}>
-                      {lvl.name} (~{lvl.estimatedElo} · {lvl.maxNodes.toLocaleString()} nodes)
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                {LEVELS.find((l) => l.id === settings.defaultLevelId)?.description}
-              </p>
-            </div>
-
-            <div className="flex items-end gap-2">
-              <label className="flex-1 block">
-                <span className="text-xs font-medium text-slate-700 block mb-1">
-                  Game seed (exact deterministic replay)
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  value={settings.gameSeed}
-                  onChange={(e) =>
-                    updateSettings({ gameSeed: Math.max(0, Number(e.target.value) || 0) })
-                  }
-                  className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md tabular-nums"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={randomizeSeed}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-              >
-                <Shuffle className="w-3.5 h-3.5" />
-                Random
-              </button>
-            </div>
-
+          <div className="divide-y divide-[#2B3B59]">
             {renderToggle(
-              'Live-game confidence prompt',
-              'Show the optional Low / Medium / High confidence bar beneath the board during play.',
+              'Show Coordinates (a–h, 1–8)',
+              'Display file and rank labels along the walnut board frame.',
+              settings.showCoordinates,
+              (v) => updateSettings({ showCoordinates: v })
+            )}
+            {renderToggle(
+              'Legal Move Indicators',
+              'Highlight candidate target squares when selecting a piece.',
+              settings.showLegalMoves,
+              (v) => updateSettings({ showLegalMoves: v })
+            )}
+            {renderToggle(
+              'Move Sound Effects',
+              'Synthesized audio cues for moves, captures, checks, and game end.',
+              settings.soundEnabled,
+              (v) => updateSettings({ soundEnabled: v })
+            )}
+          </div>
+        </div>
+
+        {/* 2. Opponent & Deterministic Engine */}
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 flex flex-col gap-4">
+          <h2 className="text-base font-semibold text-[#F2F5FA] pb-2.5 border-b border-[#2B3B59]">
+            Opponent &amp; Engine
+          </h2>
+
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-semibold text-[#B4C0D4]">Default Side</span>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ['w', 'White'],
+                  ['b', 'Black'],
+                  ['random', 'Random'],
+                ] as [ColorPreference, string][]
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => updateSettings({ defaultColor: val })}
+                  className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
+                    settings.defaultColor === val
+                      ? 'bg-[#E5B84B] text-[#1E1404] border-[#9C6D16]'
+                      : 'bg-[#17243D] text-[#F2F5FA] border-[#2B3B59] hover:bg-[#1E2E4D]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="kc-level-select" className="text-xs font-semibold text-[#B4C0D4]">
+                Opponent Strength
+              </label>
+              <span className="font-mono text-xs tabular-nums text-[#E5B84B]">
+                {activeLevel.name} (~{activeLevel.estimatedElo})
+              </span>
+            </div>
+            <select
+              id="kc-level-select"
+              value={settings.defaultLevelId}
+              onChange={(e) =>
+                updateSettings({ defaultLevelId: e.target.value as LevelId })
+              }
+              className="w-full px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] focus:outline-none focus:border-[#E5B84B]"
+            >
+              {LEVELS.map((lvl) => (
+                <option key={lvl.id} value={lvl.id}>
+                  {lvl.name} (~{lvl.estimatedElo} · {lvl.maxNodes.toLocaleString()} nodes)
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-[#B4C0D4] leading-relaxed">{activeLevel.description}</p>
+          </div>
+
+          <div className="flex items-end gap-2">
+            <label className="flex-1 block">
+              <span className="text-xs font-semibold text-[#B4C0D4] block mb-1.5">
+                Deterministic Seed
+              </span>
+              <input
+                type="number"
+                min={0}
+                value={settings.gameSeed}
+                onChange={(e) =>
+                  updateSettings({ gameSeed: Math.max(0, Number(e.target.value) || 0) })
+                }
+                className="w-full px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums focus:outline-none focus:border-[#E5B84B]"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={randomizeSeed}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] whitespace-nowrap cursor-pointer"
+            >
+              <Shuffle className="w-3.5 h-3.5 text-[#E5B84B]" />
+              Random
+            </button>
+          </div>
+
+          <div className="pt-1 border-t border-[#2B3B59]">
+            {renderToggle(
+              'Live-Game Confidence Prompt',
+              'Show the Low / Med / High confidence selector beneath the board during play.',
               settings.showLiveConfidencePrompt,
               (v) => updateSettings({ showLiveConfidencePrompt: v })
             )}
-          </section>
+          </div>
+        </div>
 
-          {/* 3. Offline Data & Sovereign Backup */}
-          <section className="space-y-3">
-            <h3 className="text-xs font-semibold text-slate-900 pb-1.5 border-b border-slate-200">
-              Offline Data &amp; Sovereign Export
-            </h3>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              Your games, spaced reviews, plan confessions, and confidence calibration live strictly
-              in local browser storage. Clearing browser data removes them—export backups anytime.
-            </p>
-
-            <div className="grid grid-cols-1 gap-2">
-              <button
-                type="button"
-                onClick={handleExportProfile}
-                className="inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-800 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Export Tutor &amp; Calibration Profile (.json)
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-800 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                Import Profile Backup (.json)
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/json,.json"
-                onChange={handleImportProfile}
-                className="hidden"
-              />
-
-              <button
-                type="button"
-                onClick={handleDownloadWorkspace}
-                className="inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-800 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Export Rust Workspace Source ({WORKSPACE_FILES.length} files)
-              </button>
+        {/* 3. Offline Data & Engine Workspace */}
+        <div className="md:col-span-2 bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-lg bg-[#17243D] border border-[#2B3B59] flex items-center justify-center shrink-0">
+                <Cpu className="w-5 h-5 text-[#E5B84B]" />
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-[#F2F5FA]">
+                  Offline Data &amp; Engine Workspace
+                </h2>
+                <p className="text-xs text-[#B4C0D4] mt-0.5 leading-relaxed">
+                  KingCraft Clean-Room Alpha-Beta Engine (MIT) · All games, spaced reviews, and
+                  evaluations stay on your device with zero network calls.
+                </p>
+              </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-              {!confirmClearGames ? (
+            {onNavigate && (
+              <button
+                type="button"
+                onClick={() => onNavigate('lab')}
+                className="px-3.5 py-2 rounded-lg bg-[#17243D] border border-[#2B3B59] text-xs font-semibold text-[#F2F5FA] hover:bg-[#1E2E4D] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <Terminal className="w-4 h-4 text-[#E5B84B]" />
+                Engine Lab &amp; Source
+                <ChevronRight className="w-3.5 h-3.5 text-[#B4C0D4]" />
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              onClick={handleExportProfile}
+              className="py-2.5 px-3 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#E5B84B]/90 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export Profile (.json)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="py-2.5 px-3 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#9BB4D8]" />
+              Import Backup (.json)
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleImportProfile}
+              className="hidden"
+            />
+
+            <button
+              type="button"
+              onClick={handleDownloadWorkspace}
+              className="py-2.5 px-3 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-[#E5B84B]" />
+              Export Rust Source ({WORKSPACE_FILES.length})
+            </button>
+          </div>
+
+          <div className="pt-3 border-t border-[#2B3B59] flex flex-wrap items-center justify-between gap-3">
+            {!confirmClearGames ? (
+              <button
+                type="button"
+                disabled={savedCount === 0}
+                onClick={() => setConfirmClearGames(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFB4AB] hover:underline disabled:opacity-40 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Clear Local Games ({savedCount})
+              </button>
+            ) : (
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-[#FFB4AB] font-semibold">Erase {savedCount} saved games?</span>
                 <button
                   type="button"
-                  disabled={savedCount === 0}
-                  onClick={() => setConfirmClearGames(true)}
-                  className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-red-700 disabled:opacity-40 cursor-pointer"
+                  onClick={handleClearGames}
+                  className="px-2.5 py-1 text-[#FFDAD6] bg-[#93000A] border border-[#FFB4AB]/40 rounded-lg font-semibold cursor-pointer"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Clear local games ({savedCount})
+                  Confirm
                 </button>
-              ) : (
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="text-red-700 font-medium">Erase {savedCount} games?</span>
-                  <button
-                    type="button"
-                    onClick={handleClearGames}
-                    className="px-2.5 py-1 text-white bg-red-700 rounded hover:bg-red-800 cursor-pointer"
-                  >
-                    Confirm
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmClearGames(false)}
-                    className="px-2 py-1 text-slate-600 hover:text-slate-900 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  resetSettings();
-                  setStatusMessage('Settings restored to defaults.');
-                }}
-                className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Reset defaults
-              </button>
-            </div>
-
-            {statusMessage && (
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-700 flex items-center gap-2">
-                <Check className="w-3.5 h-3.5 text-[#14532D] shrink-0" />
-                <span>{statusMessage}</span>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearGames(false)}
+                  className="px-2.5 py-1 text-[#B4C0D4] hover:text-[#F2F5FA] cursor-pointer"
+                >
+                  Cancel
+                </button>
               </div>
             )}
-          </section>
+
+            <button
+              type="button"
+              onClick={() => {
+                resetSettings();
+                setStatusMessage('Settings restored to defaults.');
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B4C0D4] hover:text-[#F2F5FA] cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset Defaults
+            </button>
+          </div>
+
+          {statusMessage && (
+            <div className="p-3 bg-[#080D18] border border-[#8BC38A]/50 rounded-lg text-xs text-[#F2F5FA] flex items-center gap-2">
+              <Check className="w-4 h-4 text-[#8BC38A] shrink-0" />
+              <span>{statusMessage}</span>
+            </div>
+          )}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

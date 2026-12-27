@@ -4,9 +4,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  Flame,
   Lightbulb,
+  PlayCircle,
   RotateCcw,
   Settings,
+  Sparkles,
   XCircle,
 } from 'lucide-react';
 import {
@@ -51,23 +54,23 @@ import {
   TutorProfile,
 } from '../engine/tutorStore';
 import type { WorkerRequest, WorkerResponse } from '../engine/engine.worker';
-import { ChessBoard } from './ChessBoard';
+import { BoardArrow, ChessBoard } from './ChessBoard';
 
 type LessonStep = 'idea' | 'example' | 'guess' | 'lookahead' | 'playout';
 type LookAheadMode = 'level1' | 'level2';
 
-const STEP_LABELS: { id: LessonStep; label: string }[] = [
-  { id: 'idea', label: '1. Idea' },
-  { id: 'example', label: '2. Example' },
-  { id: 'guess', label: '3. Guess the Move' },
-  { id: 'lookahead', label: '4. Look-Ahead' },
-  { id: 'playout', label: '5. Play It Out' },
+const STEP_LABELS: { id: LessonStep; short: string; label: string }[] = [
+  { id: 'idea', short: 'Idea', label: '1. Idea' },
+  { id: 'example', short: 'Example', label: '2. Example' },
+  { id: 'guess', short: 'Guess', label: '3. Guess Move' },
+  { id: 'lookahead', short: 'Look-Ahead', label: '4. Look-Ahead' },
+  { id: 'playout', short: 'Play Out', label: '5. Play Out' },
 ];
 
-const CONFIDENCE_OPTIONS: { value: ConfidenceLevel; label: string }[] = [
-  { value: 'low', label: 'Not sure' },
-  { value: 'medium', label: 'Fairly sure' },
-  { value: 'high', label: 'Certain' },
+const CONFIDENCE_OPTIONS: { value: ConfidenceLevel; short: string; label: string }[] = [
+  { value: 'low', short: 'Low', label: 'Not sure' },
+  { value: 'medium', short: 'Med', label: 'Fairly sure' },
+  { value: 'high', short: 'High', label: 'Certain' },
 ];
 
 function parseLessonPos(fen: string): Position {
@@ -105,7 +108,6 @@ export const TutorView: React.FC<TutorViewProps> = ({
     [lessons, selectedLessonId]
   );
 
-  // Player side is determined by the starting FEN of the lesson
   const lessonPlayerColor: Color = useMemo(
     () => parseLessonPos(lesson.fen).sideToMove,
     [lesson.fen]
@@ -114,13 +116,14 @@ export const TutorView: React.FC<TutorViewProps> = ({
   // Step 2 (Example) state
   const [examplePly, setExamplePly] = useState<number>(0);
 
-  // Step 3 (Guess the move — Lesson Schema v1) state
+  // Step 3 (Guess the move) state
   const [guessPos, setGuessPos] = useState<Position>(() => parseLessonPos(lesson.fen));
   const [activeNodes, setActiveNodes] = useState<BranchNode[]>(lesson.root);
   const [movePath, setMovePath] = useState<string[]>([]);
   const [guessSelectedSq, setGuessSelectedSq] = useState<number | null>(null);
   const [guessLastMove, setGuessLastMove] = useState<Move | null>(null);
   const [hintsRevealed, setHintsRevealed] = useState<number>(0);
+  const [solutionArrow, setSolutionArrow] = useState<BoardArrow | null>(null);
   const [attemptsAtNode, setAttemptsAtNode] = useState<number>(0);
   const [confidence, setConfidence] = useState<ConfidenceLevel>('medium');
   const [guessComplete, setGuessComplete] = useState<boolean>(false);
@@ -135,10 +138,8 @@ export const TutorView: React.FC<TutorViewProps> = ({
   const [laPos, setLaPos] = useState<Position>(() => parseLessonPos(lesson.playOutFen));
   const [laConfidence, setLaConfidence] = useState<ConfidenceLevel>('medium');
   const [laFirstAttempt, setLaFirstAttempt] = useState<boolean>(true);
-  // Level 1 capture target squares selected by user
   const [l1SelectedSquares, setL1SelectedSquares] = useState<number[]>([]);
   const [l1Grade, setL1Grade] = useState<Level1GradeResult | null>(null);
-  // Level 2 reply prediction
   const [l2Challenge, setL2Challenge] = useState<Level2Challenge | null>(null);
   const [l2Loading, setL2Loading] = useState<boolean>(false);
   const [l2SelectedSq, setL2SelectedSq] = useState<number | null>(null);
@@ -152,7 +153,6 @@ export const TutorView: React.FC<TutorViewProps> = ({
   const [playOutThinking, setPlayOutThinking] = useState<boolean>(false);
   const [playOutMoves, setPlayOutMoves] = useState<string[]>([]);
 
-  // Web Worker for Level 2 (chess-engine alone) and Play-It-Out (chess-engine alone)
   const workerRef = useRef<Worker | null>(null);
   const reqIdRef = useRef<number>(0);
 
@@ -170,7 +170,6 @@ export const TutorView: React.FC<TutorViewProps> = ({
     };
   }, []);
 
-  // Reset per-lesson states whenever the selected lesson changes
   const resetLessonStates = (target: Lesson, initialStep: LessonStep = 'idea') => {
     setSelectedLessonId(target.id);
     setStep(initialStep);
@@ -183,6 +182,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
     setGuessSelectedSq(null);
     setGuessLastMove(null);
     setHintsRevealed(0);
+    setSolutionArrow(null);
     setAttemptsAtNode(0);
     setConfidence('medium');
     setGuessComplete(false);
@@ -207,7 +207,6 @@ export const TutorView: React.FC<TutorViewProps> = ({
     setPlayOutMoves([]);
   };
 
-  // Compute Example positions
   const exampleTrail = useMemo(() => {
     const start = parseLessonPos(lesson.exampleFen);
     const list: { pos: Position; lastMove: Move | null; san: string | null }[] = [
@@ -223,7 +222,6 @@ export const TutorView: React.FC<TutorViewProps> = ({
     return list;
   }, [lesson]);
 
-  // Step 3: Guess the move handler
   const guessLegalMoves = useMemo(() => legalMoves(guessPos), [guessPos]);
 
   const handleGuessSquareClick = (sq: number) => {
@@ -244,6 +242,20 @@ export const TutorView: React.FC<TutorViewProps> = ({
     }
   };
 
+  const handleShowSolution = () => {
+    const mainNode = activeNodes.find((n) => n.role === 'player' && n.correct);
+    if (!mainNode) return;
+    const mv = parseSan(guessPos, mainNode.move);
+    if (!mv) return;
+    setHintsRevealed(lesson.hints.length);
+    setSolutionArrow({ from: mv.from, to: mv.to, kind: 'gold' });
+    setGuessFeedback({
+      tone: 'neutral',
+      title: `Solution: ${mainNode.move}`,
+      body: mainNode.feedback,
+    });
+  };
+
   const submitGuessMove = (mv: Move) => {
     const isFirst = attemptsAtNode === 0;
     const outcome = evaluateLessonMove({
@@ -255,6 +267,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
       mv,
     });
     setGuessSelectedSq(null);
+    setSolutionArrow(null);
 
     if (outcome.kind === 'lesson-complete') {
       const updatedProfile = appendConfidenceRecord(profile, {
@@ -302,7 +315,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
       setGuessFeedback({
         tone: 'success',
         title: outcome.opponentReplySan
-          ? `${outcome.playerSan} · Opponent replies ${outcome.opponentReplySan}`
+          ? `${outcome.playerSan} · Reply ${outcome.opponentReplySan}`
           : `Correct — ${outcome.playerSan}`,
         body: outcome.opponentFeedback
           ? `${outcome.feedback} ${outcome.opponentFeedback}`
@@ -320,7 +333,6 @@ export const TutorView: React.FC<TutorViewProps> = ({
         rating: confidence,
         correct: false,
       });
-      // A miss resets spaced review interval to day 1 (`INTEGRATION_ADDENDUM.md` §4)
       setProfile(recordLessonReview(p1, lesson.id, lesson.version, false));
       setAttemptsAtNode((a) => a + 1);
       setGuessFeedback({
@@ -330,7 +342,6 @@ export const TutorView: React.FC<TutorViewProps> = ({
       });
       playChessSound('capture', soundEnabledRef.current);
     } else {
-      // Unlisted legal move: board stays at current position, does NOT advance, logged separately!
       const p1 = appendUnlistedMoveLog(profile, lesson.id, movePath, outcome.playerSan);
       const p2 = appendConfidenceRecord(p1, {
         lessonId: lesson.id,
@@ -346,15 +357,14 @@ export const TutorView: React.FC<TutorViewProps> = ({
       setAttemptsAtNode((a) => a + 1);
       setGuessFeedback({
         tone: 'unlisted',
-        title: `Unlisted legal move (${outcome.playerSan})`,
+        title: `Unlisted move (${outcome.playerSan})`,
         body: outcome.suggestedHint
-          ? `That move is legal, but it is outside this lesson's key idea. Try again — hint: ${outcome.suggestedHint}`
-          : 'That move is legal, but it is outside this lesson’s main idea. Try another move or open a hint.',
+          ? `That move is legal, but outside this lesson's key idea. Hint: ${outcome.suggestedHint}`
+          : 'That move is legal, but outside this lesson’s main idea. Try another move or open a hint.',
       });
     }
   };
 
-  // Step 4: Load Look-Ahead Level 2 acceptable reply set from `chess-engine` alone via Web Worker
   useEffect(() => {
     if (step !== 'lookahead' || lookAheadMode !== 'level2') return;
     if (l2Challenge) return;
@@ -447,7 +457,6 @@ export const TutorView: React.FC<TutorViewProps> = ({
     }
   };
 
-  // Level 1 marked squares overlay
   const l1MarkedSquares = useMemo(() => {
     const map: Record<number, 'selected' | 'correct' | 'missed' | 'extra'> = {};
     if (!l1Grade) {
@@ -461,7 +470,6 @@ export const TutorView: React.FC<TutorViewProps> = ({
     return map;
   }, [l1SelectedSquares, l1Grade]);
 
-  // Step 5: Play It Out vs chess-engine (always in Web Worker)
   const playOutStatus = useMemo(() => gameStatus(playOutPos), [playOutPos]);
   const playOutLegalMoves = useMemo(() => legalMoves(playOutPos), [playOutPos]);
 
@@ -548,327 +556,490 @@ export const TutorView: React.FC<TutorViewProps> = ({
     [profile.confidenceLog]
   );
 
+  const overallAccuracyPct = useMemo(() => {
+    const total =
+      calibration.low.totalFirstAttempts +
+      calibration.medium.totalFirstAttempts +
+      calibration.high.totalFirstAttempts;
+    if (total === 0) return null;
+    const correct =
+      calibration.low.correctFirstAttempts +
+      calibration.medium.correctFirstAttempts +
+      calibration.high.correctFirstAttempts;
+    return Math.round((correct / total) * 100);
+  }, [calibration]);
+
+  const intervalBuckets = useMemo(() => {
+    const counts = REVIEW_INTERVALS_DAYS.map(() => 0);
+    for (const item of lessons) {
+      const rec = profile.reviews.find((r) => r.lessonId === item.id);
+      const idx = rec ? Math.min(rec.stageIndex, counts.length - 1) : 0;
+      counts[idx] += 1;
+    }
+    return counts;
+  }, [lessons, profile.reviews]);
+
+  const activeLessonReview = profile.reviews.find((r) => r.lessonId === lesson.id);
+  const currentLessonIndex = lessons.findIndex((l) => l.id === lesson.id);
+  const currentStepIndex = STEP_LABELS.findIndex((s) => s.id === step);
   const flipped = lessonPlayerColor === 'b';
   const l1AllCaptures = useMemo(() => getLevel1OpponentCaptures(laPos), [laPos]);
 
+  const activeConfidence = step === 'lookahead' ? laConfidence : confidence;
+  const setActiveConfidence = (val: ConfidenceLevel) => {
+    setConfidence(val);
+    setLaConfidence(val);
+  };
+
+  const activeBoardArrows = useMemo<BoardArrow[]>(() => {
+    if (step === 'example') {
+      const mv = exampleTrail[examplePly]?.lastMove;
+      return mv ? [{ from: mv.from, to: mv.to, kind: 'gold' }] : [];
+    }
+    if (step === 'guess' && solutionArrow) {
+      return [solutionArrow];
+    }
+    return [];
+  }, [step, exampleTrail, examplePly, solutionArrow]);
+
   return (
-    <div className="space-y-6">
-      {/* Stage curriculum selector bar */}
-      <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {lessons.map((item) => {
-            const active = !showReviewPanel && item.id === lesson.id;
-            const review = profile.reviews.find((r) => r.lessonId === item.id);
-            const meta = STAGE_META[item.stage];
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => resetLessonStates(item, 'idea')}
-                className={`px-3.5 py-2 rounded-md border text-left transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#14532D] text-white border-[#14532D]'
-                    : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <div className={`text-[11px] ${active ? 'text-emerald-100' : 'text-slate-500'}`}>
-                  {meta.label}
-                  {review ? ` · Day ${REVIEW_INTERVALS_DAYS[review.stageIndex]}` : ''}
-                </div>
-                <div className="text-xs font-semibold whitespace-nowrap">{item.title}</div>
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowReviewPanel((v) => !v)}
-          className={`px-3.5 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-            showReviewPanel
-              ? 'bg-slate-900 text-white border-slate-900'
-              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-          }`}
-        >
-          {showReviewPanel ? 'Back to Lesson' : 'Review & Calibration'}
-        </button>
-      </div>
-
-      {/* SPACED REVIEW & CONFIDENCE CALIBRATION VIEW */}
+    <div className="space-y-4">
+      {/* REVIEW & CALIBRATION FULL WORKSPACE */}
       {showReviewPanel ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-3 bg-[#111B2E] border border-[#2B3B59] rounded-xl px-4 py-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Spaced Review Schedule (1, 3, 7, 21 days)
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Passing a lesson advances its interval; missing resets strictly back to Day 1.
+              <h1 className="text-base font-semibold text-[#F2F5FA]">
+                Spaced Review &amp; Confidence Calibration
+              </h1>
+              <p className="text-xs text-[#B4C0D4]">
+                Strictly offline in local storage · Passing advances 1 → 3 → 7 → 21 days
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowReviewPanel(false)}
+              className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#E5B84B]/90 whitespace-nowrap cursor-pointer"
+            >
+              Back to Lesson
+            </button>
+          </div>
 
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-md">
-              {lessons.map((item) => {
-                const rec = profile.reviews.find((r) => r.lessonId === item.id);
-                const now = Date.now();
-                const due = !rec || new Date(rec.nextDueIso).getTime() <= now;
-                const interval = rec ? REVIEW_INTERVALS_DAYS[rec.stageIndex] : null;
-                return (
-                  <div
-                    key={item.id}
-                    className="p-3.5 flex items-center justify-between gap-3 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-semibold text-slate-900">{item.title}</div>
-                      <div className="text-slate-500 mt-0.5 tabular-nums">
-                        {STAGE_META[item.stage].label}
-                        {rec
-                          ? ` · Interval: ${interval}d · Streak ${rec.streak} · ${due ? 'Due now' : `Next due ${rec.nextDueIso.slice(0, 10)}`}`
-                          : ' · Not started yet'}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => resetLessonStates(item, 'guess')}
-                      className="px-3 py-1.5 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap shrink-0 cursor-pointer"
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <section className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 space-y-4">
+              <div>
+                <h2 className="text-sm font-semibold text-[#F2F5FA]">
+                  Spaced Review Schedule (1, 3, 7, 21 days)
+                </h2>
+                <p className="text-xs text-[#B4C0D4] mt-0.5">
+                  Clean passes advance the interval; misses reset strictly back to Day 1.
+                </p>
+              </div>
+
+              <div className="divide-y divide-[#2B3B59] border border-[#2B3B59] rounded-lg overflow-hidden bg-[#080D18]">
+                {lessons.map((item) => {
+                  const rec = profile.reviews.find((r) => r.lessonId === item.id);
+                  const now = Date.now();
+                  const due = !rec || new Date(rec.nextDueIso).getTime() <= now;
+                  const interval = rec ? REVIEW_INTERVALS_DAYS[rec.stageIndex] : null;
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-3.5 flex items-center justify-between gap-3 text-xs"
                     >
-                      {rec ? 'Review' : 'Start'}
-                    </button>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[#F2F5FA]">{item.title}</div>
+                        <div className="text-[#B4C0D4] mt-0.5 tabular-nums">
+                          {STAGE_META[item.stage].label}
+                          {rec
+                            ? ` · Interval: ${interval}d · Streak ${rec.streak} · ${
+                                due ? 'Due now' : `Next ${rec.nextDueIso.slice(0, 10)}`
+                              }`
+                            : ' · Not started yet'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => resetLessonStates(item, 'guess')}
+                        className="px-3 py-1.5 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#E5B84B]/90 whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        {rec ? 'Review' : 'Start'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 space-y-4">
+              <div>
+                <h2 className="text-sm font-semibold text-[#F2F5FA]">
+                  Confidence Calibration (First Attempts Only)
+                </h2>
+                <p className="text-xs text-[#B4C0D4] mt-0.5 tabular-nums">
+                  Counts strictly <code className="font-mono text-[#E5B84B]">firstAttempt</code>{' '}
+                  ratings ({calibration.ignoredRetryCount} retries excluded) ·{' '}
+                  {profile.unlistedMovesLog.length} unlisted moves logged.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {(
+                  [
+                    ['Not sure', calibration.low],
+                    ['Fairly sure', calibration.medium],
+                    ['Certain', calibration.high],
+                  ] as const
+                ).map(([label, bucket]) => (
+                  <div key={label} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs tabular-nums">
+                      <span className="font-medium text-[#F2F5FA]">{label}</span>
+                      <span className="font-mono text-[#E5B84B]">
+                        {bucket.accuracyPct !== null
+                          ? `${bucket.accuracyPct}% (${bucket.correctFirstAttempts}/${bucket.totalFirstAttempts})`
+                          : 'No first attempts yet'}
+                      </span>
+                    </div>
+                    <div className="h-2 bg-[#080D18] border border-[#2B3B59] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#8BC38A]"
+                        style={{ width: `${bucket.accuracyPct ?? 0}%` }}
+                      />
+                    </div>
                   </div>
+                ))}
+              </div>
+
+              <div className="pt-4 border-t border-[#2B3B59] flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs text-[#B4C0D4] leading-relaxed">
+                  Progress stays offline in browser storage. Export or import JSON backups in
+                  Settings.
+                </div>
+                {onOpenSettings && (
+                  <button
+                    type="button"
+                    onClick={onOpenSettings}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-[#E5B84B]" />
+                    Manage Backups
+                  </button>
+                )}
+              </div>
+            </section>
+          </div>
+        </div>
+      ) : (
+        /* MAIN 3-COLUMN ROYAL NAVY TUTOR WORKSPACE */
+        <div className="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_310px] gap-4 items-start">
+          {/* MOBILE TOP HEADER: Stage & Lesson Selector */}
+          <div className="lg:hidden space-y-2">
+            <div className="flex items-center justify-between gap-2 bg-[#111B2E] border border-[#2B3B59] rounded-xl px-3 py-2">
+              <div className="min-w-0">
+                <span className="text-xs font-semibold text-[#E5B84B]">
+                  Stage {currentLessonIndex + 1} / {lessons.length} ·{' '}
+                  {STAGE_META[lesson.stage].label}
+                </span>
+                <h1 className="text-sm font-semibold text-[#F2F5FA] truncate">{lesson.title}</h1>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReviewPanel(true)}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#17243D] border border-[#2B3B59] shrink-0 cursor-pointer"
+              >
+                <Flame className="w-3.5 h-3.5 text-[#E5B84B]" />
+                <span className="font-mono text-xs tabular-nums text-[#F2F5FA]">
+                  {activeLessonReview
+                    ? `${REVIEW_INTERVALS_DAYS[activeLessonReview.stageIndex]}d`
+                    : '1d'}
+                </span>
+              </button>
+            </div>
+
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              {lessons.map((item, idx) => {
+                const active = item.id === lesson.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => resetLessonStates(item, 'idea')}
+                    className={`shrink-0 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[#17243D] border-[#E5B84B] text-[#E5B84B]'
+                        : 'bg-[#111B2E] border-[#2B3B59] text-[#B4C0D4]'
+                    }`}
+                  >
+                    {idx + 1}. {item.title}
+                  </button>
                 );
               })}
             </div>
-          </section>
+          </div>
 
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Confidence Calibration (First Attempts Only)
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                Counts strictly <code className="font-mono">firstAttempt: true</code> ratings (
-                {calibration.ignoredRetryCount} retries excluded) ·{' '}
-                {profile.unlistedMovesLog.length} unlisted legal moves logged separately.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              {(
-                [
-                  ['Not sure', calibration.low],
-                  ['Fairly sure', calibration.medium],
-                  ['Certain', calibration.high],
-                ] as const
-              ).map(([label, bucket]) => (
-                <div key={label} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs tabular-nums">
-                    <span className="font-medium text-slate-800">{label}</span>
-                    <span className="font-mono text-slate-600">
-                      {bucket.accuracyPct !== null
-                        ? `${bucket.accuracyPct}% (${bucket.correctFirstAttempts}/${bucket.totalFirstAttempts})`
-                        : 'No first attempts yet'}
-                    </span>
-                  </div>
-                  <div className="h-2 bg-slate-100 rounded-sm overflow-hidden">
-                    <div
-                      className="h-full bg-[#14532D]"
-                      style={{ width: `${bucket.accuracyPct ?? 0}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs text-slate-500 leading-relaxed">
-                Progress stays offline in browser storage. Export or import JSON backups in Settings.
-              </div>
-              {onOpenSettings && (
-                <button
-                  type="button"
-                  onClick={onOpenSettings}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Settings className="w-3.5 h-3.5" />
-                  Manage Backups
-                </button>
-              )}
-            </div>
-          </section>
-        </div>
-      ) : (
-        /* ACTIVE LESSON TWO-ZONE SANDBOX */
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,540px)_1fr] gap-6 items-start">
-          {/* Left Interactive Board Stage */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <div>
-                <div className="text-xs text-slate-500">
-                  {STAGE_META[lesson.stage].label} · v{lesson.version} · {lesson.license}
-                </div>
-                <h2 className="font-display text-lg font-bold text-slate-900">{lesson.title}</h2>
-              </div>
-              <span className="text-xs font-medium text-slate-600 whitespace-nowrap">
-                You play {lessonPlayerColor === 'w' ? 'White' : 'Black'}
+          {/* DESKTOP LEFT COLUMN: Four-Stage Core Curriculum */}
+          <aside
+            aria-label="Core curriculum"
+            className="hidden lg:flex bg-[#111B2E] border border-[#2B3B59] rounded-xl p-4 flex-col gap-2.5"
+          >
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#2B3B59]">
+              <h1 className="text-base font-semibold text-[#F2F5FA]">Core Curriculum</h1>
+              <span className="font-mono text-xs tabular-nums text-[#E5B84B]">
+                Stage {currentLessonIndex + 1}/{lessons.length}
               </span>
             </div>
 
-            {step === 'idea' && (
-              <ChessBoard
-                position={parseLessonPos(lesson.fen)}
-                legalMoves={[]}
-                selectedSquare={null}
-                flipped={flipped}
-                interactive={false}
-                maxWidthClass="max-w-[520px]"
-              />
-            )}
+            <div className="flex flex-col gap-1.5">
+              {lessons.map((item, idx) => {
+                const active = item.id === lesson.id;
+                const review = profile.reviews.find((r) => r.lessonId === item.id);
+                const completed = Boolean(review && review.streak > 0);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => resetLessonStates(item, 'idea')}
+                    className={`w-full text-left p-2.5 rounded-lg border flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#17243D] border-[#E5B84B]'
+                        : 'bg-[#080D18] border-[#2B3B59] hover:bg-[#17243D]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p
+                        className={`text-xs font-semibold truncate ${
+                          active ? 'text-[#E5B84B]' : 'text-[#F2F5FA]'
+                        }`}
+                      >
+                        {idx + 1}. {item.title}
+                      </p>
+                      <p
+                        className={`font-mono text-[11px] tabular-nums mt-0.5 truncate ${
+                          completed
+                            ? 'text-[#8BC38A]'
+                            : active
+                              ? 'text-[#B4C0D4]'
+                              : 'text-[#B4C0D4]/80'
+                        }`}
+                      >
+                        {active
+                          ? `Step ${currentStepIndex + 1} of 5 · ${STEP_LABELS[currentStepIndex].short}`
+                          : completed && review
+                            ? `Reviewed · ${REVIEW_INTERVALS_DAYS[review.stageIndex]}d`
+                            : STAGE_META[item.stage].label}
+                      </p>
+                    </div>
+                    {active ? (
+                      <PlayCircle className="w-4 h-4 text-[#E5B84B] shrink-0" />
+                    ) : completed ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#8BC38A] shrink-0" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 text-[#B4C0D4] shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
 
-            {step === 'example' && (
-              <ChessBoard
-                position={exampleTrail[examplePly]?.pos ?? exampleTrail[0].pos}
-                legalMoves={[]}
-                selectedSquare={null}
-                lastMove={exampleTrail[examplePly]?.lastMove ?? null}
-                flipped={flipped}
-                interactive={false}
-                maxWidthClass="max-w-[520px]"
-              />
-            )}
+            <button
+              type="button"
+              onClick={() => setShowReviewPanel(true)}
+              className="mt-1 w-full py-2 px-3 rounded-lg bg-[#17243D] border border-[#2B3B59] text-xs font-semibold text-[#F2F5FA] hover:bg-[#1E2E4D] hover:border-[#647696] transition-colors cursor-pointer"
+            >
+              Review &amp; Calibration
+            </button>
+          </aside>
 
-            {step === 'guess' && (
-              <ChessBoard
-                position={guessPos}
-                legalMoves={guessComplete ? [] : guessLegalMoves}
-                selectedSquare={guessSelectedSq}
-                lastMove={guessLastMove}
-                flipped={flipped}
-                onSquareClick={handleGuessSquareClick}
-                interactive={!guessComplete}
-                maxWidthClass="max-w-[520px]"
-              />
-            )}
+          {/* CENTER COLUMN: Walnut Interactive Lesson Board + 5-Step Progress Strip */}
+          <section
+            aria-label="Interactive lesson board"
+            className="flex flex-col items-center gap-3 min-w-0"
+          >
+            <div className="w-full max-w-[520px]">
+              {step === 'idea' && (
+                <ChessBoard
+                  position={parseLessonPos(lesson.fen)}
+                  legalMoves={[]}
+                  selectedSquare={null}
+                  flipped={flipped}
+                  interactive={false}
+                  maxWidthClass="max-w-[520px]"
+                />
+              )}
 
-            {step === 'lookahead' && lookAheadMode === 'level1' && (
-              <ChessBoard
-                position={laPos}
-                legalMoves={[]}
-                selectedSquare={null}
-                markedSquares={l1MarkedSquares}
-                flipped={flipped}
-                onSquareClick={handleL1SquareClick}
-                interactive={!l1Grade}
-                maxWidthClass="max-w-[520px]"
-              />
-            )}
+              {step === 'example' && (
+                <ChessBoard
+                  position={exampleTrail[examplePly]?.pos ?? exampleTrail[0].pos}
+                  legalMoves={[]}
+                  selectedSquare={null}
+                  lastMove={exampleTrail[examplePly]?.lastMove ?? null}
+                  arrows={activeBoardArrows}
+                  flipped={flipped}
+                  interactive={false}
+                  maxWidthClass="max-w-[520px]"
+                />
+              )}
 
-            {step === 'lookahead' && lookAheadMode === 'level2' && (
-              <ChessBoard
-                position={l2PosAfterReply ?? laPos}
-                legalMoves={l2Grade ? [] : laLegalMoves}
-                selectedSquare={l2SelectedSq}
-                lastMove={l2Grade?.replyToPlay.mv ?? null}
-                flipped={flipped}
-                onSquareClick={handleL2SquareClick}
-                interactive={!l2Grade && !l2Loading}
-                maxWidthClass="max-w-[520px]"
-              />
-            )}
+              {step === 'guess' && (
+                <ChessBoard
+                  position={guessPos}
+                  legalMoves={guessComplete ? [] : guessLegalMoves}
+                  selectedSquare={guessSelectedSq}
+                  lastMove={guessLastMove}
+                  arrows={activeBoardArrows}
+                  flipped={flipped}
+                  onSquareClick={handleGuessSquareClick}
+                  interactive={!guessComplete}
+                  maxWidthClass="max-w-[520px]"
+                />
+              )}
 
-            {step === 'playout' && (
-              <ChessBoard
-                position={playOutPos}
-                legalMoves={
-                  playOutStatus.kind === 'Ongoing' && playOutPos.sideToMove === lessonPlayerColor
-                    ? playOutLegalMoves
-                    : []
-                }
-                selectedSquare={playOutSelectedSq}
-                lastMove={playOutLastMove}
-                flipped={flipped}
-                onSquareClick={handlePlayOutClick}
-                interactive={
-                  !playOutThinking &&
-                  playOutStatus.kind === 'Ongoing' &&
-                  playOutPos.sideToMove === lessonPlayerColor
-                }
-                maxWidthClass="max-w-[520px]"
-              />
-            )}
+              {step === 'lookahead' && lookAheadMode === 'level1' && (
+                <ChessBoard
+                  position={laPos}
+                  legalMoves={[]}
+                  selectedSquare={null}
+                  markedSquares={l1MarkedSquares}
+                  flipped={flipped}
+                  onSquareClick={handleL1SquareClick}
+                  interactive={!l1Grade}
+                  maxWidthClass="max-w-[520px]"
+                />
+              )}
 
-            <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-              <span>Source: {lesson.source}</span>
-              <span className="font-mono">id: {lesson.id}</span>
+              {step === 'lookahead' && lookAheadMode === 'level2' && (
+                <ChessBoard
+                  position={l2PosAfterReply ?? laPos}
+                  legalMoves={l2Grade ? [] : laLegalMoves}
+                  selectedSquare={l2SelectedSq}
+                  lastMove={l2Grade?.replyToPlay.mv ?? null}
+                  flipped={flipped}
+                  onSquareClick={handleL2SquareClick}
+                  interactive={!l2Grade && !l2Loading}
+                  maxWidthClass="max-w-[520px]"
+                />
+              )}
+
+              {step === 'playout' && (
+                <ChessBoard
+                  position={playOutPos}
+                  legalMoves={
+                    playOutStatus.kind === 'Ongoing' && playOutPos.sideToMove === lessonPlayerColor
+                      ? playOutLegalMoves
+                      : []
+                  }
+                  selectedSquare={playOutSelectedSq}
+                  lastMove={playOutLastMove}
+                  flipped={flipped}
+                  onSquareClick={handlePlayOutClick}
+                  interactive={
+                    !playOutThinking &&
+                    playOutStatus.kind === 'Ongoing' &&
+                    playOutPos.sideToMove === lessonPlayerColor
+                  }
+                  maxWidthClass="max-w-[520px]"
+                />
+              )}
+            </div>
+
+            {/* 5-Step Interactive Progress Strip */}
+            <div className="w-full max-w-[520px] bg-[#111B2E] border border-[#2B3B59] rounded-xl px-3.5 py-2.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#F2F5FA]">Lesson Progress</span>
+                <div className="flex items-center gap-1.5 flex-1 max-w-[230px]">
+                  {STEP_LABELS.map((s, idx) => {
+                    const isCurrent = s.id === step;
+                    const isDone = idx < currentStepIndex;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setStep(s.id)}
+                        title={s.label}
+                        aria-label={s.label}
+                        className={`flex-1 h-2 rounded-full transition-colors cursor-pointer ${
+                          isCurrent
+                            ? 'bg-[#E5B84B]'
+                            : isDone
+                              ? 'bg-[#8BC38A]'
+                              : 'bg-[#25385C] hover:bg-[#647696]'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+                <span className="font-mono text-xs tabular-nums text-[#E5B84B] shrink-0">
+                  {currentStepIndex + 1} / 5
+                </span>
+              </div>
+
+              <div className="grid grid-cols-5 gap-1">
+                {STEP_LABELS.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setStep(s.id)}
+                    className={`py-1 px-1 rounded text-[11px] font-medium text-center truncate transition-colors cursor-pointer ${
+                      step === s.id
+                        ? 'bg-[#17243D] text-[#E5B84B] border border-[#E5B84B]/60'
+                        : 'text-[#B4C0D4] hover:text-[#F2F5FA] hover:bg-[#17243D]/60 border border-transparent'
+                    }`}
+                  >
+                    {s.short}
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
 
-          {/* Right Concept & Interactive Step Deck */}
-          <aside className="bg-white border border-slate-200 rounded-lg overflow-hidden min-w-0">
-            {/* 5-step lesson progression bar */}
-            <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center gap-1 bg-slate-50">
-              {STEP_LABELS.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setStep(s.id)}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
-                    step === s.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
+          {/* RIGHT COLUMN: Coach Prompt, Confidence Calibration & Spaced Review */}
+          <aside aria-label="Lesson prompt and review" className="flex flex-col gap-3 min-w-0">
+            {/* Active Step Prompt & Controls Card */}
+            <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#2B3B59]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E5B84B] truncate">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  {lesson.title}
+                </span>
+                <span className="font-mono text-[11px] text-[#B4C0D4] shrink-0">
+                  {lessonPlayerColor === 'w' ? 'White to move' : 'Black to move'}
+                </span>
+              </div>
 
-            <div className="p-5 space-y-5">
               {/* STEP 1: IDEA */}
               {step === 'idea' && (
                 <>
-                  <div className="space-y-2">
-                    <h3 className="text-base font-semibold text-slate-900">The Core Idea</h3>
-                    <p className="text-sm text-slate-700 leading-relaxed">{lesson.idea}</p>
-                  </div>
-                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
-                    <span className="text-xs text-slate-500">
-                      Next: walk through the pattern move by move.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExamplePly(0);
-                        setStep('example');
-                      }}
-                      className="px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap cursor-pointer"
-                    >
-                      See Example
-                    </button>
-                  </div>
+                  <p className="text-xs text-[#F2F5FA] leading-relaxed">{lesson.idea}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExamplePly(0);
+                      setStep('example');
+                    }}
+                    className="w-full py-2 px-3 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#E5B84B]/90 text-xs font-semibold cursor-pointer"
+                  >
+                    See Worked Example
+                  </button>
                 </>
               )}
 
               {/* STEP 2: EXAMPLE */}
               {step === 'example' && (
                 <>
-                  <div className="space-y-2">
-                    <h3 className="text-base font-semibold text-slate-900">Worked Example</h3>
-                    <p className="text-sm text-slate-700 leading-relaxed">{lesson.exampleNote}</p>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 p-3 bg-slate-50 border border-slate-200 rounded-md">
-                    <div className="text-xs font-mono text-slate-700 tabular-nums">
-                      Step {examplePly} of {exampleTrail.length - 1}
+                  <p className="text-xs text-[#F2F5FA] leading-relaxed">{lesson.exampleNote}</p>
+                  <div className="flex items-center justify-between gap-2 p-2.5 bg-[#080D18] border border-[#2B3B59] rounded-lg">
+                    <span className="font-mono text-xs text-[#E5B84B] tabular-nums">
+                      {examplePly}/{exampleTrail.length - 1}
                       {exampleTrail[examplePly]?.san
-                        ? ` · Played ${exampleTrail[examplePly].san}`
-                        : ' · Starting position'}
-                    </div>
-                    <div className="flex items-center gap-1.5">
+                        ? ` · ${exampleTrail[examplePly].san}`
+                        : ' · Start'}
+                    </span>
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
                         disabled={examplePly === 0}
                         onClick={() => setExamplePly((p) => Math.max(0, p - 1))}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded hover:bg-[#1E2E4D] disabled:opacity-35 cursor-pointer"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" />
                         Prev
@@ -879,139 +1050,111 @@ export const TutorView: React.FC<TutorViewProps> = ({
                         onClick={() =>
                           setExamplePly((p) => Math.min(exampleTrail.length - 1, p + 1))
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded hover:bg-[#1E2E4D] disabled:opacity-35 cursor-pointer"
                       >
                         Next
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-
-                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
-                    <span className="text-xs text-slate-500">
-                      Ready to find the move on your own?
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setStep('guess')}
-                      className="px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap cursor-pointer"
-                    >
-                      Guess the Move
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setStep('guess')}
+                    className="w-full py-2 px-3 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#E5B84B]/90 text-xs font-semibold cursor-pointer"
+                  >
+                    Guess the Move
+                  </button>
                 </>
               )}
 
               {/* STEP 3: GUESS THE MOVE */}
               {step === 'guess' && (
                 <>
-                  <div className="space-y-2">
-                    <h3 className="text-base font-semibold text-slate-900">
-                      {guessComplete ? 'Lesson Solved' : 'Your Turn — Find the Best Move'}
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      {guessComplete
-                        ? 'Your spaced review interval has been updated. Continue to Look-Ahead practice or play out the position.'
-                        : 'Rate your confidence first, then click a piece and its destination square on the board.'}
-                    </p>
-                  </div>
-
-                  {!guessComplete && (
-                    <div className="space-y-2">
-                      <div className="text-xs font-medium text-slate-700">
-                        Confidence before moving{' '}
-                        <span className="text-slate-400 font-normal">
-                          ({attemptsAtNode === 0 ? 'counts for calibration' : 'retry — excluded from calibration'})
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {CONFIDENCE_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setConfidence(opt.value)}
-                            className={`py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
-                              confidence === opt.value
-                                ? 'bg-slate-900 text-white border-slate-900'
-                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  <p className="text-xs text-[#F2F5FA] leading-relaxed">
+                    {guessComplete
+                      ? 'Lesson solved and review interval updated. Continue to Look-Ahead practice.'
+                      : 'Rate your confidence below, then play the strongest move on the board.'}
+                  </p>
 
                   {guessFeedback && (
                     <div
-                      className={`p-3.5 rounded-md border text-xs space-y-1 ${
+                      className={`p-3 rounded-lg border text-xs space-y-1 ${
                         guessFeedback.tone === 'success'
-                          ? 'bg-emerald-50/70 border-emerald-200 text-slate-900'
+                          ? 'bg-[#214728]/50 border-[#8BC38A]/60 text-[#F2F5FA]'
                           : guessFeedback.tone === 'refutation'
-                            ? 'bg-amber-50/70 border-amber-200 text-slate-900'
-                            : 'bg-slate-50 border-slate-200 text-slate-900'
+                            ? 'bg-[#93000A]/35 border-[#FFB4AB]/50 text-[#F2F5FA]'
+                            : 'bg-[#080D18] border-[#E5B84B]/50 text-[#F2F5FA]'
                       }`}
                     >
                       <div className="font-semibold flex items-center gap-1.5">
                         {guessFeedback.tone === 'success' ? (
-                          <CheckCircle2 className="w-4 h-4 text-[#14532D] shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-[#8BC38A] shrink-0" />
+                        ) : guessFeedback.tone === 'refutation' ? (
+                          <XCircle className="w-4 h-4 text-[#FFB4AB] shrink-0" />
                         ) : (
-                          <XCircle className="w-4 h-4 text-amber-700 shrink-0" />
+                          <Lightbulb className="w-4 h-4 text-[#E5B84B] shrink-0" />
                         )}
                         {guessFeedback.title}
                       </div>
-                      <p className="text-slate-700 leading-relaxed">{guessFeedback.body}</p>
+                      <p className="text-[#B4C0D4] leading-relaxed">{guessFeedback.body}</p>
                     </div>
                   )}
 
                   {hintsRevealed > 0 && (
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       {lesson.hints.slice(0, hintsRevealed).map((h, i) => (
                         <div
                           key={i}
-                          className="p-3 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-700"
+                          className="p-2.5 bg-[#080D18] border border-[#2B3B59] rounded-lg text-xs text-[#B4C0D4]"
                         >
-                          <span className="font-semibold text-slate-900">Hint {i + 1}: </span>
+                          <span className="font-semibold text-[#E5B84B]">Hint {i + 1}: </span>
                           {h}
                         </div>
                       ))}
                     </div>
                   )}
 
-                  <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      {!guessComplete && (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    {!guessComplete ? (
+                      <>
                         <button
                           type="button"
                           disabled={hintsRevealed >= lesson.hints.length}
-                          onClick={() => setHintsRevealed((h) => Math.min(lesson.hints.length, h + 1))}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                          onClick={() =>
+                            setHintsRevealed((h) => Math.min(lesson.hints.length, h + 1))
+                          }
+                          className="py-2 px-2.5 rounded-lg bg-[#17243D] border border-[#2B3B59] text-xs font-semibold text-[#F2F5FA] hover:bg-[#1E2E4D] disabled:opacity-40 flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Lightbulb className="w-3.5 h-3.5" />
+                          <Lightbulb className="w-3.5 h-3.5 text-[#E5B84B]" />
                           Hint ({hintsRevealed}/{lesson.hints.length})
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => resetLessonStates(lesson, 'guess')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 cursor-pointer"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        Retry
-                      </button>
-                    </div>
-
-                    {guessComplete && (
-                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleShowSolution}
+                          className="py-2 px-2.5 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#E5B84B]/90 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Solution
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => resetLessonStates(lesson, 'guess')}
+                          className="py-2 px-2.5 rounded-lg bg-[#17243D] border border-[#2B3B59] text-xs font-semibold text-[#F2F5FA] hover:bg-[#1E2E4D] flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          Retry
+                        </button>
                         <button
                           type="button"
                           onClick={() => setStep('lookahead')}
-                          className="px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap cursor-pointer"
+                          className="py-2 px-2.5 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#E5B84B]/90 text-xs font-semibold cursor-pointer"
                         >
-                          Practice Look-Ahead
+                          Look-Ahead →
                         </button>
-                      </div>
+                      </>
                     )}
                   </div>
                 </>
@@ -1019,8 +1162,8 @@ export const TutorView: React.FC<TutorViewProps> = ({
 
               {/* STEP 4: LOOK-AHEAD LEVELS 1 & 2 */}
               {step === 'lookahead' && (
-                <>
-                  <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md w-fit">
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 p-1 bg-[#080D18] border border-[#2B3B59] rounded-lg gap-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -1029,13 +1172,13 @@ export const TutorView: React.FC<TutorViewProps> = ({
                         setL1Grade(null);
                         setLaFirstAttempt(true);
                       }}
-                      className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+                      className={`py-1.5 px-2 text-xs font-semibold rounded transition-colors cursor-pointer ${
                         lookAheadMode === 'level1'
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-[#E5B84B] text-[#1E1404]'
+                          : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
                       }`}
                     >
-                      Level 1: Opponent Captures
+                      L1: Captures
                     </button>
                     <button
                       type="button"
@@ -1046,83 +1189,60 @@ export const TutorView: React.FC<TutorViewProps> = ({
                         setL2SelectedSq(null);
                         setLaFirstAttempt(true);
                       }}
-                      className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+                      className={`py-1.5 px-2 text-xs font-semibold rounded transition-colors cursor-pointer ${
                         lookAheadMode === 'level2'
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-[#E5B84B] text-[#1E1404]'
+                          : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
                       }`}
                     >
-                      Level 2: Predict Reply
+                      L2: Best Reply
                     </button>
                   </div>
 
-                  {/* Confidence selector for Look-Ahead */}
-                  {((lookAheadMode === 'level1' && !l1Grade) ||
-                    (lookAheadMode === 'level2' && !l2Grade)) && (
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {CONFIDENCE_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => setLaConfidence(opt.value)}
-                          className={`py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
-                            laConfidence === opt.value
-                              ? 'bg-slate-900 text-white border-slate-900'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
                   {lookAheadMode === 'level1' ? (
-                    <div className="space-y-4">
-                      <div className="space-y-1">
-                        <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                          <Eye className="w-4 h-4 text-[#14532D]" />
-                          Name every square {laPos.sideToMove === 'w' ? 'White' : 'Black'} can capture on
-                        </h3>
-                        <p className="text-xs text-slate-600 leading-relaxed">
-                          Generated directly from <code className="font-mono">chess-core</code>. Click every target square the side to move can legally capture, or submit with zero squares selected if no legal capture exists.
-                        </p>
-                      </div>
-
-                      <div className="text-xs font-mono text-slate-700">
-                        Selected target squares:{' '}
-                        <strong>
+                    <div className="space-y-2.5">
+                      <p className="text-xs text-[#F2F5FA] leading-relaxed flex items-start gap-1.5">
+                        <Eye className="w-4 h-4 text-[#E5B84B] shrink-0 mt-0.5" />
+                        <span>
+                          Tap every square {laPos.sideToMove === 'w' ? 'White' : 'Black'} can
+                          legally capture on (or submit none).
+                        </span>
+                      </p>
+                      <div className="text-xs font-mono text-[#B4C0D4] bg-[#080D18] border border-[#2B3B59] rounded-lg px-2.5 py-2">
+                        Selected:{' '}
+                        <span className="text-[#E5B84B]">
                           {l1SelectedSquares.length > 0
                             ? l1SelectedSquares.map(toAlgebraic).join(', ')
-                            : 'None (no legal captures)'}
-                        </strong>
+                            : 'None'}
+                        </span>
                       </div>
 
                       {!l1Grade ? (
                         <button
                           type="button"
                           onClick={submitLevel1}
-                          className="px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] cursor-pointer"
+                          className="w-full py-2 px-3 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#E5B84B]/90 text-xs font-semibold cursor-pointer"
                         >
                           Check Captures
                         </button>
                       ) : (
-                        <div className="p-3.5 rounded-md border border-slate-200 bg-slate-50 text-xs space-y-2">
-                          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                        <div className="p-3 rounded-lg bg-[#080D18] border border-[#2B3B59] text-xs space-y-2">
+                          <div className="font-semibold flex items-center gap-1.5 text-[#F2F5FA]">
                             {l1Grade.exactMatch ? (
                               <>
-                                <CheckCircle2 className="w-4 h-4 text-[#14532D]" />
+                                <CheckCircle2 className="w-4 h-4 text-[#8BC38A]" />
                                 Exact match!
                               </>
                             ) : (
                               <>
-                                <XCircle className="w-4 h-4 text-amber-700" />
-                                Missed {l1Grade.missedSquares.length}, extra {l1Grade.extraSquares.length}
+                                <XCircle className="w-4 h-4 text-[#FFB4AB]" />
+                                Missed {l1Grade.missedSquares.length}, extra{' '}
+                                {l1Grade.extraSquares.length}
                               </>
                             )}
                           </div>
-                          <div className="text-slate-700 font-mono">
-                            Legal captures:{' '}
+                          <div className="font-mono text-[#B4C0D4]">
+                            Captures:{' '}
                             {l1AllCaptures.length > 0
                               ? l1AllCaptures.map((c) => c.san).join(', ')
                               : 'None'}
@@ -1135,7 +1255,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
                               setL2PosAfterReply(null);
                               setLaFirstAttempt(true);
                             }}
-                            className="px-3 py-1.5 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] cursor-pointer"
+                            className="w-full py-1.5 px-3 rounded-lg bg-[#E5B84B] text-[#1E1404] text-xs font-semibold cursor-pointer"
                           >
                             Continue to Level 2
                           </button>
@@ -1143,102 +1263,92 @@ export const TutorView: React.FC<TutorViewProps> = ({
                       )}
                     </div>
                   ) : (
-                    <div className="space-y-4">
-                      <div className="space-y-1">
-                        <h3 className="text-sm font-semibold text-slate-900">
-                          Predict {laPos.sideToMove === 'w' ? 'White' : 'Black'}&rsquo;s best reply
-                        </h3>
-                        <p className="text-xs text-slate-600 leading-relaxed">
-                          Evaluated by <code className="font-mono">chess-engine</code> alone (fixed node budget &amp; seed). Any reply within{' '}
-                          <span className="font-mono">{LEVEL2_MARGIN_CP} cp</span> of the engine&rsquo;s best move is accepted and played on the board.
-                        </p>
-                      </div>
+                    <div className="space-y-2.5">
+                      <p className="text-xs text-[#F2F5FA] leading-relaxed">
+                        Move a {laPos.sideToMove === 'w' ? 'White' : 'Black'} piece to predict the
+                        strongest reply (accepted within{' '}
+                        <span className="font-mono text-[#E5B84B]">{LEVEL2_MARGIN_CP} cp</span>).
+                      </p>
 
                       {l2Loading ? (
-                        <div className="text-xs text-slate-500">
-                          Calculating acceptable reply set in Web Worker...
+                        <div className="text-xs text-[#B4C0D4]">
+                          Evaluating reply set locally...
                         </div>
                       ) : l2Grade ? (
-                        <div className="p-3.5 rounded-md border border-slate-200 bg-slate-50 text-xs space-y-2">
-                          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                        <div className="p-3 rounded-lg bg-[#080D18] border border-[#2B3B59] text-xs space-y-2">
+                          <div className="font-semibold text-[#F2F5FA] flex items-center gap-1.5">
                             {l2Grade.accepted ? (
                               <>
-                                <CheckCircle2 className="w-4 h-4 text-[#14532D]" />
-                                Accepted — {l2Grade.guessedSan} is within {LEVEL2_MARGIN_CP} cp of best
+                                <CheckCircle2 className="w-4 h-4 text-[#8BC38A]" />
+                                Accepted — {l2Grade.guessedSan}
                               </>
                             ) : (
                               <>
-                                <XCircle className="w-4 h-4 text-amber-700" />
-                                You predicted {l2Grade.guessedSan}; engine plays {l2Grade.replyToPlay.san}
+                                <XCircle className="w-4 h-4 text-[#FFB4AB]" />
+                                Engine plays {l2Grade.replyToPlay.san}
                               </>
                             )}
                           </div>
-                          <div className="text-slate-700 font-mono">
-                            Acceptable set (≤ {LEVEL2_MARGIN_CP} cp):{' '}
+                          <div className="font-mono text-[11px] text-[#B4C0D4]">
+                            Top:{' '}
                             {l2Grade.acceptableReplies
-                              .map((r) => `${r.san} (${r.deltaFromBestCp === 0 ? 'best' : `-${r.deltaFromBestCp}cp`})`)
+                              .map(
+                                (r) =>
+                                  `${r.san} (${r.deltaFromBestCp === 0 ? 'best' : `-${r.deltaFromBestCp}cp`})`
+                              )
                               .join(', ')}
                           </div>
-                          <div className="flex items-center gap-2 pt-1">
+                          <div className="grid grid-cols-2 gap-1.5">
                             <button
                               type="button"
                               onClick={() => {
                                 setL2Grade(null);
                                 setL2PosAfterReply(null);
                               }}
-                              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 cursor-pointer"
+                              className="py-1.5 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] text-xs font-semibold cursor-pointer"
                             >
                               Try Again
                             </button>
                             <button
                               type="button"
                               onClick={() => setStep('playout')}
-                              className="px-3 py-1.5 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] cursor-pointer"
+                              className="py-1.5 rounded-lg bg-[#E5B84B] text-[#1E1404] text-xs font-semibold cursor-pointer"
                             >
-                              Play It Out
+                              Play Out →
                             </button>
                           </div>
                         </div>
-                      ) : (
-                        <div className="text-xs text-slate-500">
-                          Click a {laPos.sideToMove === 'w' ? 'White' : 'Black'} piece on the board and move it to predict the reply.
-                        </div>
-                      )}
+                      ) : null}
                     </div>
                   )}
-                </>
+                </div>
               )}
 
               {/* STEP 5: PLAY IT OUT */}
               {step === 'playout' && (
-                <>
-                  <div className="space-y-1.5">
-                    <h3 className="text-base font-semibold text-slate-900">
-                      Play It Out Against the Engine
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Finish this position from the lesson against <code className="font-mono">chess-engine</code> to practice converting the pattern into a full result.
-                    </p>
-                  </div>
-
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-md text-xs space-y-1.5">
-                    <div className="font-medium text-slate-900">
+                <div className="space-y-3">
+                  <p className="text-xs text-[#F2F5FA] leading-relaxed">
+                    Convert this lesson position against KingCraft’s local search engine.
+                  </p>
+                  <div className="p-2.5 bg-[#080D18] border border-[#2B3B59] rounded-lg text-xs space-y-1">
+                    <div className="font-semibold text-[#E5B84B]">
                       {playOutStatus.kind === 'Ongoing'
                         ? playOutThinking
-                          ? 'Engine is replying...'
+                          ? 'Engine replying...'
                           : playOutPos.sideToMove === lessonPlayerColor
                             ? 'Your move'
                             : 'Engine to move'
                         : playOutStatus.kind === 'Checkmate'
-                          ? `Checkmate — ${playOutStatus.winner === lessonPlayerColor ? 'You won!' : 'Engine won'}`
+                          ? `Checkmate — ${
+                              playOutStatus.winner === lessonPlayerColor ? 'You won!' : 'Engine won'
+                            }`
                           : `Draw (${playOutStatus.reason})`}
                     </div>
-                    <div className="font-mono text-slate-600 break-words">
+                    <div className="font-mono text-[#B4C0D4] break-words">
                       {playOutMoves.length > 0 ? playOutMoves.join(' ') : 'No moves played yet.'}
                     </div>
                   </div>
-
-                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -1248,28 +1358,87 @@ export const TutorView: React.FC<TutorViewProps> = ({
                         setPlayOutMoves([]);
                         setPlayOutThinking(false);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 cursor-pointer"
+                      className="py-2 px-2.5 rounded-lg bg-[#17243D] border border-[#2B3B59] text-xs font-semibold text-[#F2F5FA] hover:bg-[#1E2E4D] flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      Reset Position
+                      Reset
                     </button>
-
                     {(() => {
-                      const idx = lessons.findIndex((l) => l.id === lesson.id);
-                      const nextLesson = lessons[(idx + 1) % lessons.length];
+                      const nextLesson = lessons[(currentLessonIndex + 1) % lessons.length];
                       return (
                         <button
                           type="button"
                           onClick={() => resetLessonStates(nextLesson, 'idea')}
-                          className="px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap cursor-pointer"
+                          className="py-2 px-2.5 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#E5B84B]/90 text-xs font-semibold truncate cursor-pointer"
                         >
-                          Next Lesson: {STAGE_META[nextLesson.stage].label}
+                          Next Lesson →
                         </button>
                       );
                     })()}
                   </div>
-                </>
+                </div>
               )}
+            </div>
+
+            {/* Confidence Calibration Card */}
+            <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-4 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-[#F2F5FA]">Confidence Calibration</span>
+                <span className="font-mono text-[11px] text-[#B4C0D4]">
+                  {attemptsAtNode === 0 ? '1st try' : 'Retry'}
+                </span>
+              </div>
+              <p className="text-xs text-[#B4C0D4]">Rate certainty before committing your move:</p>
+              <div className="grid grid-cols-3 p-1 rounded-lg bg-[#080D18] border border-[#2B3B59] gap-1">
+                {CONFIDENCE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setActiveConfidence(opt.value)}
+                    className={`py-1.5 rounded text-xs font-semibold transition-colors cursor-pointer ${
+                      activeConfidence === opt.value
+                        ? 'bg-[#E5B84B] text-[#1E1404]'
+                        : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+                    }`}
+                  >
+                    {opt.short}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Spaced Review Schedule Card */}
+            <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-4 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-[#F2F5FA]">Spaced Review</span>
+                <button
+                  type="button"
+                  onClick={() => setShowReviewPanel(true)}
+                  className="font-mono text-xs text-[#8BC38A] hover:underline cursor-pointer"
+                >
+                  {overallAccuracyPct !== null ? `${overallAccuracyPct}% recall` : 'View stats'}
+                </button>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5 text-center font-mono text-xs tabular-nums">
+                {REVIEW_INTERVALS_DAYS.map((days, idx) => {
+                  const isCurrentBucket = (activeLessonReview?.stageIndex ?? 0) === idx;
+                  return (
+                    <button
+                      key={days}
+                      type="button"
+                      onClick={() => setShowReviewPanel(true)}
+                      className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                        isCurrentBucket
+                          ? 'bg-[#17243D] border-[#E5B84B] text-[#E5B84B]'
+                          : 'bg-[#080D18] border-[#2B3B59] text-[#B4C0D4] hover:text-[#F2F5FA]'
+                      }`}
+                    >
+                      <div>{days}d</div>
+                      <div className="text-[11px]">{intervalBuckets[idx]}</div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </aside>
         </div>

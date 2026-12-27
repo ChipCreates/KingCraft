@@ -30,40 +30,56 @@ export const BOARD_THEMES: Record<
   BoardThemeId,
   {
     label: string;
+    shortLabel: string;
     light: string;
     dark: string;
     lastLight: string;
     lastDark: string;
+    frameBg: string;
+    frameBorder: string;
+    frameCoord: string;
     coordLight: string;
     coordDark: string;
   }
 > = {
   tournament: {
     label: 'Tournament Green',
-    light: 'bg-[#EFECE4]',
-    dark: 'bg-[#7A9478]',
-    lastLight: 'bg-[#E7DF9F]',
-    lastDark: 'bg-[#B2B85E]',
-    coordLight: 'text-[#5C725A]',
-    coordDark: 'text-[#EFECE4]',
+    shortLabel: 'Tournament',
+    light: 'bg-[#EEEED2]',
+    dark: 'bg-[#5D8252]',
+    lastLight: 'bg-[#E5B84B]',
+    lastDark: 'bg-[#C9A03C]',
+    frameBg: 'bg-[#5A3821]',
+    frameBorder: 'border-[#3D2414]',
+    frameCoord: 'text-[#EEEED2]',
+    coordLight: 'text-[#4B6B42]',
+    coordDark: 'text-[#EEEED2]',
   },
   walnut: {
     label: 'Classic Walnut',
+    shortLabel: 'Classic',
     light: 'bg-[#F0D9B5]',
-    dark: 'bg-[#B58863]',
-    lastLight: 'bg-[#F3E58B]',
-    lastDark: 'bg-[#C9B34F]',
-    coordLight: 'text-[#8C623E]',
+    dark: 'bg-[#9E6B43]',
+    lastLight: 'bg-[#E5B84B]',
+    lastDark: 'bg-[#C49635]',
+    frameBg: 'bg-[#4A2C18]',
+    frameBorder: 'border-[#311B0D]',
+    frameCoord: 'text-[#F0D9B5]',
+    coordLight: 'text-[#784F2E]',
     coordDark: 'text-[#F0D9B5]',
   },
   slate: {
-    label: 'Studio Slate',
-    light: 'bg-[#E8EDF2]',
-    dark: 'bg-[#7C8EA3]',
-    lastLight: 'bg-[#DDE8A8]',
-    lastDark: 'bg-[#9DB06B]',
-    coordLight: 'text-[#52657A]',
-    coordDark: 'text-[#E8EDF2]',
+    label: 'Studio Navy',
+    shortLabel: 'Studio',
+    light: 'bg-[#D8E5F8]',
+    dark: 'bg-[#4E6991]',
+    lastLight: 'bg-[#E5B84B]',
+    lastDark: 'bg-[#B99238]',
+    frameBg: 'bg-[#17243D]',
+    frameBorder: 'border-[#2B3B59]',
+    frameCoord: 'text-[#B4C0D4]',
+    coordLight: 'text-[#395073]',
+    coordDark: 'text-[#D8E5F8]',
   },
 };
 

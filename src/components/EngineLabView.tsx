@@ -12,7 +12,7 @@ import {
 } from '../engine/core';
 import { EvalTerms, sumEvalTerms } from '../engine/eval';
 import { CandidateMove, search, SearchResult } from '../engine/search';
-import { ChessBoard, fileIndexToLetter } from './ChessBoard';
+import { BoardArrow, ChessBoard, fileIndexToLetter } from './ChessBoard';
 
 interface PresetPosition {
   name: string;
@@ -161,13 +161,18 @@ export const EngineLabView: React.FC = () => {
     : 'Current root position';
   const sumCheck = sumEvalTerms(activeEval.terms);
 
+  const arrows = useMemo<BoardArrow[]>(() => {
+    const mv = hoveredCandidate?.mv ?? searchResult.bestMove;
+    return mv ? [{ from: mv.from, to: mv.to, kind: 'gold' }] : [];
+  }, [hoveredCandidate, searchResult.bestMove]);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Preset position selector */}
-      <div className="bg-white border border-slate-200 rounded-lg p-4">
+      <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-4">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <h2 className="text-sm font-semibold text-slate-900">Test Positions</h2>
-          <span className="text-xs text-slate-500">
+          <h2 className="text-sm font-semibold text-[#F2F5FA]">Test Positions</h2>
+          <span className="text-xs text-[#B4C0D4]">
             Click any preset or paste a custom FEN to run stateless search and separated evaluation
           </span>
         </div>
@@ -179,10 +184,10 @@ export const EngineLabView: React.FC = () => {
                 key={preset.name}
                 type="button"
                 onClick={() => loadFen(preset.fen)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#14532D] text-white border-[#14532D]'
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    ? 'bg-[#E5B84B] text-[#1E1404] border-[#9C6D16]'
+                    : 'bg-[#17243D] text-[#F2F5FA] border-[#2B3B59] hover:bg-[#1E2E4D]'
                 }`}
               >
                 {preset.name}
@@ -203,29 +208,29 @@ export const EngineLabView: React.FC = () => {
             value={fenInput}
             onChange={(e) => setFenInput(e.target.value)}
             aria-label="FEN string"
-            className="flex-1 px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:border-slate-400"
+            className="flex-1 px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] focus:outline-none focus:border-[#E5B84B]"
           />
           <button
             type="submit"
-            className="px-4 py-2 text-xs font-medium text-slate-800 bg-slate-100 border border-slate-200 rounded-md hover:bg-slate-200 transition-colors whitespace-nowrap shrink-0"
+            className="px-4 py-2 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Load FEN
           </button>
         </form>
         {fenError && (
-          <p className="mt-2 text-xs text-red-700 font-medium">Invalid FEN: {fenError}</p>
+          <p className="mt-2 text-xs text-[#FFB4AB] font-medium">Invalid FEN: {fenError}</p>
         )}
       </div>
 
-      {/* Main 2-column workbench: Board + Search Controls on Left, Candidates + Separated Eval on Right */}
-      <div className="grid grid-cols-1 xl:grid-cols-[460px_1fr] gap-6 items-start">
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+      {/* Main 2-column workbench */}
+      <div className="grid grid-cols-1 xl:grid-cols-[460px_1fr] gap-4 items-start">
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-4 space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <div className="text-sm font-semibold text-slate-900">
+              <div className="text-sm font-semibold text-[#F2F5FA]">
                 {position.sideToMove === 'w' ? 'White to move' : 'Black to move'}
               </div>
-              <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
+              <div className="text-xs text-[#B4C0D4] mt-0.5 tabular-nums">
                 Move {position.fullmoveNumber} · {moves.length} legal moves ·{' '}
                 {status.kind === 'Ongoing'
                   ? 'Ongoing'
@@ -238,17 +243,17 @@ export const EngineLabView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setFlipped((f) => !f)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] whitespace-nowrap cursor-pointer"
               >
-                <ArrowUpDown className="w-3.5 h-3.5" />
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#B4C0D4]" />
                 Flip
               </button>
               <button
                 type="button"
                 onClick={() => loadFen(START_FEN)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] whitespace-nowrap cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5 text-[#B4C0D4]" />
                 Reset
               </button>
             </div>
@@ -260,44 +265,49 @@ export const EngineLabView: React.FC = () => {
             selectedSquare={selectedSquare}
             lastMove={lastMove}
             highlightMove={hoveredCandidate?.mv ?? null}
+            arrows={arrows}
             flipped={flipped}
             onSquareClick={handleSquareClick}
+            maxWidthClass="max-w-[430px]"
           />
 
-          {/* Search parameters matching Rust SearchLimits + seed */}
-          <div className="pt-3 border-t border-slate-200 space-y-3">
-            <div className="grid grid-cols-3 gap-3">
+          <div className="pt-3 border-t border-[#2B3B59] space-y-3">
+            <div className="grid grid-cols-3 gap-2.5">
               <label className="block">
-                <span className="text-xs font-medium text-slate-600 block mb-1">Max Depth</span>
+                <span className="text-xs font-semibold text-[#B4C0D4] block mb-1">Max Depth</span>
                 <input
                   type="number"
                   min={1}
                   max={6}
                   value={maxDepth}
-                  onChange={(e) => setMaxDepth(Math.max(1, Math.min(6, Number(e.target.value) || 1)))}
-                  className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900 tabular-nums"
+                  onChange={(e) =>
+                    setMaxDepth(Math.max(1, Math.min(6, Number(e.target.value) || 1)))
+                  }
+                  className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums"
                 />
               </label>
               <label className="block">
-                <span className="text-xs font-medium text-slate-600 block mb-1">Node Limit</span>
+                <span className="text-xs font-semibold text-[#B4C0D4] block mb-1">Node Limit</span>
                 <input
                   type="number"
                   min={500}
                   max={100000}
                   step={1000}
                   value={maxNodes}
-                  onChange={(e) => setMaxNodes(Math.max(500, Math.min(100000, Number(e.target.value) || 5000)))}
-                  className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900 tabular-nums"
+                  onChange={(e) =>
+                    setMaxNodes(Math.max(500, Math.min(100000, Number(e.target.value) || 5000)))
+                  }
+                  className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums"
                 />
               </label>
               <label className="block">
-                <span className="text-xs font-medium text-slate-600 block mb-1">Seed (u64)</span>
+                <span className="text-xs font-semibold text-[#B4C0D4] block mb-1">Seed (u64)</span>
                 <input
                   type="number"
                   min={0}
                   value={seed}
                   onChange={(e) => setSeed(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900 tabular-nums"
+                  className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] tabular-nums"
                 />
               </label>
             </div>
@@ -306,7 +316,7 @@ export const EngineLabView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => runEngineSearch(position)}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] transition-colors whitespace-nowrap"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#E5B84B]/90 transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 Run Search
@@ -315,7 +325,7 @@ export const EngineLabView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => applyMove(searchResult.bestMove!)}
-                  className="px-4 py-2 text-xs font-medium text-slate-900 bg-slate-100 border border-slate-200 rounded-md hover:bg-slate-200 transition-colors whitespace-nowrap"
+                  className="px-4 py-2 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] transition-colors whitespace-nowrap cursor-pointer"
                 >
                   Play {searchResult.candidates[0]?.san}
                 </button>
@@ -325,24 +335,22 @@ export const EngineLabView: React.FC = () => {
         </div>
 
         {/* Right side: Separated Evaluation + Candidate Moves */}
-        <div className="space-y-6 min-w-0">
-          {/* Separated Evaluation Terms Card */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-slate-200">
+        <div className="space-y-4 min-w-0">
+          <section className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[#2B3B59]">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Separated Evaluation Terms
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h2 className="text-sm font-semibold text-[#F2F5FA]">Separated Evaluation Terms</h2>
+                <p className="text-xs text-[#B4C0D4] mt-0.5">
                   {activeEvalLabel} · White perspective (centipawns) · Phase {activeEval.phase}/24
                 </p>
               </div>
               <div className="text-right font-mono tabular-nums">
-                <div className="text-lg font-semibold text-slate-900">
+                <div className="text-lg font-semibold text-[#E5B84B]">
                   {formatCp(activeEval.whiteCp)} cp
                 </div>
-                <div className="text-[11px] text-slate-500">
-                  Sum check: {formatCp(sumCheck)} cp ({sumCheck === activeEval.whiteCp ? 'exact match' : 'mismatch'})
+                <div className="text-[11px] text-[#B4C0D4]">
+                  Sum check: {formatCp(sumCheck)} cp (
+                  {sumCheck === activeEval.whiteCp ? 'exact match' : 'mismatch'})
                 </div>
               </div>
             </div>
@@ -354,15 +362,15 @@ export const EngineLabView: React.FC = () => {
                 return (
                   <div key={row.key} className="grid grid-cols-[150px_1fr_68px] items-center gap-3">
                     <div>
-                      <div className="text-xs font-medium text-slate-900">{row.label}</div>
-                      <div className="text-[11px] text-slate-500 truncate">{row.description}</div>
+                      <div className="text-xs font-semibold text-[#F2F5FA]">{row.label}</div>
+                      <div className="text-[11px] text-[#B4C0D4] truncate">{row.description}</div>
                     </div>
-                    <div className="h-2 bg-slate-100 rounded-sm relative overflow-hidden">
-                      <div className="absolute left-1/2 top-0 bottom-0 w-px bg-slate-300" />
+                    <div className="h-2 bg-[#080D18] border border-[#2B3B59] rounded-sm relative overflow-hidden">
+                      <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#647696]" />
                       {val !== 0 && (
                         <div
                           className={`absolute top-0 bottom-0 ${
-                            val > 0 ? 'bg-[#14532D]' : 'bg-slate-700'
+                            val > 0 ? 'bg-[#8BC38A]' : 'bg-[#9BB4D8]'
                           }`}
                           style={
                             val > 0
@@ -373,12 +381,12 @@ export const EngineLabView: React.FC = () => {
                       )}
                     </div>
                     <div
-                      className={`text-right font-mono text-xs tabular-nums font-medium ${
+                      className={`text-right font-mono text-xs tabular-nums font-semibold ${
                         val > 0
-                          ? 'text-[#14532D]'
+                          ? 'text-[#8BC38A]'
                           : val < 0
-                            ? 'text-slate-700'
-                            : 'text-slate-400'
+                            ? 'text-[#9BB4D8]'
+                            : 'text-[#B4C0D4]'
                       }`}
                     >
                       {formatCp(val)} cp
@@ -388,26 +396,27 @@ export const EngineLabView: React.FC = () => {
               })}
             </div>
 
-            {/* Position Features extracted in the same eval pass (for Phase 4 tutor & Phase 5 plans) */}
-            <div className="mt-5 pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div className="mt-5 pt-4 border-t border-[#2B3B59] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <div>
-                <div className="text-slate-500 font-medium mb-1">Open files</div>
-                <div className="font-mono text-slate-900">
+                <div className="text-[#B4C0D4] font-semibold mb-1">Open files</div>
+                <div className="font-mono text-[#F2F5FA]">
                   {activeEval.features.openFiles.length > 0
-                    ? activeEval.features.openFiles.map((f) => `${fileIndexToLetter(f)}-file`).join(', ')
+                    ? activeEval.features.openFiles
+                        .map((f) => `${fileIndexToLetter(f)}-file`)
+                        .join(', ')
                     : 'None'}
                 </div>
               </div>
               <div>
-                <div className="text-slate-500 font-medium mb-1">Passed pawns</div>
-                <div className="font-mono text-slate-900">
+                <div className="text-[#B4C0D4] font-semibold mb-1">Passed pawns</div>
+                <div className="font-mono text-[#F2F5FA]">
                   W: {activeEval.features.passedPawnsWhite.join(', ') || 'none'} · B:{' '}
                   {activeEval.features.passedPawnsBlack.join(', ') || 'none'}
                 </div>
               </div>
               <div>
-                <div className="text-slate-500 font-medium mb-1">King ring pressure</div>
-                <div className="font-mono text-slate-900 tabular-nums">
+                <div className="text-[#B4C0D4] font-semibold mb-1">King ring pressure</div>
+                <div className="font-mono text-[#F2F5FA] tabular-nums">
                   On White: {activeEval.features.whiteKingPressure} · On Black:{' '}
                   {activeEval.features.blackKingPressure}
                 </div>
@@ -415,43 +424,41 @@ export const EngineLabView: React.FC = () => {
             </div>
           </section>
 
-          {/* Ranked Candidate Moves Table */}
-          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <section className="bg-[#111B2E] border border-[#2B3B59] rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#2B3B59] flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Scored Candidate Moves
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                <h2 className="text-sm font-semibold text-[#F2F5FA]">Scored Candidate Moves</h2>
+                <p className="text-xs text-[#B4C0D4] mt-0.5 tabular-nums">
                   Depth {searchResult.depthReached} · {searchResult.nodes.toLocaleString()} nodes (
-                  {searchResult.qnodes.toLocaleString()} quiescence) ·{' '}
-                  {searchResult.ttHits.toLocaleString()} TT hits · seed {searchResult.seed} ·{' '}
-                  {Math.round(searchResult.elapsedMs)} ms
+                  {searchResult.qnodes.toLocaleString()} q) · {searchResult.ttHits.toLocaleString()}{' '}
+                  TT hits · seed {searchResult.seed} · {Math.round(searchResult.elapsedMs)} ms
                 </p>
               </div>
-              <span className="text-xs text-slate-500">
-                Hover to inspect post-move terms · Click to play
+              <span className="text-xs text-[#B4C0D4]">
+                Hover to inspect terms · Click to play
               </span>
             </div>
 
             {searchResult.candidates.length === 0 ? (
-              <div className="p-6 text-xs text-slate-500">
+              <div className="p-6 text-xs text-[#B4C0D4]">
                 Terminal position — no legal candidate moves available.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                      <th className="py-2.5 pl-5 pr-2 font-medium w-10">#</th>
-                      <th className="py-2.5 px-2 font-medium">Move</th>
-                      <th className="py-2.5 px-2 font-medium text-right">Score</th>
-                      <th className="py-2.5 px-2 font-medium text-right">Δ Best</th>
-                      <th className="py-2.5 px-2 font-medium">Principal Variation</th>
-                      <th className="py-2.5 pl-2 pr-5 font-medium text-right">Post-Move Terms (M/P/Mob/Pawn/K/F)</th>
+                    <tr className="border-b border-[#2B3B59] bg-[#080D18] text-[#B4C0D4]">
+                      <th className="py-2.5 pl-5 pr-2 font-semibold w-10">#</th>
+                      <th className="py-2.5 px-2 font-semibold">Move</th>
+                      <th className="py-2.5 px-2 font-semibold text-right">Score</th>
+                      <th className="py-2.5 px-2 font-semibold text-right">Δ Best</th>
+                      <th className="py-2.5 px-2 font-semibold">Principal Variation</th>
+                      <th className="py-2.5 pl-2 pr-5 font-semibold text-right">
+                        Post-Move Terms (M/P/Mob/Pawn/K/F)
+                      </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                  <tbody className="divide-y divide-[#2B3B59]/60 font-mono tabular-nums">
                     {searchResult.candidates.slice(0, 12).map((cand, idx) => {
                       const topScore = searchResult.candidates[0].scoreCp;
                       const delta = topScore - cand.scoreCp;
@@ -464,22 +471,28 @@ export const EngineLabView: React.FC = () => {
                           onClick={() => applyMove(cand.mv)}
                           className={`cursor-pointer transition-colors ${
                             idx === 0
-                              ? 'bg-emerald-50/50 hover:bg-emerald-50'
-                              : 'hover:bg-slate-50'
+                              ? 'bg-[#17243D] hover:bg-[#1E2E4D]'
+                              : 'hover:bg-[#17243D]/70'
                           }`}
                         >
-                          <td className="py-2.5 pl-5 pr-2 text-slate-400">{idx + 1}</td>
-                          <td className="py-2.5 px-2 font-semibold text-slate-900">{cand.san}</td>
-                          <td className="py-2.5 px-2 text-right font-semibold text-slate-900">
+                          <td className="py-2.5 pl-5 pr-2 text-[#B4C0D4]">{idx + 1}</td>
+                          <td
+                            className={`py-2.5 px-2 font-semibold ${
+                              idx === 0 ? 'text-[#E5B84B]' : 'text-[#F2F5FA]'
+                            }`}
+                          >
+                            {cand.san}
+                          </td>
+                          <td className="py-2.5 px-2 text-right font-semibold text-[#F2F5FA]">
                             {formatScore(cand)}
                           </td>
-                          <td className="py-2.5 px-2 text-right text-slate-500">
+                          <td className="py-2.5 px-2 text-right text-[#B4C0D4]">
                             {idx === 0 ? 'best' : `-${delta} cp`}
                           </td>
-                          <td className="py-2.5 px-2 text-slate-600 max-w-[200px] truncate">
+                          <td className="py-2.5 px-2 text-[#B4C0D4] max-w-[200px] truncate">
                             {cand.pvSan.join(' ')}
                           </td>
-                          <td className="py-2.5 pl-2 pr-5 text-right text-slate-500 whitespace-nowrap">
+                          <td className="py-2.5 pl-2 pr-5 text-right text-[#B4C0D4] whitespace-nowrap">
                             {formatCp(t.material)}/{formatCp(t.pieceSquare)}/{formatCp(t.mobility)}/
                             {formatCp(t.pawnStructure)}/{formatCp(t.kingSafety)}/
                             {formatCp(t.fileControl)}

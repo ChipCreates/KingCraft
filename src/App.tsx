@@ -3,38 +3,121 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
-import { History, Settings } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  BookOpen,
+  GraduationCap,
+  History,
+  Lightbulb,
+  Maximize2,
+  Minimize2,
+  Settings,
+  Swords,
+  Terminal,
+} from 'lucide-react';
 import { CliRunnerView } from './components/CliRunnerView';
 import { EngineLabView } from './components/EngineLabView';
 import { HistoricGamesView } from './components/HistoricGamesView';
 import { PlayBoardView } from './components/PlayBoardView';
 import { RustSourceView } from './components/RustSourceView';
-import { SettingsDrawer } from './components/SettingsDrawer';
+import { SettingsView } from './components/SettingsDrawer';
 import { TutorView } from './components/TutorView';
-import { WORKSPACE_FILES } from './engine/rustFiles';
 import { SettingsProvider } from './engine/settings';
 
-type Tab = 'play' | 'historic' | 'tutor' | 'lab' | 'source';
-type LabSubTab = 'engine' | 'cli';
+type Tab = 'play' | 'historic' | 'tutor' | 'lab' | 'settings';
+type LabSubTab = 'engine' | 'cli' | 'source';
 
-const NAV_ITEMS: [Tab, string][] = [
-  ['play', 'Play'],
-  ['historic', 'Historic Games'],
-  ['tutor', 'Tutor'],
-  ['lab', 'Lab & CLI'],
-  ['source', 'Rust Source'],
-];
+const CONTEXT_TIPS: Record<Tab, string> = {
+  play: 'Tip: Toggle Arrows below the board or step through moves with ← / →',
+  historic: 'Tip: Switch to Guess Move to test your tactical calculation on classic games',
+  tutor: 'Tip: Confidence calibration builds intuition for when to calculate deeper',
+  lab: 'Tip: Hover candidate moves in Engine Lab to inspect separated evaluation terms',
+  settings: 'Sovereign offline mode · All preferences and games stay on this device',
+};
+
+function CoastalTwilightBackdrop() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1440 160"
+      preserveAspectRatio="xMaxYMid slice"
+      className="absolute inset-0 w-full h-full pointer-events-none select-none opacity-85"
+    >
+      <defs>
+        <linearGradient id="kc-sky" x1="0" y1="0" x2="1" y2="0.4">
+          <stop offset="0%" stopColor="#080D18" />
+          <stop offset="45%" stopColor="#0E1A30" />
+          <stop offset="78%" stopColor="#1B3054" />
+          <stop offset="100%" stopColor="#263D62" />
+        </linearGradient>
+        <radialGradient id="kc-moon-glow" cx="84%" cy="34%" r="36%">
+          <stop offset="0%" stopColor="#E5B84B" stopOpacity="0.34" />
+          <stop offset="42%" stopColor="#9BB4D8" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="#080D18" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="kc-sea" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#080D18" />
+          <stop offset="60%" stopColor="#10203B" />
+          <stop offset="100%" stopColor="#193052" />
+        </linearGradient>
+      </defs>
+      <rect width="1440" height="160" fill="url(#kc-sky)" />
+      <rect width="1440" height="160" fill="url(#kc-moon-glow)" />
+      {/* Subtle twilight stars on upper right */}
+      <circle cx="960" cy="24" r="1.1" fill="#F2F5FA" fillOpacity="0.5" />
+      <circle cx="1045" cy="18" r="1.4" fill="#FFF0C7" fillOpacity="0.65" />
+      <circle cx="1125" cy="36" r="1" fill="#F2F5FA" fillOpacity="0.4" />
+      <circle cx="1290" cy="22" r="1.2" fill="#FFF0C7" fillOpacity="0.55" />
+      <circle cx="1370" cy="38" r="1" fill="#F2F5FA" fillOpacity="0.45" />
+      {/* Soft twilight moon */}
+      <circle cx="1212" cy="48" r="16" fill="#FFF0C7" fillOpacity="0.16" />
+      <circle cx="1212" cy="48" r="9.5" fill="#F7DF9C" fillOpacity="0.6" />
+      {/* Distant coastal headland silhouette */}
+      <path
+        d="M520 112 Q680 96 840 105 T1140 94 Q1290 88 1440 100 L1440 160 L520 160 Z"
+        fill="#0D192D"
+      />
+      <path
+        d="M780 118 Q960 104 1140 114 T1440 106 L1440 160 L780 160 Z"
+        fill="url(#kc-sea)"
+      />
+      {/* Warm gold moonlight shimmer on coastal water */}
+      <line x1="1172" y1="120" x2="1252" y2="120" stroke="#E5B84B" strokeOpacity="0.34" strokeWidth="1.5" strokeLinecap="round" />
+      <line x1="1186" y1="128" x2="1238" y2="128" stroke="#E5B84B" strokeOpacity="0.24" strokeWidth="1.2" strokeLinecap="round" />
+      <line x1="1196" y1="136" x2="1228" y2="136" stroke="#E5B84B" strokeOpacity="0.18" strokeWidth="1" strokeLinecap="round" />
+      {/* Left readability scrim */}
+      <rect width="1440" height="160" fill="url(#kc-sky)" fillOpacity="0.18" />
+    </svg>
+  );
+}
 
 function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>('play');
   const [labSubTab, setLabSubTab] = useState<LabSubTab>('engine');
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
   const [archiveVersion, setArchiveVersion] = useState(0);
   const [profileVersion, setProfileVersion] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const hasMoveHistory = activeTab === 'play' || activeTab === 'historic';
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Fullscreen may be blocked in embedded previews; fail silently.
+    }
+  };
 
   const handleSelectTab = (tab: Tab) => {
     setActiveTab(tab);
@@ -42,49 +125,53 @@ function AppShell() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F8FA] text-[#0F172A]">
-      {/* Strict 3-zone Top Bar Contract (5 single-line nav links + utility icons) */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
+    <div className="min-h-screen flex flex-col bg-[#0B1220] text-[#F2F5FA]">
+      {/* Atmospheric Royal Navy Coastal Twilight Header */}
+      <header className="relative overflow-hidden bg-[#080D18] border-b border-[#2B3B59] shrink-0">
+        <CoastalTwilightBackdrop />
+        <div
+          className="absolute inset-0 bg-gradient-to-r from-[#080D18] via-[#080D18]/80 to-[#080D18]/25 pointer-events-none"
+          aria-hidden="true"
+        />
+
+        {/* Brand & Utility Actions Row */}
+        <div className="relative z-10 max-w-[1280px] mx-auto px-4 lg:px-6 pt-3 pb-2.5 lg:pt-4 lg:pb-3 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => handleSelectTab('play')}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-2.5 lg:gap-3 text-left group cursor-pointer"
           >
-            KingCraft
+            <div className="w-9 h-9 lg:w-11 lg:h-11 rounded-lg bg-[#E5B84B]/15 border border-[#E5B84B]/50 flex items-center justify-center shrink-0">
+              <svg
+                className="w-5 h-5 lg:w-7 lg:h-7 text-[#E5B84B]"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2h14v2H5v-2z" />
+              </svg>
+            </div>
+            <div className="flex flex-col">
+              <span className="font-display text-[26px] lg:text-[34px] leading-none text-[#F2F5FA] tracking-tight">
+                KingCraft
+              </span>
+              <span className="text-xs font-semibold text-[#E5B84B] mt-0.5">
+                Play · Learn · Enjoy
+              </span>
+            </div>
           </button>
 
-          <nav className="flex items-center gap-4 sm:gap-6 overflow-x-auto text-sm font-medium">
-            {NAV_ITEMS.map(([id, label]) => {
-              const active = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => handleSelectTab(id)}
-                  className={`py-1 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
-                    active
-                      ? 'border-[#14532D] text-slate-900'
-                      : 'border-transparent text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {hasMoveHistory && (
               <button
                 type="button"
                 onClick={() => setMobileHistoryOpen((prev) => !prev)}
                 aria-label="Toggle move history"
                 title="Move history"
-                className={`lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-md border transition-colors cursor-pointer ${
+                className={`lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border transition-colors cursor-pointer ${
                   mobileHistoryOpen
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bg-[#E5B84B] text-[#1E1404] border-[#9C6D16]'
+                    : 'bg-[#17243D]/90 border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D]'
                 }`}
               >
                 <History className="w-4 h-4" />
@@ -93,46 +180,93 @@ function AppShell() {
 
             <button
               type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="Open settings"
+              onClick={() => handleSelectTab(activeTab === 'settings' ? 'play' : 'settings')}
+              aria-label="Settings"
               title="Settings"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
+              className={`inline-flex items-center justify-center w-10 h-10 rounded-lg border transition-colors cursor-pointer ${
+                activeTab === 'settings'
+                  ? 'bg-[#E5B84B] text-[#1E1404] border-[#9C6D16]'
+                  : 'bg-[#17243D]/90 border-[#2B3B59] text-[#B4C0D4] hover:text-[#F2F5FA] hover:bg-[#1E2E4D]'
+              }`}
             >
               <Settings className="w-4 h-4" />
             </button>
           </div>
         </div>
+
+        {/* Desktop Folder-Style Primary Tabs (4 working workspaces) */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden lg:grid relative z-10 max-w-[1280px] mx-auto px-6 grid-cols-4 gap-2"
+        >
+          {(
+            [
+              { id: 'play', label: 'Play', Icon: Swords },
+              { id: 'historic', label: 'Historic Games', Icon: BookOpen },
+              { id: 'tutor', label: 'Learn', Icon: GraduationCap },
+              { id: 'lab', label: 'Engine Lab', Icon: Terminal },
+            ] as const
+          ).map(({ id, label, Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => handleSelectTab(id)}
+                className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-t-lg border-t border-x transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-[#111B2E]/95 border-[#E5B84B]/60 border-b-2 border-b-[#E5B84B] text-[#E5B84B]'
+                    : 'bg-[#080D18]/75 border-[#2B3B59]/60 text-[#B4C0D4] hover:text-[#F2F5FA] hover:bg-[#111B2E]/60'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="text-sm font-semibold">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Mobile Segmented Folder Tabs (Play | Learn | Historic) */}
+        <nav
+          aria-label="Game modes"
+          className="lg:hidden relative z-10 px-2 grid grid-cols-3 gap-1"
+        >
+          {(
+            [
+              { id: 'play', label: 'Play', Icon: Swords },
+              { id: 'tutor', label: 'Learn', Icon: GraduationCap },
+              { id: 'historic', label: 'Historic', Icon: BookOpen },
+            ] as const
+          ).map(({ id, label, Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => handleSelectTab(id)}
+                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-t-lg border-t border-x transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-[#111B2E]/95 border-[#E5B84B]/60 border-b-2 border-b-[#E5B84B] text-[#E5B84B]'
+                    : 'bg-[#080D18]/75 border-[#2B3B59]/60 text-[#B4C0D4]'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="text-xs font-semibold">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
-      {/* Main content */}
-      <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-7 space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="text-xs text-slate-500 mb-1">
-              Offline-first Sovereign Chess &amp; Tutor · MIT / CC BY-SA 4.0
-            </div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 [text-wrap:balance]">
-              {activeTab === 'play' && 'Play Offline & Read Your Opponent’s Plan'}
-              {activeTab === 'historic' && 'Famous Games from Chess History'}
-              {activeTab === 'tutor' && 'Chess Tutor — Four-Stage Core Curriculum'}
-              {activeTab === 'lab' &&
-                (labSubTab === 'engine'
-                  ? 'Stateless Search & Separated Evaluation Lab'
-                  : 'Command-Line Verification, Plan Audit & Self-Play')}
-              {activeTab === 'source' && 'Rust Workspace Source & Architecture'}
-            </h1>
-          </div>
-
-          <div className="text-xs text-slate-500 tabular-nums">
-            {WORKSPACE_FILES.length} workspace files · Zero network calls · Zero accounts
-          </div>
-        </div>
-
+      {/* Main Content Stage */}
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-2.5 sm:px-4 lg:px-6 pt-3 pb-20 lg:py-4">
         {activeTab === 'play' && (
           <PlayBoardView
             mobileHistoryOpen={mobileHistoryOpen}
             onCloseMobileHistory={() => setMobileHistoryOpen(false)}
-            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenSettings={() => handleSelectTab('settings')}
             archiveVersion={archiveVersion}
           />
         )}
@@ -146,50 +280,118 @@ function AppShell() {
 
         {activeTab === 'tutor' && (
           <TutorView
-            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenSettings={() => handleSelectTab('settings')}
             profileVersion={profileVersion}
           />
         )}
 
         {activeTab === 'lab' && (
-          <div className="space-y-5">
-            <div className="inline-flex items-center p-1 bg-white border border-slate-200 rounded-md">
-              <button
-                type="button"
-                onClick={() => setLabSubTab('engine')}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
-                  labSubTab === 'engine'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Engine Lab
-              </button>
-              <button
-                type="button"
-                onClick={() => setLabSubTab('cli')}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
-                  labSubTab === 'cli'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                CLI Runner
-              </button>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#111B2E] border border-[#2B3B59] rounded-xl px-4 py-3">
+              <div className="inline-flex items-center p-1 bg-[#080D18] border border-[#2B3B59] rounded-lg gap-1">
+                {(
+                  [
+                    ['engine', 'Engine Lab'],
+                    ['cli', 'CLI Runner'],
+                    ['source', 'Rust Source'],
+                  ] as [LabSubTab, string][]
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setLabSubTab(id)}
+                    className={`px-3.5 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap cursor-pointer ${
+                      labSubTab === id
+                        ? 'bg-[#E5B84B] text-[#1E1404]'
+                        : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-xs text-[#B4C0D4]">
+                Clean-room Rust &amp; TypeScript verification workbench · MIT License
+              </span>
             </div>
-            {labSubTab === 'engine' ? <EngineLabView /> : <CliRunnerView />}
+
+            {labSubTab === 'engine' && <EngineLabView />}
+            {labSubTab === 'cli' && <CliRunnerView />}
+            {labSubTab === 'source' && <RustSourceView />}
           </div>
         )}
 
-        {activeTab === 'source' && <RustSourceView />}
+        {activeTab === 'settings' && (
+          <SettingsView
+            onNavigate={(target) => handleSelectTab(target)}
+            onGamesArchiveCleared={() => setArchiveVersion((v) => v + 1)}
+            onProfileImported={() => setProfileVersion((v) => v + 1)}
+          />
+        )}
       </main>
 
-      <SettingsDrawer
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        onGamesArchiveCleared={() => setArchiveVersion((v) => v + 1)}
-        onProfileImported={() => setProfileVersion((v) => v + 1)}
-      />
+      {/* Desktop Footer Bar */}
+      <footer className="hidden lg:block bg-[#080D18] border-t border-[#2B3B59] shrink-0">
+        <div className="max-w-[1280px] mx-auto px-6 py-2.5 flex items-center justify-between gap-4">
+          <div className="text-xs font-semibold text-[#B4C0D4]">
+            KingCraft · Offline MIT Chess &amp; Tutor
+          </div>
+
+          <div className="flex items-center gap-1.5 text-xs text-[#B4C0D4]">
+            <Lightbulb className="w-3.5 h-3.5 text-[#E5B84B] shrink-0" />
+            <span>{CONTEXT_TIPS[activeTab]}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B4C0D4] hover:text-[#F2F5FA] transition-colors cursor-pointer"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5" />
+                Exit Fullscreen
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5" />
+                Fullscreen
+              </>
+            )}
+          </button>
+        </div>
+      </footer>
+
+      {/* Mobile Fixed Bottom Navigation Bar (4 Tabs) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 h-14 bg-[#080D18] border-t border-[#2B3B59] grid grid-cols-4 z-30"
+      >
+        {(
+          [
+            { id: 'play', label: 'Play', Icon: Swords },
+            { id: 'historic', label: 'Historic', Icon: BookOpen },
+            { id: 'tutor', label: 'Learn', Icon: GraduationCap },
+            { id: 'settings', label: 'Settings', Icon: Settings },
+          ] as const
+        ).map(({ id, label, Icon }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              onClick={() => handleSelectTab(id)}
+              className={`flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+                active ? 'text-[#E5B84B]' : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span className="text-[11px] font-semibold leading-none">{label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

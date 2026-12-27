@@ -6,7 +6,9 @@ import {
   Download,
   Flag,
   Lightbulb,
-  RotateCcw,
+  List,
+  Monitor,
+  Play,
   SlidersHorizontal,
   Undo2,
 } from 'lucide-react';
@@ -65,7 +67,7 @@ import {
   TutorProfile,
 } from '../engine/tutorStore';
 import type { WorkerRequest, WorkerResponse } from '../engine/engine.worker';
-import { ChessBoard } from './ChessBoard';
+import { BoardArrow, ChessBoard } from './ChessBoard';
 import { MoveHistoryEntry, MoveHistorySidebar } from './MoveHistorySidebar';
 import { PlanReviewPanel } from './PlanReviewPanel';
 
@@ -188,12 +190,15 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
   const [lastMoveEvalNote, setLastMoveEvalNote] = useState<string | null>(null);
   const [tutorProfile, setTutorProfile] = useState<TutorProfile>(() => loadTutorProfile());
 
-  // Offline saved games
+  // Offline saved games & UI state
   const [savedGames, setSavedGames] = useState<SavedGameRecord[]>(() => loadSavedGames());
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [sidebarTab, setSidebarTab] = useState<'moves' | 'review' | 'saved'>('moves');
+  const [showBoardArrows, setShowBoardArrows] = useState<boolean>(true);
+  const [whiteClockSec, setWhiteClockSec] = useState<number>(900);
+  const [blackClockSec, setBlackClockSec] = useState<number>(900);
 
-  // Sync saved games list whenever cleared from Settings drawer
+  // Sync saved games list whenever cleared from Settings
   useEffect(() => {
     setSavedGames(loadSavedGames());
   }, [archiveVersion]);
@@ -228,6 +233,20 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
   const liveLegalMoves = useMemo(() => legalMoves(livePosition), [livePosition]);
   const isPlayerTurn = phase === 'PLAYING' && livePosition.sideToMove === playerColor;
   const captured = useMemo(() => computeCapturedAndMaterial(displayedPosition), [displayedPosition]);
+
+  // Soft 15-minute clock ticking during active play once at least one move is made
+  useEffect(() => {
+    if (phase !== 'PLAYING' || history.length === 0) return;
+    const activeSide = livePosition.sideToMove;
+    const timer = window.setInterval(() => {
+      if (activeSide === 'w') {
+        setWhiteClockSec((s) => Math.max(0, s - 1));
+      } else {
+        setBlackClockSec((s) => Math.max(0, s - 1));
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [phase, history.length, livePosition.sideToMove]);
 
   const planLog = useMemo(
     () =>
@@ -504,6 +523,8 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
     setOutcome(null);
     setPhase('PLAYING');
     setSidebarTab('moves');
+    setWhiteClockSec(900);
+    setBlackClockSec(900);
   };
 
   const commitPlayerMove = (mv: Move) => {
@@ -782,49 +803,60 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const topSideColor: Color = flipped ? 'w' : 'b';
-  const bottomSideColor: Color = flipped ? 'b' : 'w';
-  const renderPlayerStrip = (side: Color) => {
-    const isBot = side !== playerColor;
-    const label = isBot
-      ? `KingCraft · ${activeLevel.name} (~${activeLevel.estimatedElo})`
-      : `You (${side === 'w' ? 'White' : 'Black'})`;
-    const isTurn = phase === 'PLAYING' && livePosition.sideToMove === side && isViewingLive;
-    const caps = side === 'w' ? captured.capturedByWhite : captured.capturedByBlack;
-    const matDiff = side === 'w' ? captured.whiteAdvantagePawns : -captured.whiteAdvantagePawns;
-
-    return (
-      <div className="flex items-center justify-between gap-4 py-2 px-1">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span
-            className={`w-3.5 h-3.5 rounded-xs border shrink-0 ${
-              side === 'w' ? 'bg-white border-slate-400' : 'bg-slate-900 border-slate-900'
-            }`}
-            aria-hidden="true"
-          />
-          <span className="text-sm font-semibold text-slate-900 truncate">{label}</span>
-          {isTurn && (
-            <span className="text-xs font-medium text-[#14532D] whitespace-nowrap">
-              {isBot && botThinking ? 'Thinking...' : 'To move'}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5 text-sm text-slate-600 font-mono tabular-nums shrink-0">
-          <span className="tracking-tighter leading-none">
-            {caps.map((k, idx) => (
-              <span key={idx}>{CAPTURE_GLYPHS[k]}</span>
-            ))}
-          </span>
-          {matDiff > 0 && (
-            <span className="text-xs font-semibold text-slate-700 ml-1">+{matDiff}</span>
-          )}
-        </div>
-      </div>
-    );
+  const formatClock = (sec: number): string => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
+  const boardArrows = useMemo<BoardArrow[]>(() => {
+    if (!showBoardArrows) return [];
+    const list: BoardArrow[] = [];
+    if (displayedLastMove) {
+      list.push({
+        from: displayedLastMove.from,
+        to: displayedLastMove.to,
+        kind: displayedPosition.sideToMove === playerColor ? 'threat' : 'gold',
+      });
+    }
+    if (isViewingLive && activeHint) {
+      list.push({
+        from: activeHint.mv.from,
+        to: activeHint.mv.to,
+        kind: 'gold',
+      });
+    }
+    return list;
+  }, [showBoardArrows, displayedLastMove, displayedPosition.sideToMove, playerColor, isViewingLive, activeHint]);
+
+  const whiteClockPct = Math.round((whiteClockSec / 900) * 100);
+  const blackClockPct = Math.round((blackClockSec / 900) * 100);
+  const userClockSec = playerColor === 'w' ? whiteClockSec : blackClockSec;
+  const botClockSec = playerColor === 'w' ? blackClockSec : whiteClockSec;
+  const userClockPct = playerColor === 'w' ? whiteClockPct : blackClockPct;
+  const botClockPct = playerColor === 'w' ? blackClockPct : whiteClockPct;
+  const userCaps = playerColor === 'w' ? captured.capturedByWhite : captured.capturedByBlack;
+  const botCaps = playerColor === 'w' ? captured.capturedByBlack : captured.capturedByWhite;
+  const userMatDiff =
+    playerColor === 'w' ? captured.whiteAdvantagePawns : -captured.whiteAdvantagePawns;
+  const botMatDiff = -userMatDiff;
+
+  const recentMovePairs = useMemo(() => {
+    const pairs: { num: number; white: string; black?: string }[] = [];
+    for (let i = 0; i < history.length; i += 2) {
+      pairs.push({
+        num: i / 2 + 1,
+        white: history[i].san,
+        black: history[i + 1]?.san,
+      });
+    }
+    return pairs.slice(-2);
+  }, [history]);
+
+  const latestMoveEntry = history.length > 0 ? history[history.length - 1] : null;
+
   const sidebarTabsNode = (
-    <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md">
+    <div className="flex items-center gap-1 p-1 bg-[#080D18] border border-[#2B3B59] rounded-md">
       {(
         [
           ['moves', 'Moves'],
@@ -836,10 +868,10 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
           key={id}
           type="button"
           onClick={() => setSidebarTab(id)}
-          className={`flex-1 px-2.5 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`flex-1 px-2 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             sidebarTab === id
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-[#E5B84B] text-[#1E1404]'
+              : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
           }`}
         >
           {label}
@@ -865,13 +897,13 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
       />
     ) : sidebarTab === 'saved' ? (
       <div className="p-4 space-y-3">
-        <p className="text-xs text-slate-500 leading-relaxed">
+        <p className="text-xs text-[#B4C0D4] leading-relaxed">
           Finished games stay offline on your device alongside their plan confession logs. Manage
           backups or clear storage in Settings.
         </p>
 
         {savedGames.length === 0 ? (
-          <div className="p-6 border border-dashed border-slate-200 rounded-md text-center text-xs text-slate-500">
+          <div className="p-5 border border-dashed border-[#2B3B59] rounded-md text-center text-xs text-[#B4C0D4]">
             No finished games saved yet. Complete or resign a game to archive it locally.
           </div>
         ) : (
@@ -879,13 +911,13 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
             {savedGames.map((g) => (
               <div
                 key={g.id}
-                className="p-3 border border-slate-200 rounded-md flex items-center justify-between gap-2"
+                className="p-3 bg-[#080D18] border border-[#2B3B59] rounded-md flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-slate-900 truncate">
+                  <div className="text-xs font-semibold text-[#F2F5FA] truncate">
                     vs. {g.levelName} · {g.result}
                   </div>
-                  <div className="text-[11px] text-slate-500 tabular-nums mt-0.5">
+                  <div className="text-[11px] text-[#B4C0D4] font-mono tabular-nums mt-0.5">
                     {g.termination} · {g.plies} plies · Seed {g.seed}
                   </div>
                 </div>
@@ -894,7 +926,7 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleLoadSavedGameForReview(g)}
-                      className="px-2.5 py-1.5 text-[11px] font-medium text-[#14532D] border border-slate-200 rounded hover:bg-emerald-50/50 whitespace-nowrap cursor-pointer"
+                      className="px-2 py-1 text-[11px] font-semibold text-[#E5B84B] bg-[#17243D] border border-[#2B3B59] rounded hover:border-[#E5B84B] whitespace-nowrap cursor-pointer"
                     >
                       Review
                     </button>
@@ -902,11 +934,11 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => copyPgn(g.id, g.pgn)}
-                    className="p-1.5 text-slate-600 hover:text-slate-900 border border-slate-200 rounded hover:bg-slate-50 cursor-pointer"
+                    className="p-1.5 text-[#B4C0D4] hover:text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded cursor-pointer"
                     aria-label="Copy PGN"
                   >
                     {copiedId === g.id ? (
-                      <Check className="w-3.5 h-3.5 text-[#14532D]" />
+                      <Check className="w-3.5 h-3.5 text-[#8BC38A]" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
@@ -914,7 +946,7 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => downloadPgn(g.pgn, `kingcraft-${g.levelId}-${g.seed}.pgn`)}
-                    className="p-1.5 text-slate-600 hover:text-slate-900 border border-slate-200 rounded hover:bg-slate-50 cursor-pointer"
+                    className="p-1.5 text-[#B4C0D4] hover:text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded cursor-pointer"
                     aria-label="Download PGN"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -928,33 +960,200 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
     ) : undefined;
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 items-start">
-      {/* Main column: Focal Tournament Board */}
-      <div className="flex-1 min-w-0 w-full space-y-4">
+    <div className="flex flex-col lg:flex-row gap-4 xl:gap-5 items-start">
+      {/* Desktop Left Sidebar: Clocks & Game Controls (matches Stitch Royal Navy Play Desktop) */}
+      <aside
+        aria-label="Clocks and game controls"
+        className="hidden lg:flex flex-col gap-3 w-[224px] xl:w-[238px] shrink-0"
+      >
+        {/* Player Clock Card */}
+        <div
+          className={`bg-[#111B2E] border rounded-xl p-3.5 flex flex-col gap-2 transition-colors ${
+            phase === 'PLAYING' && livePosition.sideToMove === playerColor
+              ? 'border-[#E5B84B]'
+              : 'border-[#2B3B59]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`w-3.5 h-3.5 rounded-full border shrink-0 ${
+                  playerColor === 'w'
+                    ? 'bg-[#F2F5FA] border-[#647696]'
+                    : 'bg-[#080D18] border-[#647696]'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="text-sm font-semibold text-[#F2F5FA] truncate">
+                You ({playerColor === 'w' ? 'White' : 'Black'})
+              </span>
+            </div>
+            {userMatDiff > 0 && (
+              <span className="text-xs font-mono font-semibold text-[#E5B84B] tabular-nums">
+                +{userMatDiff}
+              </span>
+            )}
+          </div>
+          <div className="text-center py-0.5">
+            <span className="font-mono text-2xl font-medium tabular-nums text-[#F2F5FA]">
+              {formatClock(userClockSec)}
+            </span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-[#25385C] overflow-hidden">
+            <div
+              className="h-full bg-[#E5B84B] rounded-full transition-all duration-300"
+              style={{ width: `${userClockPct}%` }}
+            />
+          </div>
+          {userCaps.length > 0 && (
+            <div className="text-xs text-[#B4C0D4] tracking-tighter leading-none truncate">
+              {userCaps.map((k, idx) => (
+                <span key={idx}>{CAPTURE_GLYPHS[k]}</span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Opponent Clock Card */}
+        <div
+          className={`bg-[#111B2E] border rounded-xl p-3.5 flex flex-col gap-2 transition-colors ${
+            phase === 'PLAYING' && livePosition.sideToMove !== playerColor
+              ? 'border-[#E5B84B]'
+              : 'border-[#2B3B59]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`w-3.5 h-3.5 rounded-full border shrink-0 ${
+                  playerColor === 'w'
+                    ? 'bg-[#080D18] border-[#647696]'
+                    : 'bg-[#F2F5FA] border-[#647696]'
+                }`}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-[#F2F5FA] leading-tight truncate">
+                  Computer
+                </div>
+                <div className="text-[11px] font-mono text-[#B4C0D4] tabular-nums truncate">
+                  {activeLevel.name} (~{activeLevel.estimatedElo})
+                </div>
+              </div>
+            </div>
+            {botMatDiff > 0 && (
+              <span className="text-xs font-mono font-semibold text-[#E5B84B] tabular-nums">
+                +{botMatDiff}
+              </span>
+            )}
+          </div>
+          <div className="text-center py-0.5">
+            <span className="font-mono text-2xl font-medium tabular-nums text-[#B4C0D4]">
+              {botThinking ? '···' : formatClock(botClockSec)}
+            </span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-[#25385C] overflow-hidden">
+            <div
+              className="h-full bg-[#9BB4D8] rounded-full transition-all duration-300"
+              style={{ width: `${botClockPct}%` }}
+            />
+          </div>
+          {botCaps.length > 0 && (
+            <div className="text-xs text-[#B4C0D4] tracking-tighter leading-none truncate">
+              {botCaps.map((k, idx) => (
+                <span key={idx}>{CAPTURE_GLYPHS[k]}</span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Game Controls Card */}
+        <div className="bg-[#111B2E] border border-[#2B3B59] rounded-xl p-3.5 flex flex-col gap-2">
+          <h2 className="text-sm font-semibold text-[#F2F5FA] pb-1.5 border-b border-[#2B3B59]">
+            Game Controls
+          </h2>
+
+          <button
+            type="button"
+            onClick={() => startNewGame()}
+            className="w-full px-3 py-2.5 rounded-lg bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] hover:bg-[#EFC663] flex items-center gap-2.5 text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <Play className="w-4 h-4 fill-current shrink-0" />
+            New Game
+          </button>
+
+          <button
+            type="button"
+            onClick={handleTakeBack}
+            disabled={history.length === 0}
+            className="w-full px-3 py-2 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <Undo2 className="w-4 h-4 text-[#B4C0D4] shrink-0" />
+            Take Back
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRequestHint}
+            disabled={!isPlayerTurn || botThinking || hintLoading}
+            className="w-full px-3 py-2 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <Lightbulb className="w-4 h-4 text-[#E5B84B] shrink-0" />
+            {hintLoading ? 'Checking...' : 'Hint'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResign}
+            disabled={phase !== 'PLAYING'}
+            className="w-full px-3 py-2 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] hover:text-[#FFB4AB] disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <Flag className="w-4 h-4 text-[#B4C0D4] shrink-0" />
+            Resign
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFlipped((f) => !f)}
+            className="w-full px-3 py-2 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] flex items-center gap-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <ArrowUpDown className="w-4 h-4 text-[#B4C0D4] shrink-0" />
+            Flip Board
+          </button>
+        </div>
+
+        {/* Quiet Editorial Motto */}
+        <div className="pt-2 px-2 flex flex-col items-center text-center gap-2">
+          <span className="w-10 h-px bg-[#E5B84B]/50" aria-hidden="true" />
+          <p className="text-xs text-[#B4C0D4] italic">
+            Good moves build a greater game.
+          </p>
+        </div>
+      </aside>
+
+      {/* Center Column: Dominant Walnut-Framed Board + Mobile Strip & Rail */}
+      <div className="flex-1 min-w-0 w-full flex flex-col items-center gap-3">
+        {/* Game Over Banner */}
         {outcome && (
-          <div className="bg-white border border-slate-300 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="w-full max-w-[600px] bg-[#111B2E] border border-[#E5B84B] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-xs text-slate-500 tabular-nums">
+              <div className="text-xs font-mono text-[#E5B84B] tabular-nums">
                 Game complete · {outcome.result} · {history.length} plies · Seed {activeSeed}
               </div>
-              <h2 className="font-display text-lg font-bold text-slate-900 mt-0.5">
-                {outcome.headline}
-              </h2>
+              <h2 className="font-display text-lg text-[#F2F5FA] mt-0.5">{outcome.headline}</h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setSidebarTab('review');
-                }}
-                className="px-3 py-2 text-xs font-medium text-slate-800 border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                onClick={() => setSidebarTab('review')}
+                className="px-3 py-2 text-xs font-semibold text-[#F2F5FA] bg-[#17243D] border border-[#2B3B59] rounded-lg hover:bg-[#1E2E4D] whitespace-nowrap cursor-pointer"
               >
-                Open Plan Review
+                Plan Review
               </button>
               <button
                 type="button"
                 onClick={() => startNewGame(Math.floor(Math.random() * 900_000) + 100_000)}
-                className="px-4 py-2 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-[#1E1404] bg-[#E5B84B] border border-[#9C6D16] rounded-lg hover:bg-[#EFC663] whitespace-nowrap cursor-pointer"
               >
                 Play Again
               </button>
@@ -962,182 +1161,303 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
           </div>
         )}
 
-        <section className="bg-white border border-slate-200 rounded-lg p-5">
-          <div className="max-w-[560px] mx-auto">
-            {renderPlayerStrip(topSideColor)}
+        {/* Mobile-Only Dual Players & Clocks Strip (matches Stitch Royal Navy Mobile) */}
+        <section
+          aria-label="Players and clocks"
+          className="lg:hidden w-full grid grid-cols-[1fr_auto_auto_1fr] items-center gap-1.5 bg-[#111B2E] border border-[#2B3B59] rounded-xl px-2.5 py-2"
+        >
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className={`w-5 h-5 rounded-full border shrink-0 flex items-center justify-center text-[10px] ${
+                playerColor === 'w'
+                  ? 'bg-[#F2F5FA] text-[#191C19] border-[#647696]'
+                  : 'bg-[#080D18] text-[#F2F5FA] border-[#647696]'
+              }`}
+              aria-hidden="true"
+            >
+              ♟
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#F2F5FA] leading-tight truncate">
+                You ({playerColor === 'w' ? 'White' : 'Black'})
+              </p>
+              <p className="font-mono text-[11px] tabular-nums text-[#B4C0D4] truncate">
+                {userMatDiff > 0 ? `+${userMatDiff}` : `Seed ${activeSeed}`}
+              </p>
+            </div>
+          </div>
 
-            <div className="relative my-1">
-              <ChessBoard
-                position={displayedPosition}
-                legalMoves={isViewingLive && isPlayerTurn ? liveLegalMoves : []}
-                selectedSquare={isViewingLive ? selectedSquare : null}
-                lastMove={displayedLastMove}
-                highlightMove={isViewingLive ? activeHint?.mv ?? null : null}
-                flipped={flipped}
-                onSquareClick={handleSquareClick}
-                interactive={isViewingLive && isPlayerTurn && !botThinking}
-                maxWidthClass="max-w-[560px]"
-              />
+          <div
+            className={`px-2 py-1 rounded text-center border ${
+              phase === 'PLAYING' && livePosition.sideToMove === playerColor
+                ? 'bg-[#17243D] border-[#E5B84B] text-[#F2F5FA]'
+                : 'bg-[#080D18] border-[#2B3B59] text-[#B4C0D4]'
+            }`}
+          >
+            <span className="font-mono text-xs font-semibold tabular-nums leading-none">
+              {formatClock(userClockSec)}
+            </span>
+          </div>
 
-              {pendingPromo && (
-                <div className="absolute inset-0 bg-slate-900/45 flex items-center justify-center p-4 rounded-md">
-                  <div className="bg-white border border-slate-200 rounded-lg p-4 w-full max-w-[280px] space-y-3">
-                    <div className="text-sm font-semibold text-slate-900 text-center">
-                      Choose promotion piece
-                    </div>
-                    <div className="grid grid-cols-4 gap-2">
-                      {(
-                        [
-                          ['q', 'Queen', playerColor === 'w' ? '♕' : '♛'],
-                          ['r', 'Rook', playerColor === 'w' ? '♖' : '♜'],
-                          ['b', 'Bishop', playerColor === 'w' ? '♗' : '♝'],
-                          ['n', 'Knight', playerColor === 'w' ? '♘' : '♞'],
-                        ] as const
-                      ).map(([kind, title, glyph]) => (
-                        <button
-                          key={kind}
-                          type="button"
-                          onClick={() => handleChoosePromotion(kind)}
-                          className="flex flex-col items-center justify-center py-2.5 border border-slate-200 rounded-md hover:bg-slate-50 hover:border-[#14532D] transition-colors cursor-pointer"
-                        >
-                          <span className="text-2xl leading-none">{glyph}</span>
-                          <span className="text-[11px] text-slate-600 mt-1">{title}</span>
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPendingPromo(null)}
-                      className="w-full py-1.5 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
+          <div
+            className={`px-2 py-1 rounded text-center border ${
+              phase === 'PLAYING' && livePosition.sideToMove !== playerColor
+                ? 'bg-[#17243D] border-[#E5B84B] text-[#F2F5FA]'
+                : 'bg-[#080D18] border-[#2B3B59] text-[#B4C0D4]'
+            }`}
+          >
+            <span className="font-mono text-xs font-semibold tabular-nums leading-none">
+              {botThinking ? '···' : formatClock(botClockSec)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-end gap-1.5 min-w-0">
+            <div className="min-w-0 text-right">
+              <p className="text-xs font-semibold text-[#F2F5FA] leading-tight truncate">
+                Computer
+              </p>
+              <p className="font-mono text-[11px] tabular-nums text-[#B4C0D4] truncate">
+                ~{activeLevel.estimatedElo}
+              </p>
+            </div>
+            <div className="w-6 h-6 rounded bg-[#1E2E4D] border border-[#2B3B59] flex items-center justify-center shrink-0">
+              <Monitor className="w-3.5 h-3.5 text-[#B4C0D4]" />
+            </div>
+          </div>
+        </section>
+
+        {/* Board Row: On Mobile (< lg), Board + 64px Vertical Action Rail; On Desktop (lg+), Centered Board */}
+        <div className="w-full max-w-[600px] grid grid-cols-[1fr_62px] lg:grid-cols-1 gap-2 items-stretch">
+          <div className="relative flex justify-center">
+            <ChessBoard
+              position={displayedPosition}
+              legalMoves={isViewingLive && isPlayerTurn ? liveLegalMoves : []}
+              selectedSquare={isViewingLive ? selectedSquare : null}
+              lastMove={displayedLastMove}
+              highlightMove={isViewingLive ? activeHint?.mv ?? null : null}
+              arrows={boardArrows}
+              flipped={flipped}
+              onSquareClick={handleSquareClick}
+              interactive={isViewingLive && isPlayerTurn && !botThinking}
+              maxWidthClass="max-w-[560px]"
+            />
+
+            {pendingPromo && (
+              <div className="absolute inset-0 bg-[#080D18]/75 flex items-center justify-center p-4 rounded-xl z-10">
+                <div className="bg-[#111B2E] border border-[#E5B84B] rounded-xl p-4 w-full max-w-[280px] space-y-3">
+                  <div className="text-sm font-semibold text-[#F2F5FA] text-center">
+                    Choose promotion piece
                   </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {(
+                      [
+                        ['q', 'Queen', playerColor === 'w' ? '♕' : '♛'],
+                        ['r', 'Rook', playerColor === 'w' ? '♖' : '♜'],
+                        ['b', 'Bishop', playerColor === 'w' ? '♗' : '♝'],
+                        ['n', 'Knight', playerColor === 'w' ? '♘' : '♞'],
+                      ] as const
+                    ).map(([kind, title, glyph]) => (
+                      <button
+                        key={kind}
+                        type="button"
+                        onClick={() => handleChoosePromotion(kind)}
+                        className="flex flex-col items-center justify-center py-2.5 bg-[#17243D] border border-[#2B3B59] rounded-lg hover:border-[#E5B84B] transition-colors cursor-pointer"
+                      >
+                        <span className="text-2xl leading-none text-[#F2F5FA]">{glyph}</span>
+                        <span className="text-[11px] text-[#B4C0D4] mt-1">{title}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPendingPromo(null)}
+                    className="w-full py-1.5 text-xs text-[#B4C0D4] hover:text-[#F2F5FA] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Mobile Vertical Action Rail (5 buttons matching Stitch Royal Navy Mobile) */}
+          <div className="lg:hidden grid grid-rows-5 gap-1.5">
+            <button
+              type="button"
+              onClick={() => startNewGame()}
+              className="flex flex-col items-center justify-center gap-0.5 px-1 rounded-xl bg-[#E5B84B] text-[#1E1404] border border-[#9C6D16] cursor-pointer"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span className="text-[10px] font-semibold leading-tight text-center">New</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleTakeBack}
+              disabled={history.length === 0}
+              className="flex flex-col items-center justify-center gap-0.5 px-1 rounded-xl bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] disabled:opacity-40 cursor-pointer"
+            >
+              <Undo2 className="w-4 h-4 text-[#B4C0D4]" />
+              <span className="text-[10px] font-medium leading-tight text-center">Undo</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleRequestHint}
+              disabled={!isPlayerTurn || botThinking || hintLoading}
+              className="flex flex-col items-center justify-center gap-0.5 px-1 rounded-xl bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] disabled:opacity-40 cursor-pointer"
+            >
+              <Lightbulb className="w-4 h-4 text-[#E5B84B]" />
+              <span className="text-[10px] font-medium leading-tight text-center">Hint</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleResign}
+              disabled={phase !== 'PLAYING'}
+              className="flex flex-col items-center justify-center gap-0.5 px-1 rounded-xl bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] disabled:opacity-40 cursor-pointer"
+            >
+              <Flag className="w-4 h-4 text-[#B4C0D4]" />
+              <span className="text-[10px] font-medium leading-tight text-center">Resign</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFlipped((f) => !f)}
+              className="flex flex-col items-center justify-center gap-0.5 px-1 rounded-xl bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] cursor-pointer"
+            >
+              <ArrowUpDown className="w-4 h-4 text-[#B4C0D4]" />
+              <span className="text-[10px] font-medium leading-tight text-center">Flip</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Board Strip: Compact Move Preview + Show Arrows Switch + Confidence Bar */}
+        <div className="w-full max-w-[560px] bg-[#111B2E] border border-[#2B3B59] rounded-xl p-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <List className="w-4 h-4 text-[#B4C0D4] shrink-0" />
+              {recentMovePairs.length === 0 ? (
+                <span className="text-xs text-[#B4C0D4]">
+                  {isPlayerTurn ? 'Your move — tap a piece to play.' : 'KingCraft is thinking...'}
+                </span>
+              ) : (
+                <div className="flex items-center gap-2 overflow-x-auto font-mono text-xs tabular-nums">
+                  {recentMovePairs.map((pair, idx) => {
+                    const isLatestPair = idx === recentMovePairs.length - 1;
+                    return (
+                      <span
+                        key={pair.num}
+                        className={
+                          isLatestPair
+                            ? 'px-2 py-0.5 rounded bg-[#17243D] border border-[#E5B84B] text-[#E5B84B] whitespace-nowrap'
+                            : 'text-[#B4C0D4] whitespace-nowrap'
+                        }
+                      >
+                        {pair.num}. {pair.white}
+                        {pair.black ? ` ${pair.black}` : ''}
+                      </span>
+                    );
+                  })}
                 </div>
               )}
             </div>
 
-            {renderPlayerStrip(bottomSideColor)}
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs font-medium text-[#B4C0D4]">Arrows</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showBoardArrows}
+                aria-label="Toggle board analysis arrows"
+                onClick={() => setShowBoardArrows((v) => !v)}
+                className={`w-10 h-5 rounded-full p-0.5 flex items-center transition-colors cursor-pointer ${
+                  showBoardArrows
+                    ? 'bg-[#E5B84B] justify-end'
+                    : 'bg-[#25385C] border border-[#2B3B59] justify-start'
+                }`}
+              >
+                <span
+                  className={`w-4 h-4 rounded-full block ${
+                    showBoardArrows ? 'bg-[#1E1404]' : 'bg-[#B4C0D4]'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
 
-            {/* Clean action toolbar (settings moved to Settings drawer) */}
-            <div className="mt-3 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleTakeBack}
-                  disabled={history.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
-                >
-                  <Undo2 className="w-3.5 h-3.5" />
-                  Take Back
-                </button>
-                <button
-                  type="button"
-                  onClick={handleRequestHint}
-                  disabled={!isPlayerTurn || botThinking || hintLoading}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
-                >
-                  <Lightbulb className="w-3.5 h-3.5" />
-                  {hintLoading ? 'Checking...' : 'Hint'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFlipped((f) => !f)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-                >
-                  <ArrowUpDown className="w-3.5 h-3.5" />
-                  Flip
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                {phase === 'PLAYING' && (
+          {/* Optional live-game move confidence tagger (toggled via Settings) */}
+          {phase === 'PLAYING' && settings.showLiveConfidencePrompt && (
+            <div className="pt-2.5 border-t border-[#2B3B59] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-[#B4C0D4]">Confidence on next move:</span>
+              <div className="flex items-center gap-1 p-0.5 bg-[#080D18] border border-[#2B3B59] rounded">
+                {(
+                  [
+                    [null, 'Off'],
+                    ['low', 'Low'],
+                    ['medium', 'Med'],
+                    ['high', 'High'],
+                  ] as const
+                ).map(([val, label]) => (
                   <button
+                    key={label}
                     type="button"
-                    onClick={handleResign}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-red-700 border border-slate-200 rounded-md hover:bg-red-50/40 whitespace-nowrap cursor-pointer"
+                    onClick={() => setMoveConfidenceTag(val)}
+                    className={`px-2.5 py-1 text-[11px] font-semibold rounded-sm whitespace-nowrap cursor-pointer transition-colors ${
+                      moveConfidenceTag === val
+                        ? 'bg-[#E5B84B] text-[#1E1404]'
+                        : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+                    }`}
                   >
-                    <Flag className="w-3.5 h-3.5" />
-                    Resign
+                    {label}
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => startNewGame()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#14532D] rounded-md hover:bg-[#166534] whitespace-nowrap cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  New Game
-                </button>
+                ))}
               </div>
             </div>
+          )}
 
-            {/* Optional live-game move confidence tagger (toggled via Settings) */}
-            {phase === 'PLAYING' && settings.showLiveConfidencePrompt && (
-              <div className="mt-3 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-slate-600">
-                  Rate confidence on next move:
-                </span>
-                <div className="flex items-center gap-1 p-0.5 bg-slate-100 rounded-md">
-                  {(
-                    [
-                      [null, 'Off'],
-                      ['low', 'Low'],
-                      ['medium', 'Medium'],
-                      ['high', 'High'],
-                    ] as const
-                  ).map(([val, label]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => setMoveConfidenceTag(val)}
-                      className={`px-2.5 py-1 text-[11px] font-medium rounded whitespace-nowrap cursor-pointer ${
-                        moveConfidenceTag === val
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {lastMoveEvalNote && phase === 'PLAYING' && (
-              <div className="mt-2 text-xs text-slate-600 flex items-baseline justify-between gap-2">
-                <span>{lastMoveEvalNote}</span>
-                <button
-                  type="button"
-                  onClick={() => setLastMoveEvalNote(null)}
-                  className="text-slate-400 hover:text-slate-700 shrink-0 cursor-pointer"
-                >
-                  Dismiss
-                </button>
-              </div>
-            )}
-
-            {activeHint && isViewingLive && (
-              <div className="mt-3 pt-3 border-t border-slate-200 flex flex-wrap items-baseline justify-between gap-2 text-xs">
+          {/* Inline Hint / Coach Note */}
+          {activeHint && isViewingLive && (
+            <div className="pt-2.5 border-t border-[#2B3B59] flex items-start justify-between gap-2 text-xs">
+              <div className="flex items-start gap-2">
+                <Lightbulb className="w-4 h-4 text-[#E5B84B] shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold text-[#14532D]">Suggested move: </span>
-                  <span className="font-mono font-semibold text-slate-900">{activeHint.san}</span>
-                  <span className="text-slate-600 ml-2">{activeHint.primaryReason}</span>
+                  <span className="font-semibold text-[#E5B84B]">Suggested: </span>
+                  <span className="font-mono font-semibold text-[#F2F5FA]">{activeHint.san}</span>
+                  <span className="text-[#B4C0D4] ml-2">{activeHint.primaryReason}</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveHint(null)}
-                  className="text-slate-500 hover:text-slate-900 cursor-pointer"
-                >
-                  Dismiss
-                </button>
               </div>
-            )}
-          </div>
-        </section>
+              <button
+                type="button"
+                onClick={() => setActiveHint(null)}
+                className="text-[#B4C0D4] hover:text-[#F2F5FA] shrink-0 cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {lastMoveEvalNote && phase === 'PLAYING' && !activeHint && (
+            <div className="pt-2.5 border-t border-[#2B3B59] flex items-baseline justify-between gap-2 text-xs">
+              <span className="text-[#B4C0D4]">{lastMoveEvalNote}</span>
+              <button
+                type="button"
+                onClick={() => setLastMoveEvalNote(null)}
+                className="text-[#647696] hover:text-[#F2F5FA] shrink-0 cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {!activeHint && !lastMoveEvalNote && latestMoveEntry && (
+            <div className="lg:hidden pt-2 border-t border-[#2B3B59] flex items-center gap-2 text-xs text-[#B4C0D4]">
+              <Lightbulb className="w-3.5 h-3.5 text-[#E5B84B] shrink-0" />
+              <span>
+                Last move <span className="font-mono text-[#E5B84B]">{latestMoveEntry.san}</span>. Tap the history icon in the header to step through the game.
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Fixed right-hand Move History Sidebar on Desktop / Sliding Drawer on Mobile */}
+      {/* Fixed Right-Hand Move History Sidebar on Desktop / Sliding Drawer on Mobile */}
       <MoveHistorySidebar
         title="Move History"
         subtitle={`${activeLevel.name} (~${activeLevel.estimatedElo}) · Seed ${activeSeed}`}
@@ -1152,10 +1472,10 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
         alternateBodySlot={alternateSidebarBody}
         emptyState={
           <div className="space-y-1.5">
-            <div className="font-medium text-slate-800">
+            <div className="font-semibold text-[#F2F5FA]">
               Playing against {activeLevel.name} (~{activeLevel.estimatedElo})
             </div>
-            <p>
+            <p className="text-[#B4C0D4]">
               {playerColor === 'w'
                 ? 'Click any White piece to begin. Your moves will appear here so you can step through them anytime.'
                 : 'KingCraft is making the opening move as White.'}
@@ -1163,17 +1483,17 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
           </div>
         }
         footerSlot={
-          <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-            <span className="tabular-nums">
+          <div className="flex items-center justify-between gap-2 text-xs text-[#B4C0D4]">
+            <span className="font-mono tabular-nums">
               Depth {activeLevel.maxDepth} · {activeLevel.maxNodes.toLocaleString()} nodes
             </span>
             <button
               type="button"
               onClick={onOpenSettings}
-              className="inline-flex items-center gap-1 text-slate-700 font-medium hover:text-[#14532D] whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1 text-[#E5B84B] font-semibold hover:underline whitespace-nowrap cursor-pointer"
             >
               <SlidersHorizontal className="w-3 h-3" />
-              Game settings
+              Settings
             </button>
           </div>
         }
@@ -1181,3 +1501,4 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
     </div>
   );
 };
+
