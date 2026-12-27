@@ -55,10 +55,31 @@
              "correct": true,
              "feedback": "Block the check with the queen and offer the trade. A piece up, White consolidates and wins.",
              "children": []
+            },
+            {
+             "role": "player",
+             "move": "Kf1",
+             "correct": true,
+             "feedback": "Stepping aside also works: you are a piece up and the check is spent. Qe2 is stronger because it offers a queen trade Black cannot enjoy.",
+             "children": []
             }
            ]
           }
          ]
+        },
+        {
+         "role": "player",
+         "move": "Nd3",
+         "correct": true,
+         "feedback": "Also good: the knight sidesteps the queen and still guards e5's neighborhood. You keep the extra piece; Nf3 is tidier because it covers e4 on the way back.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Ng4",
+         "correct": true,
+         "feedback": "That works too — the knight escapes with the loot. It is a little loose on g4, so Nf3, covering e4, is the cleaner retreat.",
+         "children": []
         }
        ]
       }
@@ -131,6 +152,62 @@
              "move": "Nd4",
              "correct": true,
              "feedback": "Centralize with tempo on the e6-bishop. White is a piece up and coordinated.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bxe6",
+             "correct": true,
+             "feedback": "Even sharper: trade bishop for bishop and the counting lesson pays out again. Nd4 keeps more pieces on, but Bxe6 is fully winning.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bb5",
+             "correct": true,
+             "feedback": "Good: pin the c6-knight and keep the extra piece. Nd4 is more central, but Bb5 asks Black awkward questions too.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "O-O",
+             "correct": true,
+             "feedback": "Safe and sensible — castle, keep the piece, convert. Nd4 squeezes harder with tempo on the e6-bishop.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "d3",
+             "correct": true,
+             "feedback": "Solid: open the c1-bishop and blunt the e4-pawn. Less forcing than Nd4, but the extra piece still decides.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Nf5",
+             "correct": true,
+             "feedback": "Active and fine: the knight eyes g7 and d6. Watch that it can be chased; Nd4 is the steadier central post.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Ne5",
+             "correct": true,
+             "feedback": "That works: central knight, attacks c6 and f7. Nd4 hits the bishop with tempo, which is why it is the lesson move.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Be2",
+             "correct": true,
+             "feedback": "Quietly correct: develop, unpin nothing, keep the piece. When you are up material, simple development is a real skill.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Ng1",
+             "correct": true,
+             "feedback": "Retreating the kicked knight all the way home also holds everything. It is passive, though — Nd4 turns the kick into a tempo of your own.",
              "children": []
             }
            ]
@@ -222,10 +299,59 @@
                  "correct": true,
                  "feedback": "Hop back toward home. Up a queen for a knight, White wins by technique.",
                  "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "Ne4",
+                 "correct": true,
+                 "feedback": "Centralizing also wins easily. Nb7 heads home; Ne4 heads to work — either way the extra queen decides.",
+                 "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "Nf5",
+                 "correct": true,
+                 "feedback": "Active and good: the knight attacks g7 and d4. Up a queen, activity plus material is a short story.",
+                 "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "Nc8",
+                 "correct": true,
+                 "feedback": "Back to c8 also works, though it retraces steps. Nb7 makes progress toward your own camp instead.",
+                 "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "b4",
+                 "correct": true,
+                 "feedback": "Stopping the b-pawn also converts. The fork already did the damage; now just do not blunder the queen back.",
+                 "children": []
                 }
                ]
               }
              ]
+            },
+            {
+             "role": "player",
+             "move": "a4",
+             "correct": true,
+             "feedback": "Also fine: you are up the queen and a4 stops ...b5 ideas. Nd6 is better because it brings the knight back toward the action before ...b5 gains space.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "b4",
+             "correct": true,
+             "feedback": "That holds too — queen up, pawn moves are free. Nd6 is the instructive move: rescue the knight from the corner first.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Nb6",
+             "correct": true,
+             "feedback": "Good escape: the knight leaves c8 and eyes a4 and d5. Nd6 is more central, but Nb6 keeps the queen just as safely.",
+             "children": []
             }
            ]
           }
@@ -309,10 +435,52 @@
                  "correct": true,
                  "feedback": "Push the kingside pawns with king support coming. The skewer decided the game.",
                  "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "h4",
+                 "correct": true,
+                 "feedback": "Also good: another pawn step toward promotion. g4 gains space faster, but h4 converts the extra rook just as surely.",
+                 "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "g3",
+                 "correct": true,
+                 "feedback": "Careful and fine. g4 is bolder; g3 simply refuses to give Black's king any counterplay.",
+                 "children": []
+                },
+                {
+                 "role": "player",
+                 "move": "f4",
+                 "correct": true,
+                 "feedback": "That also wins: the f-pawn joins the march. Any sensible pawn push works once the skewer has banked the rook.",
+                 "children": []
                 }
                ]
               }
              ]
+            },
+            {
+             "role": "player",
+             "move": "g4",
+             "correct": true,
+             "feedback": "Even more direct: start the pawn roller at once. Bb2 keeps the bishop safe on its diagonal; g4 trusts the extra rook to cover everything.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "f4",
+             "correct": true,
+             "feedback": "That works too — pawns first, bishop later. Bb2 is cleaner because the bishop returns to its best diagonal before Black's king gets ideas.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bc3",
+             "correct": true,
+             "feedback": "Good retreat: the bishop stays on the long diagonal's doorstep. Bb2 is the same idea one square deeper.",
+             "children": []
             }
            ]
           }
@@ -382,6 +550,55 @@
              "move": "e8=Q+",
              "correct": true,
              "feedback": "Promote with check! The pin created a passed pawn Black could not catch, and now it queens.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bd5",
+             "correct": true,
+             "feedback": "Also winning: the bishop covers e6 and eyes f7 while the pawn waits on e7. Promoting at once is cleaner — do not give Black moves you do not owe.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Be6",
+             "correct": true,
+             "feedback": "That holds too: bishop guards the promotion path. e8=Q+ ends the argument immediately, which is the habit to build.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bc4",
+             "correct": true,
+             "feedback": "Fine — the pawn on e7 is untouchable and promotion is next. Still, when you can queen with check, queen with check.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "e8=R+",
+             "correct": true,
+             "feedback": "Underpromoting to a rook also wins and avoids any stalemate tricks. The queen is stronger here, but knowing the rook option is real technique.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "e8=N",
+             "correct": true,
+             "feedback": "Knight promotion works too — the new knight covers f6 and g7. It wins slower than the queen, so treat it as style points, not the plan.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bg8",
+             "correct": true,
+             "feedback": "Sneaky and sufficient: the bishop covers h7 and the pawn still queens next. Direct promotion remains the lesson's point.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "f3",
+             "correct": true,
+             "feedback": "A waiting move also wins because Black cannot stop e8. In a real game, take the queen — waiting moves are how won games get away.",
              "children": []
             }
            ]
@@ -453,10 +670,52 @@
              "correct": true,
              "feedback": "Check again before collecting anything: keep the king running and the initiative yours.",
              "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bf4",
+             "correct": true,
+             "feedback": "Good: the bishop joins the hunt around e6. Re1+ keeps checking, which keeps Black from ever consolidating.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bg3",
+             "correct": true,
+             "feedback": "Also fine — bishop and rook battery against a bare king. Re1+ is the forcing choice and the habit this lesson teaches.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bc7",
+             "correct": true,
+             "feedback": "Retreating with the extra piece also converts. You give Black a breathing move, though; Re1+ does not.",
+             "children": []
             }
            ]
           }
          ]
+        },
+        {
+         "role": "player",
+         "move": "Bg3",
+         "correct": true,
+         "feedback": "Also strong: keep the bishop and the initiative. Rd1+ is better because every check is a free move while Black's king is exposed.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Bf4",
+         "correct": true,
+         "feedback": "That works — bishop safe, rook still aimed at e7. Checking first with Rd1+ squeezes more from the discovered attack.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Be5",
+         "correct": true,
+         "feedback": "Central bishop, also winning. The lesson move checks again; when the king is in the open, checks are currency.",
+         "children": []
         }
        ]
       }
@@ -540,6 +799,20 @@
                ]
               }
              ]
+            },
+            {
+             "role": "player",
+             "move": "Kf1",
+             "correct": true,
+             "feedback": "Also good: step off the back rank before invading. Rd7 is more active, but Kf1 removes Black's only counterplay first.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Rd2",
+             "correct": true,
+             "feedback": "Safe retreat, still up the exchange. Rd7 invades the seventh and makes Black suffer; Rd2 just wins slower.",
+             "children": []
             }
            ]
           }
@@ -2612,6 +2885,13 @@
              "feedback": "Checkmate! The decoyed king has nowhere to run.",
              "move": "Qf7#",
              "role": "player"
+            },
+            {
+             "role": "player",
+             "move": "Qc8#",
+             "correct": true,
+             "feedback": "Checkmate the other way: the queen lands on c8 and the decoyed king has no flight. Qf7# is the same mate from the front door.",
+             "children": []
             }
            ],
            "feedback": "Black tries to open an escape square.",
@@ -2689,6 +2969,13 @@
              "feedback": "Collect another pawn. Queen against rook and pawns is a technical win.",
              "move": "Qxb7",
              "role": "player"
+            },
+            {
+             "role": "player",
+             "move": "Qd7",
+             "correct": true,
+             "feedback": "Also strong: queen invades on d7 and b7 falls next anyway. Qxb7 collects the pawn at once; Qd7 keeps more pressure.",
+             "children": []
             }
            ],
            "feedback": "Black tries to gain space and free the rook.",
@@ -2725,6 +3012,28 @@
      "feedback": "Retreating wastes the passed pawn. Promote with check and win the queen.",
      "move": "Qe1",
      "role": "player"
+    },
+    {
+     "role": "player",
+     "move": "dxe8=R+",
+     "correct": true,
+     "feedback": "Underpromoting with check also wins the queen: the rook recapture still abandons d5. The queen promotion is stronger, but the zwischenzug idea is identical.",
+     "children": [
+      {
+       "role": "opponent",
+       "move": "Rxe8",
+       "feedback": "Forced — and d5 is left undefended, just as after the queen promotion.",
+       "children": [
+        {
+         "role": "player",
+         "move": "Qxd5",
+         "correct": true,
+         "feedback": "Collect the queen. Rook and queen against rook and pawns is a technical win.",
+         "children": []
+        }
+       ]
+      }
+     ]
     }
    ],
    "source": "constructed (original)",
@@ -3748,10 +4057,66 @@
              "correct": true,
              "feedback": "Develop with tempo on f7. Interference turned a pawn into a winning passer.",
              "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bb5",
+             "correct": true,
+             "feedback": "Also good: bishop eyes e8 and c6 while the queen blockades. Bc4 hits f7 with tempo, which is why it leads.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Qa4",
+             "correct": true,
+             "feedback": "That works: queen swings over and d8 stays blockaded. Bc4 develops a fresh piece into the attack instead.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Be2",
+             "correct": true,
+             "feedback": "Quiet development also converts — Black's queen is stuck on d8. Bc4 asks questions with tempo; Be2 just improves.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Qg4",
+             "correct": true,
+             "feedback": "Good: queen joins against g6 and f7. The interference pawn on d7 is doing the heavy lifting either way.",
+             "children": []
             }
            ]
           }
          ]
+        },
+        {
+         "role": "player",
+         "move": "Bc4",
+         "correct": true,
+         "feedback": "Also good: develop with tempo on f7 while the passer waits. d7 is more forcing — push the pawn Black cannot capture.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Be4",
+         "correct": true,
+         "feedback": "That works: bishop centralizes and d7 is still coming. The lesson push d7 ties Black's queen down immediately.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Bb5",
+         "correct": true,
+         "feedback": "Fine: pin ideas against the king while the d-pawn looms. d7 first makes Black's queen a full-time blockader.",
+         "children": []
+        },
+        {
+         "role": "player",
+         "move": "Qb1",
+         "correct": true,
+         "feedback": "Also fine: queen sidesteps while the passer looms. d7 is more forcing — push the pawn Black cannot capture.",
+         "children": []
         }
        ]
       }
@@ -3825,10 +4190,38 @@
              "correct": true,
              "feedback": "Knight to g5, threatening Qxf7 and Qxh7. Clearance bought the whole attack.",
              "children": []
+            },
+            {
+             "role": "player",
+             "move": "Nd6+",
+             "correct": true,
+             "feedback": "Check and also winning: the knight lands with tempo. Ng5 threatens Qxf7 and Qxh7 together, the fuller attack.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bc4",
+             "correct": true,
+             "feedback": "Good: bishop repositions while mate threats hang. Ng5 brings the knight into the mating net, so it leads.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bb5+",
+             "correct": true,
+             "feedback": "Check also works — Black's king has no shelter left. Ng5 is quieter and threatens two mates at once.",
+             "children": []
             }
            ]
           }
          ]
+        },
+        {
+         "role": "player",
+         "move": "Bc4",
+         "correct": true,
+         "feedback": "Also crushing: bishop swings to c4 with the diagonal open. Ne4 uses the cleared square itself, which is the clearance payoff.",
+         "children": []
         }
        ]
       }
@@ -3846,6 +4239,34 @@
      "move": "Qd5",
      "correct": false,
      "feedback": "Centralizing lets Black play Nf6 and consolidate. Clearance with tempo is stronger.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Qxf7+",
+     "correct": false,
+     "feedback": "That also wins — the position is already crushing — but it spends the queen's check without clearing e4. This lesson is the clearance: e5 opens the bishop and the knight's route at once.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Qxh7+",
+     "correct": false,
+     "feedback": "Winning too, but it is just a capture, not the clearance. Play e5: the pawn vacates e4 for the knight and unblocks the bishop in one move.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Nd5",
+     "correct": false,
+     "feedback": "Strong knight move and also winning, but e4 stays blocked. e5 is the clearance — the square opens for the knight and the bishop breathes.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Qe5",
+     "correct": false,
+     "feedback": "Centralizing wins as well, but the knight still has no route. Clear e4 with e5 and the whole attack flows through that square.",
      "children": []
     }
    ]
@@ -3902,6 +4323,48 @@
              "correct": true,
              "feedback": "Check and keep the initiative. The extra pawn and attack decide.",
              "children": []
+            },
+            {
+             "role": "player",
+             "move": "Rc1",
+             "correct": true,
+             "feedback": "Even better: chase the bishop off c3 with tempo. Qb8+ checks first; Rc1 simply removes Black's only active piece.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Rb1",
+             "correct": true,
+             "feedback": "Also strong: rook swings at the bishop. Any move that keeps the extra material and the attack converts.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Qc6+",
+             "correct": true,
+             "feedback": "Check also works: king must move and c3 stays loose. Qb8+ drives the king further from the action.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Rd1",
+             "correct": true,
+             "feedback": "Centralizing the rook is fine and winning. Qb8+ keeps the initiative; Rd1 prepares to collect c3 calmly.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Qf8+",
+             "correct": true,
+             "feedback": "Check, and the bishop on c3 is still stranded. The overload already decided it; now just finish cleanly.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Re1+",
+             "correct": true,
+             "feedback": "Rook check also converts. Qb8+ is the lesson's forcing line, but any check that keeps material works.",
+             "children": []
             }
            ]
           }
@@ -3923,6 +4386,20 @@
      "move": "Qa1",
      "correct": false,
      "feedback": "Retreating wastes the tactic. Bxf6 overloads the only defender.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Qf3",
+     "correct": false,
+     "feedback": "That attacks f6 a second time and also wins, but it lets the bishop keep both jobs for a move. Bxf6 overloads it now: recapture, and d6 falls.",
+     "children": []
+    },
+    {
+     "role": "player",
+     "move": "Qxd6",
+     "correct": false,
+     "feedback": "Taking d6 first also wins material, but Black recaptures and the overload never happens. Bxf6 first forces the bishop to abandon d6.",
      "children": []
     }
    ]
@@ -3978,6 +4455,48 @@
              "move": "Nxg5",
              "correct": true,
              "feedback": "Take another pawn. Material and attack both belong to White.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "g3",
+             "correct": true,
+             "feedback": "Also fine: you are up a queen; tidy the kingside. Nxg5 collects another pawn and opens lines, so it leads.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "g4",
+             "correct": true,
+             "feedback": "That works too — pawn roller with a queen in hand. Nxg5 takes material first, the cleaner conversion.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Be4",
+             "correct": true,
+             "feedback": "Good: bishop centralizes and eyes h7. Up this much material, improving pieces is a perfectly good plan.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "Bc2",
+             "correct": true,
+             "feedback": "Retreating the bishop also wins easily. Nxg5 grabs the pawn; Bc2 just refuses counterplay.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "f3",
+             "correct": true,
+             "feedback": "Careful and sufficient. The discovered attack already banked the queen — now do not blunder it back.",
+             "children": []
+            },
+            {
+             "role": "player",
+             "move": "h3",
+             "correct": true,
+             "feedback": "Also converts: luft for the king, queen up. Nxg5 is greedier and better, but h3 never loses.",
              "children": []
             }
            ]
