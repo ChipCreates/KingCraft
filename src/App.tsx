@@ -186,7 +186,10 @@ function AppShell() {
   return (
     <div className="min-h-screen flex flex-col bg-[#0B1220] text-[#F2F5FA]">
       {/* Atmospheric Royal Navy Coastal Twilight Header */}
-      <header className="relative overflow-hidden bg-[#080D18] border-b border-[#2B3B59] shrink-0">
+      <header
+        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        className="relative overflow-hidden bg-[#080D18] border-b border-[#2B3B59] shrink-0"
+      >
         <CoastalTwilightBackdrop />
         <div
           className="absolute inset-0 bg-gradient-to-r from-[#080D18] via-[#080D18]/80 to-[#080D18]/25 pointer-events-none"
@@ -336,7 +339,7 @@ function AppShell() {
 
       {/* Main Content Stage */}
       <EngineUnavailableBanner />
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-2.5 sm:px-4 lg:px-6 pt-3 pb-20 lg:py-4">
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-2.5 sm:px-4 lg:px-6 pt-3 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:py-4">
         <Suspense fallback={<div className="py-16 text-center text-sm text-[#B4C0D4]">Loading…</div>}>
         {visitedTabs.has('play') && (
           <div className={activeTab === 'play' ? undefined : 'hidden'} aria-hidden={activeTab !== 'play'}>
@@ -454,7 +457,8 @@ function AppShell() {
       {/* Mobile Fixed Bottom Navigation Bar (5 Tabs) */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 h-14 bg-[#080D18] border-t border-[#2B3B59] grid grid-cols-5 z-30"
+        style={{ paddingBottom: 'max(0.35rem, env(safe-area-inset-bottom))' }}
+        className="lg:hidden fixed bottom-0 inset-x-0 min-h-14 pt-1.5 bg-[#080D18] border-t border-[#2B3B59] grid grid-cols-5 z-30"
       >
         {(
           [

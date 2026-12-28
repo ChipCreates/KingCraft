@@ -275,7 +275,11 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
         <div
           role="dialog"
           aria-label="Focus mode"
-          className="fixed inset-0 z-50 bg-[#080D18] flex flex-col items-center justify-between gap-2 p-2 sm:p-4 overflow-hidden"
+          style={{
+            paddingTop: 'max(0.5rem, env(safe-area-inset-top))',
+            paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
+          }}
+          className="fixed inset-0 z-50 bg-[#080D18] flex flex-col items-center justify-between gap-2 px-2 sm:px-4 overflow-hidden"
         >
           {/* Top player clock (rotated 180° in 2-Player OTB mode for across-the-table view) */}
           <MarginClockBar
