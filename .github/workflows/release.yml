@@ -72,7 +72,7 @@ jobs:
         with:
           tool: wasm-pack
       - run: npm ci
-      - name: Build & sign Android release APK (self-signed if keystore secret is unset)
+      - name: Build & sign Android release APK + AAB (self-signed if keystore secret is unset)
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -82,11 +82,14 @@ jobs:
           export NDK_HOME="$ANDROID_SDK_ROOT/ndk/26.1.10909125"
           export ANDROID_NDK_HOME="$NDK_HOME"
           [ -d src-tauri/gen/android ] || npx --yes @tauri-apps/cli@^2 android init
-          npx --yes @tauri-apps/cli@^2 android build --apk
+          npx --yes @tauri-apps/cli@^2 android build --apk --aab
 
           UNSIGNED_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*universal*release*.apk" | head -n 1)
           [ -n "$UNSIGNED_APK" ] || UNSIGNED_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*release*.apk" | head -n 1)
           [ -n "$UNSIGNED_APK" ] || { echo "No release APK found"; exit 1; }
+
+          UNSIGNED_AAB=$(find src-tauri/gen/android/app/build/outputs/bundle -name "*release*.aab" | head -n 1)
+          [ -n "$UNSIGNED_AAB" ] || { echo "No release AAB found"; exit 1; }
 
           KEYSTORE_PATH="/tmp/kingcraft-release.keystore"
           if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
@@ -110,6 +113,8 @@ jobs:
           ALIGNED_APK="/tmp/app-universal-aligned.apk"
           VER=${GITHUB_REF_NAME#v}
           OUT_APK="KingCraft_${VER:-0.4.0}_android-universal.apk"
+          OUT_AAB="KingCraft_${VER:-0.4.0}_android.aab"
+
           "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
           "$BUILD_TOOLS/apksigner" sign \
             --ks "$KEYSTORE_PATH" \
@@ -119,18 +124,32 @@ jobs:
             --out "$OUT_APK" \
             "$ALIGNED_APK"
           "$BUILD_TOOLS/apksigner" verify "$OUT_APK"
-          ls -lh "$OUT_APK"
+
+          cp "$UNSIGNED_AAB" "$OUT_AAB"
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore "$KEYSTORE_PATH" \
+            -storepass "$KS_PASS" \
+            -keypass "$KEY_PASS" \
+            "$OUT_AAB" "$KEY_ALIAS"
+          jarsigner -verify "$OUT_AAB"
+
+          ls -lh "$OUT_APK" "$OUT_AAB"
       - uses: actions/upload-artifact@v4
         with:
           name: kingcraft-android-apk
           path: KingCraft_*_android-universal.apk
-      - name: Attach Android release APK to GitHub Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kingcraft-android-aab
+          path: KingCraft_*_android.aab
+      - name: Attach Android release APK & AAB to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           OUT_APK=$(ls KingCraft_*_android-universal.apk | head -n 1)
-          gh release upload "$GITHUB_REF_NAME" "$OUT_APK" --clobber
+          OUT_AAB=$(ls KingCraft_*_android.aab | head -n 1)
+          gh release upload "$GITHUB_REF_NAME" "$OUT_APK" "$OUT_AAB" --clobber
   web:
     needs: [quality]
     runs-on: ubuntu-latest
