@@ -2967,34 +2967,6 @@
    "source": "Vassily Ivanchuk vs Artur Yusupov, 1991"
   },
   {
-   "id": "hist-kasparov-immortal-1999-p67",
-   "fen": "3r3r/1R3p1p/Q5p1/1p6/2q5/2k2PPB/7P/1K6 w - - 0 34",
-   "solutionSan": [
-    "Qa1+",
-    "Kd2",
-    "Qb2+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "check"
-   ],
-   "source": "Garry Kasparov vs Veselin Topalov, 1999"
-  },
-  {
-   "id": "hist-kasparov-immortal-1999-p69",
-   "fen": "3r3r/1R3p1p/6p1/1p6/2q5/5PPB/3k3P/QK6 w - - 2 35",
-   "solutionSan": [
-    "Qb2+",
-    "Kd1",
-    "Bf1"
-   ],
-   "rating": 1210,
-   "themes": [
-    "check"
-   ],
-   "source": "Garry Kasparov vs Veselin Topalov, 1999"
-  },
-  {
    "id": "hist-kramnik-kasparov-2000-g2-p79",
    "fen": "8/4k3/1R6/P3b2p/4Bp2/5P1K/r6P/8 w - - 3 40",
    "solutionSan": [
