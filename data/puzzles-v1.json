@@ -268,20 +268,6 @@
    "source": "Mikhail Tal vs Bent Larsen, 1965"
   },
   {
-   "id": "hist-petrosian-spassky-1966-p58",
-   "fen": "6k1/5r1p/p2N4/nppP2q1/2P5/1P2N3/PQ5P/7K w - - 0 30",
-   "solutionSan": [
-    "Qh8+",
-    "Kxh8",
-    "Nxf7+"
-   ],
-   "rating": 971,
-   "themes": [
-    "check"
-   ],
-   "source": "Tigran Petrosian vs Boris Spassky, 1966"
-  },
-  {
    "id": "hist-carlsen-karjakin-2016-p98",
    "fen": "2R5/4bppk/1p1p4/5R1P/4PQ2/5P2/r4q1P/7K w - - 5 50",
    "solutionSan": [
@@ -358,23 +344,6 @@
     "endgame"
    ],
    "source": "Lesson: Discovered attack: move one, strike with two"
-  },
-  {
-   "id": "hist-lasker-bauer-1889-p29",
-   "fen": "r4rk1/1b2bppp/ppq1p3/2ppB2n/5P2/1P1BP3/P1PPQ1PP/R4RK1 w - - 0 15",
-   "solutionSan": [
-    "Bxh7+",
-    "Kxh7",
-    "Qxh5+",
-    "Kg8",
-    "Bxg7"
-   ],
-   "rating": 1360,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Emanuel Lasker vs Johann Hermann Bauer, 1889"
   },
   {
    "id": "hist-game-of-the-century-1956-p36",
@@ -495,21 +464,6 @@
    "source": "KingCraft lesson: The royal knight fork"
   },
   {
-   "id": "lesson-basics-pin-05",
-   "fen": "6k1/ppp2n2/8/6P1/8/1B6/5P1P/6K1 w - - 0 1",
-   "solutionSan": [
-    "g6",
-    "Kf8",
-    "gxf7"
-   ],
-   "rating": 1140,
-   "themes": [
-    "capture",
-    "endgame"
-   ],
-   "source": "KingCraft lesson: Pile up on a pinned piece"
-  },
-  {
    "id": "lesson-basics-discovered-06",
    "fen": "rq2k3/pp3ppp/8/4B3/8/8/PP3PPP/4R1K1 w q - 0 1",
    "solutionSan": [
@@ -525,22 +479,6 @@
     "check"
    ],
    "source": "KingCraft lesson: Unleash a discovered check"
-  },
-  {
-   "id": "lesson-endgames-triangulation-11",
-   "fen": "8/2k1p3/1p2P3/pP2K3/P7/8/8/8 w - - 0 1",
-   "solutionSan": [
-    "Kd5",
-    "Kb7",
-    "Ke4",
-    "Kc7",
-    "Ke5"
-   ],
-   "rating": 1360,
-   "themes": [
-    "endgame"
-   ],
-   "source": "KingCraft lesson: Triangulation: lose a tempo on purpose"
   },
   {
    "id": "lesson-endgames-shouldering-16",
@@ -854,21 +792,6 @@
    "source": "Alexander Alekhine vs Milorad Vasić, 1931"
   },
   {
-   "id": "hist-botvinnik-capablanca-1938-p65",
-   "fen": "5k2/p6p/1p2Pn2/3p2Qp/2pP4/qnP5/6PP/6K1 w - - 2 33",
-   "solutionSan": [
-    "Qxf6+",
-    "Kg8",
-    "e7"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Mikhail Botvinnik vs José Raúl Capablanca, 1938"
-  },
-  {
    "id": "hist-geller-euwe-1953-p48",
    "fen": "4n2Q/pb1p1kp1/4qp1B/1p6/3P3R/P5N1/2r3PP/2R3K1 b - - 2 24",
    "solutionSan": [
@@ -882,21 +805,6 @@
     "check"
    ],
    "source": "Efim Geller vs Max Euwe, 1953"
-  },
-  {
-   "id": "hist-byrne-fischer-1963-p30",
-   "fen": "r2qr1k1/p4pbp/bp3np1/3p4/8/BPNnP1P1/P1Q1NPBP/R2R2K1 b - - 3 15",
-   "solutionSan": [
-    "Nxf2",
-    "Kxf2",
-    "Ng4+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Robert Byrne vs Bobby Fischer, 1963"
   },
   {
    "id": "hist-petrosian-spassky-1966-p49",
@@ -1040,35 +948,6 @@
    "source": "Bai Jinshi vs Ding Liren, 2017"
   },
   {
-   "id": "lesson-middlegame-desperado-16",
-   "fen": "3r3k/p5pp/1pb2p2/3qN3/3Q4/8/PP3PPP/3R2K1 w - - 0 1",
-   "solutionSan": [
-    "Nxc6",
-    "Qxd4",
-    "Rxd4"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft lesson: Technique: the desperado"
-  },
-  {
-   "id": "hist-opera-1858-p19",
-   "fen": "rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq b6 0 10",
-   "solutionSan": [
-    "Nxb5",
-    "cxb5",
-    "Bxb5+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Paul Morphy vs Duke Karl & Count Isouard, 1858"
-  },
-  {
    "id": "hist-legals-mate-p13",
    "fen": "rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R w KQ - 1 7",
    "solutionSan": [
@@ -1080,22 +959,6 @@
     "check"
    ],
    "source": "Kermur de Légal vs Saint Brie, 1750"
-  },
-  {
-   "id": "hist-tarrasch-miniature-p22",
-   "fen": "rnb2rk1/pp3ppp/2p5/3P4/2P1nP1q/1QPB2P1/P6P/R1B1K1NR b KQ - 0 11",
-   "solutionSan": [
-    "Nxg3",
-    "Nf3",
-    "Qh5",
-    "Rg1",
-    "Qxf3"
-   ],
-   "rating": 1430,
-   "themes": [
-    "capture"
-   ],
-   "source": "Theodor von Scheve vs Siegbert Tarrasch, 1880"
   },
   {
    "id": "hist-one-move-from-glory-p53",
@@ -1123,49 +986,6 @@
     "check"
    ],
    "source": "Mikhail Chigorin vs Wilhelm Steinitz, 1892"
-  },
-  {
-   "id": "hist-steinitz-bardeleben-1895-p49",
-   "fen": "r1r4k/pp1q2Rp/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1 w - - 5 25",
-   "solutionSan": [
-    "Rxh7+",
-    "Kg8",
-    "Rg7+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Wilhelm Steinitz vs Curt von Bardeleben, 1895"
-  },
-  {
-   "id": "hist-levitsky-marshall-1912-p40",
-   "fen": "4r1k1/pp4pp/4pr2/3R3Q/3n4/2q4B/P1P2PPP/5RK1 b - - 2 20",
-   "solutionSan": [
-    "Ref8",
-    "Re5",
-    "Rh6"
-   ],
-   "rating": 1210,
-   "themes": [
-    "tactic"
-   ],
-   "source": "Stepan Levitsky vs Frank Marshall, 1912"
-  },
-  {
-   "id": "hist-capablanca-marshall-1918-p45",
-   "fen": "4rrk1/2p2ppp/p7/1p6/3P2Pb/1BP4Q/PP1BK1P1/RN5q w - - 4 23",
-   "solutionSan": [
-    "Kd3",
-    "Qf1+",
-    "Kc2"
-   ],
-   "rating": 1070,
-   "themes": [
-    "tactic"
-   ],
-   "source": "José Raúl Capablanca vs Frank Marshall, 1918"
   },
   {
    "id": "hist-capablanca-tartakower-1924-p75",
@@ -1212,20 +1032,6 @@
    "source": "Richard Réti vs Alexander Alekhine, 1925"
   },
   {
-   "id": "hist-torre-lasker-1925-p44",
-   "fen": "r3rnk1/pb3ppp/3pp3/5qBQ/1P1P4/N5R1/P4PPP/4R1K1 b - - 2 22",
-   "solutionSan": [
-    "f6",
-    "Nc4",
-    "Re7"
-   ],
-   "rating": 1070,
-   "themes": [
-    "tactic"
-   ],
-   "source": "Carlos Torre Repetto vs Emanuel Lasker, 1925"
-  },
-  {
    "id": "hist-botvinnik-capablanca-1938-p51",
    "fen": "4r1k1/p6p/1p3np1/3p1P2/q1pP4/1nP3N1/1B3QPP/4R1K1 w - - 1 26",
    "solutionSan": [
@@ -1236,20 +1042,6 @@
    "rating": 1210,
    "themes": [
     "capture"
-   ],
-   "source": "Mikhail Botvinnik vs José Raúl Capablanca, 1938"
-  },
-  {
-   "id": "hist-botvinnik-capablanca-1938-p55",
-   "fen": "8/p5kp/1p2Pnp1/3p4/q1pP4/1nP3N1/1B3QPP/6K1 w - - 1 28",
-   "solutionSan": [
-    "Qf4",
-    "Qe8",
-    "Qc7+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "check"
    ],
    "source": "Mikhail Botvinnik vs José Raúl Capablanca, 1938"
   },
@@ -1424,68 +1216,6 @@
    "source": "Magnus Carlsen vs Sergey Karjakin, 2016"
   },
   {
-   "id": "hist-ding-nepo-2023-g6-p87",
-   "fen": "6r1/R1Q3pk/5pNp/3P3P/8/2P5/p4PPK/1bq5 w - - 4 44",
-   "solutionSan": [
-    "Qf7",
-    "Bf5",
-    "Rxa2"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Ding Liren vs Ian Nepomniachtchi, 2023"
-  },
-  {
-   "id": "lesson-basics-skewer-04",
-   "fen": "7r/8/5k2/8/8/8/5PPP/2B3K1 w - - 0 1",
-   "solutionSan": [
-    "Bb2+",
-    "Kf5",
-    "Bxh8",
-    "Ke6",
-    "Bb2"
-   ],
-   "rating": 1500,
-   "themes": [
-    "capture",
-    "check",
-    "endgame"
-   ],
-   "source": "KingCraft lesson: Win material with a skewer"
-  },
-  {
-   "id": "hist-opera-1858-p21",
-   "fen": "rn2kb1r/p3qppp/5n2/1p2p1B1/2B1P3/1Q6/PPP2PPP/R3K2R w KQkq - 0 11",
-   "solutionSan": [
-    "Bxb5+",
-    "Nbd7",
-    "O-O-O"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Paul Morphy vs Duke Karl & Count Isouard, 1858"
-  },
-  {
-   "id": "hist-opera-1858-p27",
-   "fen": "4kb1r/p2rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2K4R w k - 0 14",
-   "solutionSan": [
-    "Rd1",
-    "Qe6",
-    "Bxd7+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Paul Morphy vs Duke Karl & Count Isouard, 1858"
-  },
-  {
    "id": "hist-labourdonnais-mcdonnell-1834-p35",
    "fen": "r1bq1rk1/pp4pp/1npb1nN1/7Q/3P1p2/2N1B2P/PPB2PP1/4RRK1 w - - 4 18",
    "solutionSan": [
@@ -1542,20 +1272,6 @@
    "source": "Schulder vs Samuel Boden, 1853"
   },
   {
-   "id": "hist-paulsen-morphy-1857-p56",
-   "fen": "6k1/p1p2ppp/2p4r/8/1P1P4/2P5/4rb1P/R1B2R1K b - d3 0 28",
-   "solutionSan": [
-    "Be3",
-    "Rf2",
-    "Rxf2"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Louis Paulsen vs Paul Morphy, 1857"
-  },
-  {
    "id": "hist-steinitz-crushes-blackburne-p57",
    "fen": "r4rk1/1bn3Bp/3p3q/p2P1p2/1pp5/5N1P/PPB2P2/2KR3R w - - 0 29",
    "solutionSan": [
@@ -1569,50 +1285,6 @@
     "check"
    ],
    "source": "Wilhelm Steinitz vs Joseph Henry Blackburne, 1876"
-  },
-  {
-   "id": "hist-tarrasch-miniature-p20",
-   "fen": "rnbq1rk1/pp3ppp/2p5/3P4/2P1nP2/1QPB4/P5PP/R1B1K1NR b KQ - 1 10",
-   "solutionSan": [
-    "Qh4+",
-    "g3",
-    "Nxg3"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Theodor von Scheve vs Siegbert Tarrasch, 1880"
-  },
-  {
-   "id": "hist-tarrasch-miniature-p26",
-   "fen": "rnb2rk1/pp3ppp/2p5/3P3q/2P2P2/1QPB1Nn1/P6P/R1B1K1R1 b Q - 3 13",
-   "solutionSan": [
-    "Qxf3",
-    "Rxg3",
-    "Re8+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Theodor von Scheve vs Siegbert Tarrasch, 1880"
-  },
-  {
-   "id": "hist-tarrasch-miniature-p28",
-   "fen": "rnb2rk1/pp3ppp/2p5/3P4/2P2P2/1QPB1qR1/P6P/R1B1K3 b Q - 0 14",
-   "solutionSan": [
-    "Re8+",
-    "Kd2",
-    "Qf2+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "check"
-   ],
-   "source": "Theodor von Scheve vs Siegbert Tarrasch, 1880"
   },
   {
    "id": "hist-lasker-bauer-1889-p35",
@@ -1654,20 +1326,6 @@
    "rating": 1210,
    "themes": [
     "capture"
-   ],
-   "source": "Frank Marshall vs Amos Burn, 1900"
-  },
-  {
-   "id": "hist-the-pipe-game-p31",
-   "fen": "r2qr1k1/pbpn2b1/1p4Q1/3p4/3P4/2N1PN2/PP3PP1/R3K2R w KQ - 1 16",
-   "solutionSan": [
-    "Ng5",
-    "Qf6",
-    "Rh8+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "check"
    ],
    "source": "Frank Marshall vs Amos Burn, 1900"
   },
@@ -1715,20 +1373,6 @@
    "source": "Edward Lasker vs George Thomas, 1912"
   },
   {
-   "id": "hist-the-great-king-hunt-p25",
-   "fen": "rn3r2/pbppq1p1/1p2pN1k/4N3/3P4/3B4/PPP2PPP/R3K2R w KQ - 1 13",
-   "solutionSan": [
-    "Neg4+",
-    "Kg5",
-    "h4+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "check"
-   ],
-   "source": "Edward Lasker vs George Thomas, 1912"
-  },
-  {
    "id": "hist-bernstein-capablanca-1914-p58",
    "fen": "3r2k1/p4ppp/1q6/8/8/2R1P3/P3QPPP/6K1 b - - 0 29",
    "solutionSan": [
@@ -1755,22 +1399,6 @@
     "tactic"
    ],
    "source": "José Raúl Capablanca vs Frank Marshall, 1918"
-  },
-  {
-   "id": "hist-menchiks-passed-pawn-p118",
-   "fen": "8/5K2/3k1P2/3B4/8/8/1p6/8 b - - 0 59",
-   "solutionSan": [
-    "b1=Q",
-    "Kg7",
-    "Qg1+"
-   ],
-   "rating": 1220,
-   "themes": [
-    "check",
-    "promotion",
-    "endgame"
-   ],
-   "source": "Max Euwe vs Vera Menchik, 1930"
   },
   {
    "id": "hist-botvinnik-capablanca-1938-p53",
@@ -1845,20 +1473,6 @@
    "source": "Donald Byrne vs Bobby Fischer, 1956"
   },
   {
-   "id": "hist-tal-larsen-1965-p73",
-   "fen": "4Rr1k/1b4pp/p3Q3/2qP2P1/7P/1PP5/1P1K4/8 w - - 4 37",
-   "solutionSan": [
-    "Qf7",
-    "Qxd5+",
-    "Qxd5"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Mikhail Tal vs Bent Larsen, 1965"
-  },
-  {
    "id": "hist-karpov-korchnoi-1974-g2-p51",
    "fen": "4r1k1/pp3p1p/3p1ppQ/q2b4/5N2/5P2/PPP5/2K4R w - - 0 26",
    "solutionSan": [
@@ -1886,34 +1500,6 @@
     "capture"
    ],
    "source": "Anatoly Karpov vs Garry Kasparov, 1985"
-  },
-  {
-   "id": "hist-short-timman-1991-p67",
-   "fen": "2b1rrk1/2pR1p2/1pq1pQp1/p3P2p/P1PR1K1P/5N2/2P2PP1/8 w - - 6 34",
-   "solutionSan": [
-    "Kg5",
-    "Qxd7",
-    "Rxd7"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "Nigel Short vs Jan Timman, 1991"
-  },
-  {
-   "id": "hist-ivanchuk-yusupov-1991-p76",
-   "fen": "1R5k/p7/4N1pp/8/2PP4/4p2n/P3P1Bq/R4K2 b - - 7 38",
-   "solutionSan": [
-    "Qxb8",
-    "Bxh3",
-    "Qg3"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Vassily Ivanchuk vs Artur Yusupov, 1991"
   },
   {
    "id": "hist-ivanchuk-yusupov-1991-p78",
@@ -1971,20 +1557,6 @@
    "source": "Veselin Topalov vs Alexei Shirov, 1998"
   },
   {
-   "id": "hist-kasparov-immortal-1999-p69",
-   "fen": "3r3r/1R3p1p/6p1/1p6/2q5/5PPB/3k3P/QK6 w - - 2 35",
-   "solutionSan": [
-    "Qb2+",
-    "Kd1",
-    "Bf1"
-   ],
-   "rating": 1210,
-   "themes": [
-    "check"
-   ],
-   "source": "Garry Kasparov vs Veselin Topalov, 1999"
-  },
-  {
    "id": "hist-kasparov-immortal-1999-p73",
    "fen": "7r/1R3p1p/6p1/1p6/2q5/5PP1/1Q1r3P/1K1k1B2 w - - 6 37",
    "solutionSan": [
@@ -1999,21 +1571,6 @@
    "source": "Garry Kasparov vs Veselin Topalov, 1999"
   },
   {
-   "id": "hist-kramnik-kasparov-2000-g2-p79",
-   "fen": "8/4k3/1R6/P3b2p/4Bp2/5P1K/r6P/8 w - - 3 40",
-   "solutionSan": [
-    "Bd5",
-    "Rxa5",
-    "Re6+"
-   ],
-   "rating": 1280,
-   "themes": [
-    "check",
-    "endgame"
-   ],
-   "source": "Vladimir Kramnik vs Garry Kasparov, 2000"
-  },
-  {
    "id": "hist-nakamuras-hanging-queen-p64",
    "fen": "r1Q2bk1/1p4r1/1p3n2/P3q2p/4Pp2/5P2/7P/2R2QBK b - - 0 32",
    "solutionSan": [
@@ -2026,34 +1583,6 @@
     "capture"
    ],
    "source": "Boris Gelfand vs Hikaru Nakamura, 2010"
-  },
-  {
-   "id": "hist-carlsen-anand-2014-g2-p69",
-   "fen": "5rk1/4R1p1/3q1p2/p1p2P1p/P3Q2P/5pP1/2P2P1K/8 w - h6 0 35",
-   "solutionSan": [
-    "Qb7",
-    "Kh8",
-    "Rxg7"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Magnus Carlsen vs Viswanathan Anand, 2014"
-  },
-  {
-   "id": "hist-weiyi-bruzon-2015-p61",
-   "fen": "3qr3/1b1r4/p2p1bp1/1p2p3/6k1/PQ2B3/1PP3PP/5R1K w - - 10 31",
-   "solutionSan": [
-    "Qd3",
-    "Bxg2+",
-    "Kxg2"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Wei Yi vs Lázaro Bruzón Batista, 2015"
   },
   {
    "id": "hist-weiyi-bruzon-2015-p63",
@@ -2078,20 +1607,6 @@
     "Qe2+"
    ],
    "rating": 1070,
-   "themes": [
-    "check"
-   ],
-   "source": "Wei Yi vs Lázaro Bruzón Batista, 2015"
-  },
-  {
-   "id": "hist-weiyi-bruzon-2015-p67",
-   "fen": "q3r3/3r4/p2p2p1/1p2p1b1/6k1/P2QB3/1PP4P/5RK1 w - - 3 34",
-   "solutionSan": [
-    "Qe2+",
-    "Kh4",
-    "Bf2+"
-   ],
-   "rating": 1210,
    "themes": [
     "check"
    ],
@@ -2138,36 +1653,6 @@
    "source": "Bai Jinshi vs Ding Liren, 2017"
   },
   {
-   "id": "lesson-middlegame-pawn-break-09",
-   "fen": "r1bq1rk1/pp1nbppp/2p1pn2/3pP3/3P4/2NB4/PP2NPPP/R1BQ1RK1 w - - 0 11",
-   "solutionSan": [
-    "exf6",
-    "Bxf6",
-    "f4",
-    "Qb6",
-    "Bc2"
-   ],
-   "rating": 1290,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft lesson: The pawn break: open lines on your terms"
-  },
-  {
-   "id": "hist-labourdonnaiss-pawn-avalanche-p66",
-   "fen": "3b1r1k/3P2pp/8/p7/2Q1p3/3p4/PP3pPP/2R1qR1K b - - 5 33",
-   "solutionSan": [
-    "d2",
-    "Qc5",
-    "Rg8"
-   ],
-   "rating": 1070,
-   "themes": [
-    "tactic"
-   ],
-   "source": "Alexander McDonnell vs Louis-Charles Mahé de La Bourdonnais, 1834"
-  },
-  {
    "id": "hist-one-move-from-glory-p61",
    "fen": "8/pp2R2p/3BNkb1/5p2/3P3p/8/PPr1r2P/5R1K w - - 4 31",
    "solutionSan": [
@@ -2180,21 +1665,6 @@
     "tactic"
    ],
    "source": "Mikhail Chigorin vs Wilhelm Steinitz, 1892"
-  },
-  {
-   "id": "hist-capablanca-plan-p76",
-   "fen": "6r1/R3bk2/4p3/3pPp1p/1PpP1Pr1/6B1/1P3KRP/8 b - - 0 38",
-   "solutionSan": [
-    "h4",
-    "Bxh4",
-    "Rxg2+"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Dawid Janowski vs José Raúl Capablanca, 1916"
   },
   {
    "id": "hist-alekhine-banja-luka-p19",
@@ -2268,20 +1738,6 @@
     "capture"
    ],
    "source": "Bai Jinshi vs Ding Liren, 2017"
-  },
-  {
-   "id": "sp-g1-p39",
-   "fen": "r3k2r/pNp2ppp/1q6/4p3/3n4/4P2P/P4PP1/RQR3K1 w kq - 0 20",
-   "solutionSan": [
-    "exd4",
-    "Rb8",
-    "Qxb6"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical position (self-play #1)"
   },
   {
    "id": "sp-g3-p35",
@@ -2386,35 +1842,6 @@
    "source": "KingCraft tactical position (self-play #7)"
   },
   {
-   "id": "sp-g20-p33",
-   "fen": "r4rk1/1p2qppp/p1p5/1NPp1p2/1n1Pn3/1Q2PN1P/PP3PP1/R4RK1 w - - 0 17",
-   "solutionSan": [
-    "Nd6",
-    "a5",
-    "a3"
-   ],
-   "rating": 1210,
-   "themes": [
-    "tactic"
-   ],
-   "source": "KingCraft tactical position (self-play #20)"
-  },
-  {
-   "id": "hist-karpov-kasparov-1985-g24-p82",
-   "fen": "b3r2k/q5bp/4R3/4P1P1/P1Q4R/2N5/1rn3BP/7K b - - 2 41",
-   "solutionSan": [
-    "Bxg2+",
-    "Kxg2",
-    "Nd4+"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Anatoly Karpov vs Garry Kasparov, 1985"
-  },
-  {
    "id": "hist-topalov-shirov-1998-p98",
    "fen": "8/8/5pp1/3p1k2/p6P/2B4P/5K2/8 b - - 2 49",
    "solutionSan": [
@@ -2445,50 +1872,6 @@
    "source": "Wilhelm Steinitz vs Curt von Bardeleben, 1895"
   },
   {
-   "id": "hist-steinitz-bardeleben-1895-p43",
-   "fen": "r1r1k3/pp1qn2p/5pp1/3p2N1/6Q1/8/PP3PPP/2R1R1K1 w - - 2 22",
-   "solutionSan": [
-    "Rxe7+",
-    "Kf8",
-    "Rf7+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Wilhelm Steinitz vs Curt von Bardeleben, 1895"
-  },
-  {
-   "id": "hist-capablanca-tartakower-1924-p77",
-   "fen": "5k2/p1p4R/1p4P1/3p1pK1/P2Pr3/8/8/8 w - - 2 39",
-   "solutionSan": [
-    "Kf6",
-    "Kg8",
-    "Rg7+"
-   ],
-   "rating": 1140,
-   "themes": [
-    "check",
-    "endgame"
-   ],
-   "source": "José Raúl Capablanca vs Savielly Tartakower, 1924"
-  },
-  {
-   "id": "hist-euwe-alekhine-1935-p89",
-   "fen": "4r3/pN2P3/5k1p/1ppP4/2P5/8/PP1r3P/4R2K w - - 4 45",
-   "solutionSan": [
-    "Re6+",
-    "Kg5",
-    "Nd6"
-   ],
-   "rating": 1210,
-   "themes": [
-    "check"
-   ],
-   "source": "Max Euwe vs Alexander Alekhine, 1935"
-  },
-  {
    "id": "hist-kasparov-anand-1995-g10-p45",
    "fen": "3rk3/2p1b2p/p3BBq1/1p2P3/3n2Q1/8/P4PPP/5RK1 w - - 3 23",
    "solutionSan": [
@@ -2517,141 +1900,6 @@
    "source": "Veselin Topalov vs Alexei Shirov, 1998"
   },
   {
-   "id": "hist-polgar-kasparov-2002-p59",
-   "fen": "r7/pp1k2pr/3p4/2p2P2/2P5/6K1/PP1R1P2/4R3 w - - 0 30",
-   "solutionSan": [
-    "Re6",
-    "Rah8",
-    "Rexd6+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Judit Polgár vs Garry Kasparov, 2002"
-  },
-  {
-   "id": "hist-kramniks-win-to-order-p75",
-   "fen": "3k4/1p4R1/pPbNp3/3pPP2/3r2K1/8/8/8 w - - 0 38",
-   "solutionSan": [
-    "Kg5",
-    "exf5",
-    "Kf6",
-    "Rg4",
-    "Rc7"
-   ],
-   "rating": 1290,
-   "themes": [
-    "tactic"
-   ],
-   "source": "Vladimir Kramnik vs Péter Lékó, 2004"
-  },
-  {
-   "id": "hist-karjakins-passed-pawn-p40",
-   "fen": "r2qr1k1/p4pp1/1p5p/2n1P3/2R1BP2/P2p4/1P4PP/3QR1K1 b - - 1 20",
-   "solutionSan": [
-    "Rc8",
-    "Bf5",
-    "b5"
-   ],
-   "rating": 1210,
-   "themes": [
-    "tactic"
-   ],
-   "source": "Magnus Carlsen vs Sergey Karjakin, 2012"
-  },
-  {
-   "id": "lesson-middlegame-greek-gift-02",
-   "fen": "r1bq1rk1/pp2nppp/2n1p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQ1RK1 w - - 0 11",
-   "solutionSan": [
-    "Bxh7+",
-    "Kxh7",
-    "Ng5+",
-    "Kg8",
-    "Qh5"
-   ],
-   "rating": 1430,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "KingCraft lesson: The Greek Gift sacrifice (Bxh7+)"
-  },
-  {
-   "id": "hist-paulsen-morphy-1857-p38",
-   "fen": "4r1k1/p1pb1ppp/Qbp3r1/8/1P6/2P2P2/R2P1P1P/2B2R1K b - - 2 19",
-   "solutionSan": [
-    "Bh3",
-    "Rd1",
-    "Bg2+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "check"
-   ],
-   "source": "Louis Paulsen vs Paul Morphy, 1857"
-  },
-  {
-   "id": "hist-zukertort-blackburne-1883-p59",
-   "fen": "5R2/pb2q2k/1p6/2rPp3/1Q2p3/1P2R3/PBr3PP/6K1 w - - 0 30",
-   "solutionSan": [
-    "Qxe4+",
-    "Kg7",
-    "Bxe5+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Johannes Zukertort vs Joseph Henry Blackburne, 1883"
-  },
-  {
-   "id": "hist-bernstein-capablanca-1914-p56",
-   "fen": "3r2k1/p4ppp/1q6/2r5/8/2R1P3/P3QPPP/2R3K1 b - - 0 28",
-   "solutionSan": [
-    "Rxc3",
-    "Rxc3",
-    "Qb2"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "Ossip Bernstein vs José Raúl Capablanca, 1914"
-  },
-  {
-   "id": "hist-capablanca-marshall-1918-p39",
-   "fen": "r4rk1/2p2ppp/p7/1p6/3P2P1/1BP2Qb1/PP3RP1/RNB2K1q w - - 1 20",
-   "solutionSan": [
-    "Ke2",
-    "Bxf2",
-    "Bd2",
-    "Bh4",
-    "Qh3"
-   ],
-   "rating": 1290,
-   "themes": [
-    "tactic"
-   ],
-   "source": "José Raúl Capablanca vs Frank Marshall, 1918"
-  },
-  {
-   "id": "hist-karpov-kasparov-1985-g16-p70",
-   "fen": "2r1r3/5pk1/6bp/8/Np1q2P1/1P1Q2P1/5RBP/1N1R3K b - - 0 35",
-   "solutionSan": [
-    "Bxd3",
-    "Rfd2",
-    "Qe3"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "Anatoly Karpov vs Garry Kasparov, 1985"
-  },
-  {
    "id": "hist-karpov-kasparov-1985-g24-p72",
    "fen": "bq2r1k1/5rbp/pQ1Rp3/6P1/P3P2R/1NN5/1Pn3BP/6K1 b - - 0 36",
    "solutionSan": [
@@ -2664,20 +1912,6 @@
     "capture"
    ],
    "source": "Anatoly Karpov vs Garry Kasparov, 1985"
-  },
-  {
-   "id": "hist-short-timman-1991-p65",
-   "fen": "4rrk1/1bpR1p2/1pq1pQp1/p3P2p/P1PR3P/5NK1/2P2PP1/8 w - - 4 33",
-   "solutionSan": [
-    "Kf4",
-    "Bc8",
-    "Kg5"
-   ],
-   "rating": 1070,
-   "themes": [
-    "tactic"
-   ],
-   "source": "Nigel Short vs Jan Timman, 1991"
   },
   {
    "id": "hist-kramniks-win-to-order-p51",
@@ -2695,20 +1929,6 @@
    "source": "Vladimir Kramnik vs Péter Lékó, 2004"
   },
   {
-   "id": "hist-ding-immortal-2017-p56",
-   "fen": "r7/pp2bpk1/2n4B/4Nb1K/2P1n1p1/1Q2P2P/P2r1PP1/5B1R b - - 4 28",
-   "solutionSan": [
-    "Kh7",
-    "Qxb7",
-    "Rxf2"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "Bai Jinshi vs Ding Liren, 2017"
-  },
-  {
    "id": "tactic-ob3-p3",
    "fen": "r1b1kbnr/pp3pp1/1qn1p2p/1BppP3/3P4/P1P2N2/1P3PPP/RNBQK2R b KQkq - 1 2",
    "solutionSan": [
@@ -2721,49 +1941,6 @@
     "capture"
    ],
    "source": "KingCraft tactical puzzle #216"
-  },
-  {
-   "id": "tactic-ob10-p23",
-   "fen": "r5r1/1b1p1k1p/1p4p1/p1p1p3/N3P1QN/2PP4/PP3PPP/R1B2RK1 w - - 1 12",
-   "solutionSan": [
-    "Qxd7+",
-    "Kf6",
-    "Qxb7"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "KingCraft tactical puzzle #217"
-  },
-  {
-   "id": "tactic-ob17-p5",
-   "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1N3/2BpP3/2P5/PP3PPP/RNBQK2R b KQkq - 1 3",
-   "solutionSan": [
-    "Nxe5",
-    "cxd4",
-    "Nxc4"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #218"
-  },
-  {
-   "id": "tactic-ob18-p5",
-   "fen": "r1bqk2r/ppp2ppp/2np1n2/2b1p3/P1B1PB2/3P1N2/1PP2PPP/RN1QK2R b KQkq - 1 3",
-   "solutionSan": [
-    "exf4",
-    "d4",
-    "Bb6"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #219"
   },
   {
    "id": "tactic-ob23-p3",
@@ -2781,20 +1958,6 @@
    "source": "KingCraft tactical puzzle #220"
   },
   {
-   "id": "tactic-ob24-p5",
-   "fen": "r1b1k1nr/pppp1ppp/5q2/b3p3/PnB1P3/2P2N2/3P1PPP/RNBQ1RK1 w kq - 1 3",
-   "solutionSan": [
-    "cxb4",
-    "Bxb4",
-    "Qb3"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #221"
-  },
-  {
    "id": "tactic-ob29-p3",
    "fen": "r1bqk2r/2ppbppp/p1n5/1p2p3/4n3/1B3N2/PPPP1PPP/RNBQR1K1 w kq - 0 2",
    "solutionSan": [
@@ -2809,22 +1972,6 @@
    "source": "KingCraft tactical puzzle #222"
   },
   {
-   "id": "tactic-ob30-p17",
-   "fen": "r1b1k2r/1p2ppbp/1qnp2p1/2p3B1/4P1n1/1P1P1N2/P1p1RP1P/RN1Q2K1 b kq - 1 9",
-   "solutionSan": [
-    "cxd1=Q+",
-    "Kg2",
-    "Qxe2"
-   ],
-   "rating": 1150,
-   "themes": [
-    "capture",
-    "check",
-    "promotion"
-   ],
-   "source": "KingCraft tactical puzzle #223"
-  },
-  {
    "id": "tactic-ob34-p3",
    "fen": "r2qk2r/ppp2Bpp/2np1n2/2b1p3/4P1b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq - 0 2",
    "solutionSan": [
@@ -2837,48 +1984,6 @@
     "capture"
    ],
    "source": "KingCraft tactical puzzle #224"
-  },
-  {
-   "id": "tactic-ob36-p5",
-   "fen": "r1b1k2r/ppp1qppp/2np1n2/4p3/2B1P3/b1PP1NP1/PP3P1P/R1BQ1RK1 b kq - 0 3",
-   "solutionSan": [
-    "Bc5",
-    "d4",
-    "Bb6"
-   ],
-   "rating": 1210,
-   "themes": [
-    "tactic"
-   ],
-   "source": "KingCraft tactical puzzle #225"
-  },
-  {
-   "id": "tactic-ob41-p9",
-   "fen": "r2qk2r/ppp1bppp/2p5/4p3/4n1b1/2P2N2/PP1P1PPP/RNB1QRK1 b kq - 3 5",
-   "solutionSan": [
-    "Bxf3",
-    "d4",
-    "exd4"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #226"
-  },
-  {
-   "id": "tactic-ob42-p3",
-   "fen": "r1bqk2r/ppppnppp/5n2/1Bb1p3/3PP3/2P2N2/PP3PPP/RNBQK2R w KQkq - 1 2",
-   "solutionSan": [
-    "dxc5",
-    "Nxe4",
-    "Nxe5"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #227"
   },
   {
    "id": "tactic-ob46-p7",
@@ -2938,63 +2043,6 @@
    "source": "KingCraft tactical puzzle #231"
   },
   {
-   "id": "tactic-ob58-p3",
-   "fen": "r1b1kb1r/ppqppppp/2n5/3nP3/2Bp4/2P2N2/PP3PPP/RNBQK2R w KQkq - 2 2",
-   "solutionSan": [
-    "Bxd5",
-    "e6",
-    "Bb3"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #232"
-  },
-  {
-   "id": "tactic-ob62-p3",
-   "fen": "r1bqkb1r/pp2pppp/2np4/1B6/3NP1n1/2N5/PPP2PPP/R1BQK2R w KQkq - 2 2",
-   "solutionSan": [
-    "Nxc6",
-    "bxc6",
-    "Bxc6+"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "KingCraft tactical puzzle #233"
-  },
-  {
-   "id": "tactic-ob70-p3",
-   "fen": "r1bqkb1r/ppp2ppp/2pn4/4p3/3P3N/8/PPP2PPP/RNBQ1RK1 b kq - 1 2",
-   "solutionSan": [
-    "Qxh4",
-    "dxe5",
-    "Nf5"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #235"
-  },
-  {
-   "id": "tactic-ob71-p5",
-   "fen": "r1bqk2r/pppp1ppp/5n2/1B2p3/Nb1nP3/5N2/PPPP1PPP/1RBQK2R b Kkq - 4 3",
-   "solutionSan": [
-    "Nxb5",
-    "Nxe5",
-    "Be7"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #236"
-  },
-  {
    "id": "tactic-ob72-p5",
    "fen": "r1bqkb1r/pppp1ppp/2nn4/1B2N3/8/P7/1PPP1PPP/RNBQ1RK1 b kq - 0 3",
    "solutionSan": [
@@ -3007,78 +2055,6 @@
     "capture"
    ],
    "source": "KingCraft tactical puzzle #237"
-  },
-  {
-   "id": "tactic-ob75-p11",
-   "fen": "r1bqkb1r/p1pp1ppp/5n2/1p6/1nB1P3/1Q3N2/PPP2PPP/RNB2RK1 w kq b6 0 6",
-   "solutionSan": [
-    "Bxf7+",
-    "Ke7",
-    "Nc3"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "KingCraft tactical puzzle #238"
-  },
-  {
-   "id": "tactic-ob76-p7",
-   "fen": "r1bqkb1r/pppp2p1/2n5/3NppBp/2P3n1/3P1N2/PP2PPPP/R2QKB1R w KQkq f6 0 4",
-   "solutionSan": [
-    "Bxd8",
-    "Kxd8",
-    "e4"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #239"
-  },
-  {
-   "id": "tactic-ob80-p3",
-   "fen": "r1bqkb1r/pppp1ppp/2n5/6B1/3Nn3/8/PPP2PPP/RN1QKB1R w KQkq - 0 2",
-   "solutionSan": [
-    "Bxd8",
-    "Kxd8",
-    "Nxc6+"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "KingCraft tactical puzzle #240"
-  },
-  {
-   "id": "tactic-ob83-p3",
-   "fen": "r1bqkb1r/1ppp1ppp/2nn4/p3p3/3P4/3B1N2/PPP2PPP/RNBQ1RK1 w kq a6 0 2",
-   "solutionSan": [
-    "dxe5",
-    "Nf5",
-    "Bxf5"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #241"
-  },
-  {
-   "id": "tactic-ob85-p9",
-   "fen": "r2qk1nr/1pp2ppp/2pb4/p3p3/2P1P3/3P1b1P/PP1B1PP1/RN1Q1RK1 b kq c3 0 5",
-   "solutionSan": [
-    "Bxd1",
-    "Rxd1",
-    "Bf8"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #243"
   },
   {
    "id": "tactic-ob98-p5",
@@ -3095,21 +2071,6 @@
    "source": "KingCraft tactical puzzle #244"
   },
   {
-   "id": "tactic-ob98-p35",
-   "fen": "r1b1k1nr/p1q2p2/4p1pQ/2ppb1P1/1n3B2/3p1N1P/P1P2P1K/R4R2 b kq - 1 18",
-   "solutionSan": [
-    "Bxf4+",
-    "Kg2",
-    "Nxh6"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "KingCraft tactical puzzle #245"
-  },
-  {
    "id": "tactic-ob100-p7",
    "fen": "r1bqk1nr/1p1pppbp/p1n3p1/2pP4/2P5/2N1P3/PP3PPP/R1BQKBNR w KQkq - 1 4",
    "solutionSan": [
@@ -3122,62 +2083,6 @@
     "capture"
    ],
    "source": "KingCraft tactical puzzle #246"
-  },
-  {
-   "id": "tactic-ob103-p5",
-   "fen": "r1bqkb1r/pp1ppppp/2n5/8/3Nn3/2N5/PPPQ1PPP/R1B1KB1R b KQkq - 1 3",
-   "solutionSan": [
-    "Nxd2",
-    "Nxc6",
-    "dxc6"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #247"
-  },
-  {
-   "id": "tactic-ob105-p11",
-   "fen": "r3k1nr/pp1b2pp/1qn1p3/2bpN3/8/2P3P1/PP2KP1P/RNBQ1BR1 b kq - 0 6",
-   "solutionSan": [
-    "Nxe5",
-    "b4",
-    "Bxf2"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #248"
-  },
-  {
-   "id": "tactic-ob107-p5",
-   "fen": "r1bqkbnr/pppp1ppp/B7/4p3/4P3/5P2/PPPP1P1P/RNBQK2R b KQkq - 0 3",
-   "solutionSan": [
-    "bxa6",
-    "d4",
-    "d6"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #250"
-  },
-  {
-   "id": "tactic-ob112-p5",
-   "fen": "r1bqk2r/pppp1ppp/2n2n2/2b5/2BNP3/8/PPP2PPP/RNBQ1RK1 b kq - 4 3",
-   "solutionSan": [
-    "Bxd4",
-    "Bb5",
-    "O-O"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #251"
   },
   {
    "id": "tactic-ob113-p5",
@@ -3209,34 +2114,6 @@
    "source": "KingCraft tactical puzzle #253"
   },
   {
-   "id": "tactic-ob118-p9",
-   "fen": "r3kb1r/pp1n1ppp/2p1pn2/q2p1b2/8/NP1P1NP1/P1P1PPBP/R1BQ1RK1 b kq - 2 5",
-   "solutionSan": [
-    "Bxa3",
-    "Nh4",
-    "Be7"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #254"
-  },
-  {
-   "id": "tactic-ob120-p3",
-   "fen": "rn1qkb1r/pp3ppp/2p1pn2/5b2/P1pP4/1QN1PN2/1P3PPP/R1B1KB1R b KQkq - 1 2",
-   "solutionSan": [
-    "cxb3",
-    "Nh4",
-    "Bb4"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #255"
-  },
-  {
    "id": "tactic-ob128-p5",
    "fen": "rn1qkbnr/1p2pppp/2p1B1b1/p7/3P4/6N1/PPP2PPP/R1BQK1NR b KQkq - 1 3",
    "solutionSan": [
@@ -3249,20 +2126,6 @@
     "capture"
    ],
    "source": "KingCraft tactical puzzle #256"
-  },
-  {
-   "id": "tactic-ob129-p7",
-   "fen": "rn1qk1nr/pp3ppp/2p1p1b1/8/Pb1PN3/2PB4/1P3PPP/R1BQK1NR w KQkq - 1 4",
-   "solutionSan": [
-    "cxb4",
-    "Qxd4",
-    "Ne2"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #257"
   },
   {
    "id": "tactic-ob134-p3",
@@ -3293,80 +2156,6 @@
    "source": "KingCraft tactical puzzle #259"
   },
   {
-   "id": "tactic-ob138-p3",
-   "fen": "rnb1kbnr/ppp1pppp/8/4q3/4N3/8/PPPP1PPP/R1BQKBNR b KQkq - 2 2",
-   "solutionSan": [
-    "Qxe4+",
-    "Ne2",
-    "e5"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "KingCraft tactical puzzle #260"
-  },
-  {
-   "id": "hist-labourdonnaiss-pawn-avalanche-p70",
-   "fen": "3b2rk/3P2pp/8/p1Q5/4p3/8/PP1p1pPP/3RqR1K b - - 3 35",
-   "solutionSan": [
-    "e3",
-    "Qc3",
-    "Qxd1"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "Alexander McDonnell vs Louis-Charles Mahé de La Bourdonnais, 1834"
-  },
-  {
-   "id": "hist-labourdonnaiss-pawn-avalanche-p72",
-   "fen": "3b2rk/3P2pp/8/p7/8/2Q1p3/PP1p1pPP/3RqR1K b - - 1 36",
-   "solutionSan": [
-    "Qxd1",
-    "Rxd1",
-    "e2"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Alexander McDonnell vs Louis-Charles Mahé de La Bourdonnais, 1834"
-  },
-  {
-   "id": "hist-lasker-bauer-1889-p39",
-   "fen": "r4r2/1b2bp1k/ppq5/2ppp3/5PQ1/1P2PR2/P1PP2PP/R5K1 w - - 0 20",
-   "solutionSan": [
-    "Rh3+",
-    "Qh6",
-    "Rxh6+",
-    "Kxh6",
-    "Qd7"
-   ],
-   "rating": 1430,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Emanuel Lasker vs Johann Hermann Bauer, 1889"
-  },
-  {
-   "id": "hist-bogoljubow-alekhine-1922-p60",
-   "fen": "R3qr1k/2pb2p1/5n1p/5p2/1pPPpP1P/2QnP1P1/3N2R1/3N2KB b - - 0 30",
-   "solutionSan": [
-    "Qxa8",
-    "Qc2",
-    "Qa7"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Efim Bogoljubow vs Alexander Alekhine, 1922"
-  },
-  {
    "id": "hist-alekhines-triple-queen-p62",
    "fen": "4Rr1k/2pb2p1/5n1p/5p2/2PPpP1P/2pnP1P1/3N2R1/3N2KB b - - 0 31",
    "solutionSan": [
@@ -3379,49 +2168,6 @@
     "tactic"
    ],
    "source": "Efim Bogoljubov vs Alexander Alekhine, 1922"
-  },
-  {
-   "id": "hist-alekhines-triple-queen-p66",
-   "fen": "5R2/2pb2pk/5n1p/5p2/2PPpP1P/3nP1P1/2pN1NR1/6KB b - - 2 33",
-   "solutionSan": [
-    "c1=Q+",
-    "Nf1",
-    "Ne1"
-   ],
-   "rating": 1150,
-   "themes": [
-    "check",
-    "promotion"
-   ],
-   "source": "Efim Bogoljubov vs Alexander Alekhine, 1922"
-  },
-  {
-   "id": "hist-alekhines-triple-queen-p68",
-   "fen": "5R2/2pb2pk/5n1p/5p2/2PPpP1P/3nP1P1/5NR1/2q2NKB b - - 1 34",
-   "solutionSan": [
-    "Ne1",
-    "Rh2",
-    "Qxc4"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Efim Bogoljubov vs Alexander Alekhine, 1922"
-  },
-  {
-   "id": "hist-reti-alekhine-1925-p62",
-   "fen": "r5k1/1N3pp1/5n2/8/6b1/4rNP1/3RnP1K/2R4B b - - 1 31",
-   "solutionSan": [
-    "Ne4",
-    "Rc4",
-    "Nxf2"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Richard Réti vs Alexander Alekhine, 1925"
   },
   {
    "id": "hist-game-of-the-century-1956-p24",
@@ -3438,34 +2184,6 @@
    "source": "Donald Byrne vs Bobby Fischer, 1956"
   },
   {
-   "id": "hist-game-of-the-century-1956-p26",
-   "fen": "r2q1rk1/pp2ppbp/2p2np1/6B1/3PP1b1/Q1P2N2/P4PPP/3RKB1R b K - 0 13",
-   "solutionSan": [
-    "Nxe4",
-    "Bxe7",
-    "Qb6"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Donald Byrne vs Bobby Fischer, 1956"
-  },
-  {
-   "id": "hist-tal-larsen-1965-p65",
-   "fen": "6k1/1b4pp/p7/3PR1P1/1q1BQ2P/1P6/1PPK4/5r2 w - - 3 33",
-   "solutionSan": [
-    "c3",
-    "Qd6",
-    "Bc5"
-   ],
-   "rating": 1070,
-   "themes": [
-    "tactic"
-   ],
-   "source": "Mikhail Tal vs Bent Larsen, 1965"
-  },
-  {
    "id": "hist-polgar-kasparov-2002-p79",
    "fen": "1k6/p1RR2p1/1p6/2p2r2/2P5/4K3/PP3P1r/8 w - - 0 40",
    "solutionSan": [
@@ -3478,20 +2196,6 @@
     "check"
    ],
    "source": "Judit Polgár vs Garry Kasparov, 2002"
-  },
-  {
-   "id": "hist-hou-yifans-counterattack-p46",
-   "fen": "r4Bk1/p2q2p1/1n2p2p/4PpNQ/3P2P1/8/P4P1P/2R3K1 b - - 0 23",
-   "solutionSan": [
-    "Rxf8",
-    "Nh3",
-    "Qxd4"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture"
-   ],
-   "source": "Ian Nepomniachtchi vs Hou Yifan, 2017"
   },
   {
    "id": "tactic-ob3-p3-2",
@@ -3522,122 +2226,6 @@
    "source": "KingCraft tactical puzzle #245"
   },
   {
-   "id": "tactic-ob18-p5-2",
-   "fen": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/P1B1PB2/3P1N2/1PP2PPP/RN1QK2R b KQ - 2 3",
-   "solutionSan": [
-    "exf4",
-    "d4",
-    "Bb6"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #246"
-  },
-  {
-   "id": "tactic-ob20-p25",
-   "fen": "r1bqk1r1/pp3p1p/2p2n1p/2bpn3/4P3/5PPP/PPP5/2RK1B1R b q - 1 13",
-   "solutionSan": [
-    "dxe4+",
-    "Bd3",
-    "Nxd3"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "KingCraft tactical puzzle #247"
-  },
-  {
-   "id": "tactic-ob27-p5",
-   "fen": "r1bqk2r/1pppbppp/p4n2/1B2p3/4P3/5P2/PPPP1P1P/RNBQR1K1 b kq - 0 3",
-   "solutionSan": [
-    "axb5",
-    "f4",
-    "d6"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #248"
-  },
-  {
-   "id": "tactic-ob28-p15",
-   "fen": "r2q1rk1/1bpp1ppp/8/p1b1p3/Pp1nR3/5N2/BPPP1PPP/RNBQ1K2 b - - 0 8",
-   "solutionSan": [
-    "Bxe4",
-    "Nxd4",
-    "Bxd4"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #249"
-  },
-  {
-   "id": "tactic-ob28-p27",
-   "fen": "r2q1rk1/2pp1ppp/8/p1b1p3/P2n4/1R4P1/1p1P1PKP/1NB5 b - - 0 14",
-   "solutionSan": [
-    "bxc1=Q",
-    "Nc3",
-    "Nxb3"
-   ],
-   "rating": 1150,
-   "themes": [
-    "capture",
-    "promotion"
-   ],
-   "source": "KingCraft tactical puzzle #250"
-  },
-  {
-   "id": "tactic-ob32-p25",
-   "fen": "r2k3r/pp2ppbp/2np1np1/3b4/P1Q1B3/1P3PP1/1B1q3P/R4K2 b - - 0 13",
-   "solutionSan": [
-    "Bxc4+",
-    "Kg1",
-    "Nxe4"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "KingCraft tactical puzzle #252"
-  },
-  {
-   "id": "tactic-ob40-p5",
-   "fen": "r1bqk2r/ppp2ppp/2np1n2/1Bb1N3/4P3/2N5/PPPP1PPP/R1BQ1RK1 w kq - 0 3",
-   "solutionSan": [
-    "Nxc6",
-    "bxc6",
-    "Bxc6+"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "KingCraft tactical puzzle #254"
-  },
-  {
-   "id": "tactic-ob41-p11",
-   "fen": "r1bqk2r/pppp1Rpp/1bn5/4p3/8/2P5/PP1PQ1PP/RNn1N2K b kq - 0 6",
-   "solutionSan": [
-    "Nxe2",
-    "Nc2",
-    "Kxf7"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #255"
-  },
-  {
    "id": "tactic-ob45-p13",
    "fen": "r1bqk2r/p1p2Qpp/p1n2n2/4p3/P7/2PP4/1P3bpP/RNBK3R b kq - 0 7",
    "solutionSan": [
@@ -3651,20 +2239,6 @@
     "promotion"
    ],
    "source": "KingCraft tactical puzzle #256"
-  },
-  {
-   "id": "tactic-ob46-p5",
-   "fen": "r1bq1rk1/ppp2ppp/2n2n2/2bpp3/2B1P3/3P1N1P/PPP2PP1/RNBQR1K1 b - - 1 3",
-   "solutionSan": [
-    "dxc4",
-    "Nc3",
-    "cxd3"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "KingCraft tactical puzzle #257"
   },
   {
    "id": "tactic-ob46-p19",
@@ -3681,33 +2255,1403 @@
    "source": "KingCraft tactical puzzle #258"
   },
   {
-   "id": "tactic-ob48-p19",
-   "fen": "r1b2r1k/pp1p4/2p2pp1/2N3qp/1N6/2Q4P/PPP1BPP1/R1BK3R w - - 0 10",
+   "id": "hist-opera-1858-p19",
+   "fen": "rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq b6 0 10",
+   "solutionSan": [
+    "Nxb5",
+    "cxb5",
+    "Bxb5+"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Paul Morphy vs Duke Karl & Count Isouard, 1858"
+  },
+  {
+   "id": "hist-menchiks-passed-pawn-p118",
+   "fen": "8/5K2/3k1P2/3B4/8/8/1p6/8 b - - 0 59",
+   "solutionSan": [
+    "b1=Q",
+    "Kg7",
+    "Qg1+"
+   ],
+   "rating": 1220,
+   "themes": [
+    "check",
+    "promotion",
+    "endgame"
+   ],
+   "source": "Max Euwe vs Vera Menchik, 1930"
+  },
+  {
+   "id": "hist-petrosian-spassky-1966-p59",
+   "fen": "6k1/5r1p/p2N4/nppP2q1/2P5/1P2N3/PQ5P/7K w - - 0 30",
+   "solutionSan": [
+    "Qh8+",
+    "Kxh8",
+    "Nxf7+"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Tigran Petrosian vs Boris Spassky, 1966"
+  },
+  {
+   "id": "hist-kasparov-anand-1995-g10-p67",
+   "fen": "3r4/4k2p/4n3/2R1P3/1p2KPP1/p7/P6P/3B4 w - - 1 34",
+   "solutionSan": [
+    "Rd5",
+    "Rc8",
+    "f5"
+   ],
+   "rating": 1210,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Garry Kasparov vs Viswanathan Anand, 1995"
+  },
+  {
+   "id": "hist-polgar-kasparov-2002-p59",
+   "fen": "r7/pp1k2pr/3p4/2p2P2/2P5/6K1/PP1R1P2/4R3 w - - 0 30",
+   "solutionSan": [
+    "Re6",
+    "Rah8",
+    "Rexd6+"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Judit Polgár vs Garry Kasparov, 2002"
+  },
+  {
+   "id": "tactic-ob11-p3",
+   "fen": "r1bqk1nr/1p1pppbp/p1n3p1/1Bp5/4P3/N4N2/PPPP1PPP/R1BQR1K1 b kq - 1 2",
+   "solutionSan": [
+    "axb5",
+    "Nxb5",
+    "d6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #188"
+  },
+  {
+   "id": "tactic-ob34-p7",
+   "fen": "r1bq1rk1/1pN2pp1/2np1n1p/p1b1p3/2B1P3/P2P1N2/1PP2PPP/R1BQ1RK1 b - - 0 4",
+   "solutionSan": [
+    "Qxc7",
+    "c3",
+    "Ba7"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #189"
+  },
+  {
+   "id": "tactic-ob56-p3-2",
+   "fen": "r1bqkb1r/pp1ppp1p/2n2np1/8/3NP3/2N5/PPPB1PPP/R2QKB1R b KQkq - 1 2",
+   "solutionSan": [
+    "Nxd4",
+    "e5",
+    "Ng8"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #190"
+  },
+  {
+   "id": "tactic-ob60-p5",
+   "fen": "r1b1kb1r/pp3ppp/1qn1pn2/3P4/3P4/2N2N2/PP3PPP/R1BQKB1R w KQkq - 0 3",
+   "solutionSan": [
+    "dxc6",
+    "bxc6",
+    "a3"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #191"
+  },
+  {
+   "id": "tactic-ob72-p5-2",
+   "fen": "r1bqk2r/ppppbppp/2n5/1B2N3/4n3/P7/1PPP1PPP/RNBQ1RK1 b kq - 0 3",
+   "solutionSan": [
+    "Nxe5",
+    "Qe2",
+    "f5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #192"
+  },
+  {
+   "id": "tactic-ob94-p7",
+   "fen": "r1bqk1nr/1p2ppbp/p1np2p1/1Bp5/4P3/5N2/PPPP1PPP/RNBQR1K1 b kq - 1 4",
+   "solutionSan": [
+    "axb5",
+    "Nc3",
+    "Na7"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #193"
+  },
+  {
+   "id": "tactic-ob98-p3",
+   "fen": "r1b1kbnr/pp1ppppp/1qn5/1Bp5/4P3/5N1P/PPPP1PP1/RNBQK2R b KQkq - 0 2",
+   "solutionSan": [
+    "Qxb5",
+    "e5",
+    "Qa6"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #194"
+  },
+  {
+   "id": "tactic-ob100-p5",
+   "fen": "r1bqkbnr/pp1ppp1p/6p1/2p5/1nP5/P1N1P3/1P1P1PPP/R1BQKBNR w KQkq - 1 3",
+   "solutionSan": [
+    "axb4",
+    "cxb4",
+    "Nd5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #195"
+  },
+  {
+   "id": "tactic-ob116-p3-2",
+   "fen": "rn1qkb1r/pbpp1ppp/1p2pn2/8/2PP4/NP3NP1/P3PP1P/R1BQKB1R b KQkq - 2 2",
+   "solutionSan": [
+    "Bb4+",
+    "Bd2",
+    "Bxa3"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "KingCraft tactical puzzle #196"
+  },
+  {
+   "id": "tactic-ob118-p11",
+   "fen": "rn1qk2r/1p3ppb/2pbpn1p/p2p2N1/8/NP1P2P1/P1P1PPBP/R1BQ1RK1 b kq - 3 6",
+   "solutionSan": [
+    "hxg5",
+    "e4",
+    "g4"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #197"
+  },
+  {
+   "id": "tactic-ob120-p3",
+   "fen": "rn2kb1r/ppq1pppp/2p2n2/5b2/P1pP4/1QN1PN2/1P3PPP/R1B1KB1R b KQkq - 2 2",
+   "solutionSan": [
+    "cxb3",
+    "h3",
+    "g6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #198"
+  },
+  {
+   "id": "tactic-ob126-p3",
+   "fen": "rn1qkbnr/pp3ppp/2p1p3/3pPb2/3P3N/8/PPP2PPP/RNBQKB1R b KQkq - 1 2",
+   "solutionSan": [
+    "Qxh4",
+    "c3",
+    "Nd7"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #199"
+  },
+  {
+   "id": "tactic-ob128-p5-2",
+   "fen": "rn1qkb1r/pp2pppp/2p1Bnb1/8/3P4/6N1/PPP2PPP/R1BQK1NR b KQkq - 4 3",
+   "solutionSan": [
+    "fxe6",
+    "Nf3",
+    "c5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #200"
+  },
+  {
+   "id": "tactic-ob140-p9",
+   "fen": "rnb1kb1r/pp2pppp/2p2n2/8/3q4/P7/NPPBQPPP/R3KBNR b KQkq - 1 5",
+   "solutionSan": [
+    "Qxb2",
+    "Bc3",
+    "Qxa3"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #201"
+  },
+  {
+   "id": "tactic-ob153-p9",
+   "fen": "rn1qr1k1/ppp1ppbp/5np1/3p4/3P4/4PNBP/PPbNBPP1/R2Q1RK1 w - - 0 5",
+   "solutionSan": [
+    "Qxc2",
+    "Qd7",
+    "Ne5"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #202"
+  },
+  {
+   "id": "tactic-ob177-p7",
+   "fen": "rnbq1k1r/pp2ppbp/6p1/1B1pP3/3N2n1/2N1BP2/PPP3PP/R2QK2R w KQ - 3 4",
+   "solutionSan": [
+    "fxg4",
+    "Nc6",
+    "Bxc6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #203"
+  },
+  {
+   "id": "tactic-ob185-p3",
+   "fen": "rnbqk2r/pppnbppp/4p3/3pP1B1/3P4/2N5/PPP1BPPP/R2QK1NR b KQkq - 2 2",
    "solutionSan": [
     "Bxg5",
-    "Kg7",
-    "Bxf6+"
+    "h4",
+    "Bxh4"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #204"
+  },
+  {
+   "id": "tactic-ob193-p3",
+   "fen": "rn1qk2r/ppp2ppp/3bbn2/3p1B2/3P4/5N2/PPP2PPP/RNBQ1RK1 b kq - 2 2",
+   "solutionSan": [
+    "Bxf5",
+    "Re1+",
+    "Be7"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #205"
+  },
+  {
+   "id": "tactic-ob206-p15",
+   "fen": "rnbqk2r/pp1p1Q1p/6p1/1p2b3/8/2N1P3/PPP2PPP/R3K1Nn b Qkq - 0 8",
+   "solutionSan": [
+    "Kxf7",
+    "Ne4",
+    "Bxb2"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #207"
+  },
+  {
+   "id": "tactic-ob215-p5",
+   "fen": "rnbqkb1r/pp1p1p1p/5npB/2pPp3/2P5/2N5/PP2PPPP/1R1QKBNR b Kkq - 1 3",
+   "solutionSan": [
+    "Bxh6",
+    "d6",
+    "Nc6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #208"
+  },
+  {
+   "id": "tactic-ob261-p7",
+   "fen": "r1bqkb1r/ppp2ppp/4pn2/3pn3/8/3P1NP1/PPPNPPBP/R1BQK2R w KQkq - 2 4",
+   "solutionSan": [
+    "Nxe5",
+    "Nd7",
+    "Nef3"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #209"
+  },
+  {
+   "id": "tactic-ob262-p5",
+   "fen": "rnb1kb1r/ppq1pppp/5n2/2ppN3/8/6PB/PPPPPP1P/RNBQK2R b KQkq - 3 3",
+   "solutionSan": [
+    "Bxh3",
+    "f4",
+    "g6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #210"
+  },
+  {
+   "id": "tactic-ob266-p15",
+   "fen": "r2qkb1r/1pp2ppp/p1n2n2/8/3pN1bN/3B2P1/PPPP1PKP/R1BQ1R2 b kq - 3 8",
+   "solutionSan": [
+    "Bxd1",
+    "Re1",
+    "Nxe4"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #211"
+  },
+  {
+   "id": "tactic-ob270-p9",
+   "fen": "rnbq1rk1/1pp1bppp/p3p3/3p2B1/3PP1n1/2N2P2/PPP1N1PP/R2Q1BKR b - - 5 5",
+   "solutionSan": [
+    "Bxg5",
+    "f4",
+    "Be7"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #212"
+  },
+  {
+   "id": "tactic-ob297-p3",
+   "fen": "rnbqk2r/pppp1ppp/4pn2/2b5/2PP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 2",
+   "solutionSan": [
+    "dxc5",
+    "Nc6",
+    "b3"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #213"
+  },
+  {
+   "id": "tactic-ob299-p3",
+   "fen": "rnbqkb1r/pp1p1ppp/2p2n2/4p2Q/2B1P3/2N5/PPPP1PPP/R1B1K1NR b KQkq - 1 2",
+   "solutionSan": [
+    "Nxh5",
+    "b3",
+    "d5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #214"
+  },
+  {
+   "id": "tactic-ob307-p3",
+   "fen": "rnbqk2r/pppppp1p/5npb/8/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 2",
+   "solutionSan": [
+    "Bxh6",
+    "d5",
+    "cxd5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #215"
+  },
+  {
+   "id": "tactic-ob308-p7",
+   "fen": "r1bqkb1r/ppp1pp1p/2n3p1/3p3n/3P1B2/2P1P2N/PP3PPP/RNQ1KB1R b KQkq - 0 4",
+   "solutionSan": [
+    "Bxh3",
+    "gxh3",
+    "Nxf4"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #216"
+  },
+  {
+   "id": "tactic-ob327-p3",
+   "fen": "rn1qkbnr/pp2pppp/2p5/3p4/2PP2b1/4P3/PP3PPP/RNBQKBNR w KQkq - 1 2",
+   "solutionSan": [
+    "Qxg4",
+    "Nf6",
+    "Qe2"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #217"
+  },
+  {
+   "id": "tactic-ob333-p11",
+   "fen": "rnb1kbnr/1p2ppp1/2pq4/p7/3P1B1p/5N2/PPP1QPPP/R3KB1R w KQkq - 0 6",
+   "solutionSan": [
+    "Bxd6",
+    "e6",
+    "Be5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #218"
+  },
+  {
+   "id": "tactic-ob338-p5",
+   "fen": "rn1qkb1r/pp2pppp/5n2/3P4/3P2b1/P7/1P3PPP/RNBQKBNR b KQkq - 0 3",
+   "solutionSan": [
+    "Bxd1",
+    "Bf4",
+    "Bc2"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #219"
+  },
+  {
+   "id": "tactic-ob339-p9",
+   "fen": "r1b1kbnr/p1q2ppp/2p1p3/3p4/2PP1B2/8/PP3PPP/RN1QK1NR w KQkq - 1 5",
+   "solutionSan": [
+    "Bxc7",
+    "Bb4+",
+    "Nd2"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #220"
+  },
+  {
+   "id": "tactic-ob345-p7",
+   "fen": "rnbqkb1r/p1p1pppp/1p6/3p3n/1P1P1B2/P4N2/2P1PPPP/RN1QKB1R b KQkq - 0 4",
+   "solutionSan": [
+    "Nxf4",
+    "c4",
+    "e6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #221"
+  },
+  {
+   "id": "tactic-ob346-p5",
+   "fen": "1rbqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R w KQk - 3 3",
+   "solutionSan": [
+    "cxd5",
+    "Qxd5",
+    "Nc3"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #222"
+  },
+  {
+   "id": "tactic-ob349-p7",
+   "fen": "rnb1kb1r/ppq1pppp/5n2/2ppN3/8/P3P1P1/1PPP1P1P/RNBQKB1R b KQkq - 0 4",
+   "solutionSan": [
+    "Qxe5",
+    "Bg2",
+    "h5"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #223"
+  },
+  {
+   "id": "tactic-ob357-p3",
+   "fen": "rnb1kbnr/pppq1ppp/4p3/1B1p4/3PP3/8/PPP2PPP/RNBQK1NR w KQkq - 2 2",
+   "solutionSan": [
+    "Bxd7+",
+    "Nxd7",
+    "exd5"
    ],
    "rating": 1070,
    "themes": [
     "capture",
     "check"
    ],
-   "source": "KingCraft tactical puzzle #259"
+   "source": "KingCraft tactical puzzle #224"
   },
   {
-   "id": "tactic-ob55-p9",
-   "fen": "r1bqk1r1/1p1p1ppp/p1nQ4/4p1B1/4P1n1/2N5/PPP2PPP/R3KB1R w KQq - 3 5",
+   "id": "lesson-endgames-triangulation-11",
+   "fen": "8/2k1p3/1p2P3/pP2K3/P7/8/8/8 w - - 0 1",
    "solutionSan": [
-    "Bxd8",
-    "g6",
-    "Bh4"
+    "Kd5",
+    "Kb7",
+    "Ke4",
+    "Kc7",
+    "Ke5"
+   ],
+   "rating": 1360,
+   "themes": [
+    "endgame"
+   ],
+   "source": "KingCraft lesson: Triangulation: lose a tempo on purpose"
+  },
+  {
+   "id": "hist-opera-1858-p21",
+   "fen": "rn2kb1r/p3qppp/5n2/1p2p1B1/2B1P3/1Q6/PPP2PPP/R3K2R w KQkq - 0 11",
+   "solutionSan": [
+    "Bxb5+",
+    "Nbd7",
+    "O-O-O"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Paul Morphy vs Duke Karl & Count Isouard, 1858"
+  },
+  {
+   "id": "hist-lasker-bauer-1889-p31",
+   "fen": "r4r2/1b2bppk/ppq1p3/2ppB2n/5P2/1P2P3/P1PPQ1PP/R4RK1 w - - 0 16",
+   "solutionSan": [
+    "Qxh5+",
+    "Kg8",
+    "Bxg7"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Emanuel Lasker vs Johann Hermann Bauer, 1889"
+  },
+  {
+   "id": "hist-levitsky-marshall-1912-p40",
+   "fen": "4r1k1/pp4pp/4pr2/3R3Q/3n4/2q4B/P1P2PPP/5RK1 b - - 2 20",
+   "solutionSan": [
+    "Ref8",
+    "Re5",
+    "Rh6"
+   ],
+   "rating": 1210,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Stepan Levitsky vs Frank Marshall, 1912"
+  },
+  {
+   "id": "hist-torre-lasker-1925-p44",
+   "fen": "r3rnk1/pb3ppp/3pp3/5qBQ/1P1P4/N5R1/P4PPP/4R1K1 b - - 2 22",
+   "solutionSan": [
+    "f6",
+    "Nc4",
+    "Re7"
+   ],
+   "rating": 1070,
+   "themes": [
+    "tactic"
+   ],
+   "source": "Carlos Torre Repetto vs Emanuel Lasker, 1925"
+  },
+  {
+   "id": "hist-menchiks-passed-pawn-p104",
+   "fen": "8/2k2p1K/2P5/5P2/1p6/1b2PB2/8/8 b - - 0 52",
+   "solutionSan": [
+    "Bc2",
+    "Kg7",
+    "b3"
+   ],
+   "rating": 1280,
+   "themes": [
+    "endgame"
+   ],
+   "source": "Max Euwe vs Vera Menchik, 1930"
+  },
+  {
+   "id": "hist-byrne-fischer-1963-p30",
+   "fen": "r2qr1k1/p4pbp/bp3np1/3p4/8/BPNnP1P1/P1Q1NPBP/R2R2K1 b - - 3 15",
+   "solutionSan": [
+    "Nxf2",
+    "Kxf2",
+    "Ng4+"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture",
+    "check"
+   ],
+   "source": "Robert Byrne vs Bobby Fischer, 1963"
+  },
+  {
+   "id": "hist-byrne-fischer-1963-p40",
+   "fen": "r2qr1k1/p4pbp/bp4p1/8/3N4/BPN3P1/P2Q2KP/R2R4 b - - 0 20",
+   "solutionSan": [
+    "Bb7+",
+    "Kf1",
+    "Qd7"
+   ],
+   "rating": 1210,
+   "themes": [
+    "check"
+   ],
+   "source": "Robert Byrne vs Bobby Fischer, 1963"
+  },
+  {
+   "id": "hist-ivanchuk-yusupov-1991-p68",
+   "fen": "8/p5Nk/6pp/8/2PP1B2/4p3/P3PnBq/R2R1K2 b - - 0 34",
+   "solutionSan": [
+    "Qxf4",
+    "Ne6",
+    "Qh2"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "Vassily Ivanchuk vs Artur Yusupov, 1991"
+  },
+  {
+   "id": "hist-kasparov-immortal-1999-p67",
+   "fen": "3r3r/1R3p1p/Q5p1/1p6/2q5/2k2PPB/7P/1K6 w - - 0 34",
+   "solutionSan": [
+    "Qa1+",
+    "Kd2",
+    "Qb2+"
+   ],
+   "rating": 1210,
+   "themes": [
+    "check"
+   ],
+   "source": "Garry Kasparov vs Veselin Topalov, 1999"
+  },
+  {
+   "id": "hist-kasparov-immortal-1999-p69",
+   "fen": "3r3r/1R3p1p/6p1/1p6/2q5/5PPB/3k3P/QK6 w - - 2 35",
+   "solutionSan": [
+    "Qb2+",
+    "Kd1",
+    "Bf1"
+   ],
+   "rating": 1210,
+   "themes": [
+    "check"
+   ],
+   "source": "Garry Kasparov vs Veselin Topalov, 1999"
+  },
+  {
+   "id": "hist-kramnik-kasparov-2000-g2-p79",
+   "fen": "8/4k3/1R6/P3b2p/4Bp2/5P1K/r6P/8 w - - 3 40",
+   "solutionSan": [
+    "Bd5",
+    "Rxa5",
+    "Re6+"
+   ],
+   "rating": 1280,
+   "themes": [
+    "check",
+    "endgame"
+   ],
+   "source": "Vladimir Kramnik vs Garry Kasparov, 2000"
+  },
+  {
+   "id": "hist-hou-yifans-counterattack-p46",
+   "fen": "r4Bk1/p2q2p1/1n2p2p/4PpNQ/3P2P1/8/P4P1P/2R3K1 b - - 0 23",
+   "solutionSan": [
+    "Rxf8",
+    "Nh3",
+    "Qxd4"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "Ian Nepomniachtchi vs Hou Yifan, 2017"
+  },
+  {
+   "id": "hist-hou-yifans-counterattack-p48",
+   "fen": "5rk1/p2q2p1/1n2p2p/4Pp1Q/3P2P1/7N/P4P1P/2R3K1 b - - 1 24",
+   "solutionSan": [
+    "Qxd4",
+    "gxf5",
+    "Rxf5"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "Ian Nepomniachtchi vs Hou Yifan, 2017"
+  },
+  {
+   "id": "tactic-ob3-p3-3",
+   "fen": "r1b1kbnr/1p3ppp/1qn1p3/p1ppP3/2BP4/P1P2N2/1P3PPP/RNBQK2R b KQkq - 1 2",
+   "solutionSan": [
+    "dxc4",
+    "O-O",
+    "Bd7"
    ],
    "rating": 1070,
    "themes": [
     "capture"
    ],
-   "source": "KingCraft tactical puzzle #262"
+   "source": "KingCraft tactical puzzle #213"
+  },
+  {
+   "id": "tactic-ob12-p3",
+   "fen": "r1bqk1nr/p2pppbp/1pn3p1/2p1N3/2P5/2N3P1/PP1PPPBP/R1BQK2R b KQkq - 1 2",
+   "solutionSan": [
+    "Bxe5",
+    "e3",
+    "Bxc3"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #214"
+  },
+  {
+   "id": "tactic-ob21-p3",
+   "fen": "r1bqk1nr/1ppp1ppp/p1n5/2b5/4P3/1N6/PPP2PPP/RNBQKB1R w KQkq - 0 2",
+   "solutionSan": [
+    "Nxc5",
+    "Nf6",
+    "Nc3"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #215"
+  },
+  {
+   "id": "tactic-ob30-p3",
+   "fen": "r1b1k2r/pp1pppbp/1qn2np1/1Bp5/4P3/2P2N2/PP1PRPPP/RNBQ2K1 b kq - 2 2",
+   "solutionSan": [
+    "Qxb5",
+    "d4",
+    "d5"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #216"
+  },
+  {
+   "id": "tactic-ob50-p3",
+   "fen": "r1bqkb1r/2pp1ppp/p1n2n2/1p2p3/B3P3/P4N2/1PPP1PPP/RNBQ1RK1 b kq - 0 2",
+   "solutionSan": [
+    "bxa4",
+    "d4",
+    "d6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #217"
+  },
+  {
+   "id": "tactic-ob56-p7",
+   "fen": "r1bqkb1r/pp3ppp/2N1p3/1N1p4/4n3/7P/PPP2PP1/R1BQKB1R b KQkq - 0 4",
+   "solutionSan": [
+    "bxc6",
+    "Nc3",
+    "Bb4"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #218"
+  },
+  {
+   "id": "tactic-ob72-p6",
+   "fen": "r1bqk2r/pppp1ppp/2n5/1Bb1p3/8/2P2N2/PP1P1nPP/RNB1QRK1 w kq - 0 4",
+   "solutionSan": [
+    "d4",
+    "a6",
+    "Bxc6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #219"
+  },
+  {
+   "id": "tactic-ob74-p5",
+   "fen": "r1bqk2r/1pppbppp/2n2n2/p3N3/2B1P3/3P4/PPP1QPPP/RNB1K2R b KQkq - 0 3",
+   "solutionSan": [
+    "Nxe5",
+    "Nc3",
+    "a4"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #220"
+  },
+  {
+   "id": "tactic-ob85-p3",
+   "fen": "r1b1kbnr/1pp2ppp/p1p2q2/4p3/3NP3/8/PPPP1PPP/RNBQ1RK1 b kq - 2 2",
+   "solutionSan": [
+    "exd4",
+    "c3",
+    "d3"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #221"
+  },
+  {
+   "id": "tactic-ob89-p5",
+   "fen": "r1b1kbnr/1pp2ppp/p1p5/4p3/4P3/2Pq1N2/PPQP1PPP/RNB1K2R b KQkq - 2 3",
+   "solutionSan": [
+    "Qxc2",
+    "O-O",
+    "Be7"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #222"
+  },
+  {
+   "id": "tactic-ob98-p3-2",
+   "fen": "r1b1kbnr/pp1ppppp/1qn5/1Bp5/4P3/5N2/PPPP1PPP/RNBQK1R1 b Qkq - 2 2",
+   "solutionSan": [
+    "Qxb5",
+    "Nc3",
+    "Qa5"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #223"
+  },
+  {
+   "id": "tactic-ob103-p3",
+   "fen": "r1bqkbnr/1p1ppppp/p1n5/8/3NP3/5Q2/PPP2PPP/RNB1KB1R b KQkq - 1 2",
+   "solutionSan": [
+    "Nxd4",
+    "Qd3",
+    "e5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #224"
+  },
+  {
+   "id": "tactic-ob109-p3",
+   "fen": "r1bqkbnr/pppp1ppp/8/1B2p3/3nP3/5N2/PPP2PPP/RNBQK2R b KQkq - 1 2",
+   "solutionSan": [
+    "Nxb5",
+    "O-O",
+    "c6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #225"
+  },
+  {
+   "id": "tactic-ob119-p3",
+   "fen": "rn1qkb1r/pp2pp1p/2p2n2/3p1bp1/7N/6P1/PPPPPPBP/RNBQ1RK1 w kq g6 0 2",
+   "solutionSan": [
+    "Nxf5",
+    "h5",
+    "e4"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #226"
+  },
+  {
+   "id": "tactic-ob134-p5",
+   "fen": "r3kb1r/pp1npppp/2p2n2/q5B1/2BP2b1/2N2N2/PPP1QPPP/R3K2R b KQkq - 4 3",
+   "solutionSan": [
+    "Bxf3",
+    "Qxf3",
+    "Qxg5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #227"
+  },
+  {
+   "id": "tactic-ob147-p25",
+   "fen": "r1b2r2/p2nNpk1/1pp1p2p/8/3P4/B3Q1P1/PP2PPqP/RN1R2K1 w - - 0 13",
+   "solutionSan": [
+    "Kxg2",
+    "Nf6",
+    "Nxc8"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #228"
+  },
+  {
+   "id": "tactic-ob148-p7",
+   "fen": "r1bq1rk1/pp1nppbp/2np2p1/1Np5/2PPP3/4BP2/PP1Q2PP/2KR1BNR b - - 3 4",
+   "solutionSan": [
+    "a6",
+    "Na3",
+    "cxd4"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #229"
+  },
+  {
+   "id": "tactic-ob150-p7",
+   "fen": "rn1q1rk1/1p2ppbp/2pp1np1/p7/2PPP1b1/2N1BN1P/PP2BPP1/R2QK2R w KQ - 0 4",
+   "solutionSan": [
+    "hxg4",
+    "Nxg4",
+    "Qd2"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #230"
+  },
+  {
+   "id": "tactic-ob153-p3",
+   "fen": "rnbq1rk1/ppp1pp1p/3p1npb/8/3P1B2/4PN1P/PPP1BPP1/RN1QK2R w KQ - 1 2",
+   "solutionSan": [
+    "Bxh6",
+    "e6",
+    "g4"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #231"
+  },
+  {
+   "id": "tactic-ob159-p3",
+   "fen": "rnbq1rk1/p1pp1ppp/4pn2/1p6/1bPP4/P1N5/1PQ1PPPP/R1B1KBNR w KQ b6 0 2",
+   "solutionSan": [
+    "axb4",
+    "bxc4",
+    "Nf3"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #232"
+  },
+  {
+   "id": "tactic-ob161-p5",
+   "fen": "rnbq1rk1/pppp1ppp/4p3/8/2PPnB2/P1Q5/1P2PPPP/R3KBNR b KQ - 2 3",
+   "solutionSan": [
+    "Nxc3",
+    "bxc3",
+    "d6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #233"
+  },
+  {
+   "id": "tactic-ob170-p3",
+   "fen": "rnbqk1nr/ppp2ppp/8/2bpp3/2B1PP2/2P2N2/PP1P2PP/RNBQK2R b KQkq - 1 2",
+   "solutionSan": [
+    "dxc4",
+    "Qa4+",
+    "Nc6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #234"
+  },
+  {
+   "id": "tactic-ob175-p5",
+   "fen": "rnbqk1nr/pppp1ppp/8/4P3/4P2b/5N2/PPPP2PP/RNBQKB1R w KQkq - 1 3",
+   "solutionSan": [
+    "g3",
+    "Be7",
+    "d4"
+   ],
+   "rating": 1070,
+   "themes": [
+    "tactic"
+   ],
+   "source": "KingCraft tactical puzzle #235"
+  },
+  {
+   "id": "tactic-ob181-p5",
+   "fen": "rnbq1rk1/ppp1bppp/4pn2/8/P1Pp4/2N2NP1/1P1PPPBP/R1BQ1RK1 b - a3 0 3",
+   "solutionSan": [
+    "dxc3",
+    "dxc3",
+    "c5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #236"
+  },
+  {
+   "id": "tactic-ob185-p3-2",
+   "fen": "rnbqk2r/pppnbppp/4p3/3pP1B1/P2P4/2N5/1PP2PPP/R2QKBNR b KQkq a3 0 2",
+   "solutionSan": [
+    "Bxg5",
+    "Qh5",
+    "Be7"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #237"
+  },
+  {
+   "id": "tactic-ob185-p9",
+   "fen": "rnbqk2r/1ppnbQpp/p3p3/3pP3/P2P4/2N4N/1PP2PPP/R3KB1R b KQkq - 0 5",
+   "solutionSan": [
+    "Kxf7",
+    "a5",
+    "c5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #238"
+  },
+  {
+   "id": "tactic-ob214-p5",
+   "fen": "rnb1kb1r/pp1n1ppp/4p3/2ppP3/3P4/2PB1N2/Pq3PPP/R1BQK1NR w KQkq - 0 3",
+   "solutionSan": [
+    "Bxb2",
+    "c4",
+    "Bf1"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #239"
+  },
+  {
+   "id": "tactic-ob218-p5",
+   "fen": "rnbqkb1r/pp3p1p/3p1npB/2pP4/8/2N2N2/PP2PPPP/R2QKB1R b KQkq - 1 3",
+   "solutionSan": [
+    "Bxh6",
+    "h4",
+    "Bg7"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #240"
+  },
+  {
+   "id": "tactic-ob228-p9",
+   "fen": "r1bqkb1r/1p1npp2/3p2pp/p7/3Nn2P/2N1B3/PPPQ1PP1/R3KB1R w KQkq - 0 5",
+   "solutionSan": [
+    "Nxe4",
+    "a4",
+    "h5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #241"
+  },
+  {
+   "id": "tactic-ob228-p25",
+   "fen": "1n1qk2r/1p2pp2/2bp3p/rB4p1/p2b3P/P1N1BP2/1PP1Q1P1/R3K2R w KQk - 0 13",
+   "solutionSan": [
+    "Bxd4",
+    "O-O",
+    "O-O-O"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #242"
+  },
+  {
+   "id": "tactic-ob232-p15",
+   "fen": "r1b1kb1r/pp1n1ppp/2pp1n2/8/q2P4/3P1NP1/PP2PPBP/R1BQ1RK1 w kq - 0 8",
+   "solutionSan": [
+    "Qxa4",
+    "Nb6",
+    "Qd1"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #243"
+  },
+  {
+   "id": "tactic-ob237-p3",
+   "fen": "r1bqkb1r/pp2pppp/2n2n2/3p4/2PP2P1/2N5/PP3P1P/R1BQKBNR b KQkq g3 0 2",
+   "solutionSan": [
+    "Bxg4",
+    "Qa4",
+    "e6"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #244"
+  },
+  {
+   "id": "tactic-ob257-p3",
+   "fen": "rnbqkb1r/pp2pppp/2pp1n2/1B6/3PP3/2N5/PPP2PPP/R1BQK1NR b KQkq - 1 2",
+   "solutionSan": [
+    "cxb5",
+    "e5",
+    "dxe5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #245"
+  },
+  {
+   "id": "tactic-ob292-p13",
+   "fen": "r1bk2r1/ppppbppp/3n4/3N4/3n4/1B1P1N2/PPP2PPP/R1B1K2R w KQ - 5 7",
+   "solutionSan": [
+    "Nxd4",
+    "c5",
+    "Nf3"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #246"
+  },
+  {
+   "id": "tactic-ob294-p5",
+   "fen": "rnbqkb1r/pp3ppp/4pn2/2pp4/P1PP4/2N4P/1P2PPP1/R1BQKBNR b KQkq - 0 3",
+   "solutionSan": [
+    "cxd4",
+    "Qxd4",
+    "Nc6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #247"
+  },
+  {
+   "id": "tactic-ob295-p3",
+   "fen": "rnbqkb1r/1ppp1ppp/p3pn1B/8/2PP4/5N2/PP2PPPP/RN1QKB1R b KQkq - 1 2",
+   "solutionSan": [
+    "gxh6",
+    "Nc3",
+    "d5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #248"
+  },
+  {
+   "id": "tactic-ob298-p3",
+   "fen": "rnbqkb1r/ppp2ppp/3p1n2/4N3/4P3/N7/PPPP1PPP/R1BQKB1R b KQkq - 1 2",
+   "solutionSan": [
+    "dxe5",
+    "c3",
+    "Bc5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #249"
+  },
+  {
+   "id": "tactic-ob314-p9",
+   "fen": "r1bqk2r/ppppbppp/2n2n2/4N3/P7/6PB/1PPPPP1P/RNBQ1K1R b kq - 0 5",
+   "solutionSan": [
+    "Nxe5",
+    "d4",
+    "Ng6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #250"
+  },
+  {
+   "id": "tactic-ob330-p3",
+   "fen": "rn1qkbnr/pp2pppp/2p5/3pP3/3P2b1/8/PPP2PPP/RNBQKBNR w KQkq - 1 2",
+   "solutionSan": [
+    "Qxg4",
+    "Nd7",
+    "c3"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #251"
+  },
+  {
+   "id": "tactic-ob332-p3",
+   "fen": "rnbqkb1r/pp2pppp/2p2n2/8/3PN3/1P6/P1P2PPP/R1BQKBNR b KQkq - 0 2",
+   "solutionSan": [
+    "Nxe4",
+    "Bd3",
+    "Nf6"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #252"
+  },
+  {
+   "id": "tactic-ob334-p7",
+   "fen": "r1bqkb1r/pp2pppp/2np1n2/8/3NP3/3B4/PPP1QPPP/RNB1K2R b KQkq - 4 4",
+   "solutionSan": [
+    "Nxd4",
+    "Qe3",
+    "e5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #253"
+  },
+  {
+   "id": "tactic-ob336-p19",
+   "fen": "r3kb1r/pp1Q1ppp/nq5B/4p3/4p1n1/N7/PPP2PPP/R3KR2 b Qkq - 0 10",
+   "solutionSan": [
+    "Kxd7",
+    "Bd2",
+    "Bxa3"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #254"
+  },
+  {
+   "id": "tactic-ob342-p11",
+   "fen": "rnbqkb1r/ppp2ppp/8/3p4/3pQ1P1/1P5P/P1P2P2/RNB1KBNR b KQkq - 0 6",
+   "solutionSan": [
+    "dxe4",
+    "Bg5",
+    "Qxg5"
+   ],
+   "rating": 1070,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #255"
+  },
+  {
+   "id": "tactic-ob344-p3",
+   "fen": "rnbqkbnr/ppp2ppp/4p3/3p2B1/2PP4/8/PP2PPPP/RN1QKBNR b KQkq - 1 2",
+   "solutionSan": [
+    "Qxg5",
+    "Nc3",
+    "dxc4"
+   ],
+   "rating": 1210,
+   "themes": [
+    "capture"
+   ],
+   "source": "KingCraft tactical puzzle #256"
   }
  ]
 }

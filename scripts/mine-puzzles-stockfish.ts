@@ -185,21 +185,15 @@ function isUniqueWinningFirstMove(pvs: PvInfo[], playedUci: string): boolean {
   if (pvs.length === 0) return false;
   const pv1 = pvs[0];
   if (pv1.bestUci !== playedUci) return false;
-  if (pv1.scoreCp < 220) return false;
+  if (pv1.scoreCp < 240) return false;
   if (pvs.length >= 2) {
     const pv2 = pvs[1];
     const bothMate = pv1.scoreCp >= 25000 && pv2.scoreCp >= 25000;
     if (bothMate) return false;
-    if (pv1.scoreCp >= 25000) {
-      // #1 is forced mate; #2 is not mate -> unique if #2 < +5.00
-      if (pv2.scoreCp >= 500) return false;
-    } else {
-      // #1 must beat #2 by at least 2.00 pawns, and #2 cannot already be winning (>= +2.00)
-      // unless #1 is at least 3.00 pawns better.
-      const gap = pv1.scoreCp - pv2.scoreCp;
-      if (gap < 200) return false;
-      if (pv2.scoreCp >= 200 && gap < 300) return false;
-    }
+    // True single-solution tactic: #2 must NOT also be clearly winning (< +1.50),
+    // and #1 must lead #2 by at least 2.00 pawns.
+    if (pv2.scoreCp >= 150) return false;
+    if (pv1.scoreCp - pv2.scoreCp < 200) return false;
   }
   return true;
 }
@@ -269,7 +263,7 @@ function resolveStockfishBinary(): string {
 }
 
 async function main() {
-  const TARGET_TOTAL = 262;
+  const TARGET_TOTAL = 256;
   const MAX_PER_GAME = 12;
   const bin = resolveStockfishBinary();
   const sf = new StockfishClient(bin, 2, 64);
@@ -475,6 +469,7 @@ async function main() {
         return parts.length === 3 ? `${f} - 0 1` : f;
       });
 
+      for (let pass = 0; pass < 3 && kept.length < TARGET_TOTAL; pass++) {
       for (let bIdx = 0; bIdx < bookFens.length && kept.length < TARGET_TOTAL; bIdx++) {
         let pos = parseFen(bookFens[bIdx]);
         if (!pos.ok) continue;
@@ -483,7 +478,7 @@ async function main() {
 
         // Play up to 36 plies alternating depth-3 moves with seeded pseudo-random legal moves
         // so natural tactical motifs arise for Stockfish to spot and verify.
-        let rng = (bIdx + 1) * 2654435761;
+        let rng = ((bIdx + 1 + pass * 1009) * 2654435761) >>> 0;
         for (let ply = 1; ply <= 36; ply++) {
           if (gameStatus(cur).kind !== 'Ongoing') break;
           positions.push({ ply, fen: toFen(cur), pos: cur });
@@ -556,6 +551,7 @@ async function main() {
             break;
           }
         }
+      }
       }
     }
 
