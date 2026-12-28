@@ -259,20 +259,21 @@ async function auditLessons(sf: StockfishClient, depth: number): Promise<number>
       // Stockfish quality check for every marked correct: true player move
       if (n.role === 'player' && n.correct) {
         checkedMoves++;
-        const afterPv = await cachedEval(toFen(nextPos));
         const bestBefore = beforePv && beforePv.length > 0 ? beforePv[0].scoreCp : 0;
         const bestUci = beforePv && beforePv.length > 0 ? beforePv[0].bestUci : '';
-        const afterCp = scoreAfterMoveFromMoverPov(nextPos, afterPv);
-        const drop = bestBefore - afterCp;
+        if (moveUci(mv) !== bestUci) {
+          const afterPv = await cachedEval(toFen(nextPos));
+          const afterCp = scoreAfterMoveFromMoverPov(nextPos, afterPv);
+          const drop = bestBefore - afterCp;
 
-        // Flag any accepted move that loses > 1.20 pawns AND doesn't stay trivially crushing (>= +4.00)
-        // OR flips a winning/equal position to worse.
-        const isStillCrushing = afterCp >= 400 && bestBefore >= 500;
-        if (drop > 120 && !isStillCrushing) {
-          console.error(
-            `[LESSON BAD-CORRECT] ${lesson.id} | ${nextLine.join(' ')} | ${fmtPawns(bestBefore)} -> ${fmtPawns(afterCp)} (drop ${(drop / 100).toFixed(2)}, best ${bestUci})`
-          );
-          errors++;
+          // Flag any accepted move that loses > 1.20 pawns AND doesn't stay trivially crushing (>= +4.00)
+          const isStillCrushing = afterCp >= 400 && bestBefore >= 500;
+          if (drop > 120 && !isStillCrushing) {
+            console.error(
+              `[LESSON BAD-CORRECT] ${lesson.id} | ${nextLine.join(' ')} | ${fmtPawns(bestBefore)} -> ${fmtPawns(afterCp)} (drop ${(drop / 100).toFixed(2)}, best ${bestUci})`
+            );
+            errors++;
+          }
         }
       }
 

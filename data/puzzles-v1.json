@@ -442,23 +442,6 @@
    "source": "Wilhelm Steinitz vs Curt von Bardeleben, 1895"
   },
   {
-   "id": "hist-weiyi-bruzon-2015-p43",
-   "fen": "3qr1k1/1b1rbp2/p2p2p1/1p1np3/4P3/P2BB2Q/1PP3PP/4RR1K w - - 0 22",
-   "solutionSan": [
-    "Rxf7",
-    "Kxf7",
-    "Qh7+",
-    "Ke6",
-    "exd5+"
-   ],
-   "rating": 1400,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Wei Yi vs Lázaro Bruzón Batista, 2015"
-  },
-  {
    "id": "hist-game-of-the-century-1956-p36",
    "fen": "r3r1k1/pp3pbp/1Bp1b1p1/8/2BP4/Q1n2N2/P4PPP/3R1K1R b - - 0 18",
    "solutionSan": [
@@ -510,23 +493,6 @@
    "source": "Louis-Charles de La Bourdonnais vs Alexander McDonnell, 1834"
   },
   {
-   "id": "hist-zukertort-blackburne-1883-p51",
-   "fen": "2r3k1/pb2q2p/1p2p1P1/8/3Pp3/1P2R3/PBrQ2PP/5RK1 w - - 1 26",
-   "solutionSan": [
-    "gxh7+",
-    "Kh8",
-    "d5+",
-    "e5",
-    "Qb4"
-   ],
-   "rating": 1240,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Johannes Zukertort vs Joseph Henry Blackburne, 1883"
-  },
-  {
    "id": "hist-steinitz-crushes-blackburne-p55",
    "fen": "r4rk1/1bn3np/3p1BqQ/p2P1p2/1pp5/5N1P/PPB2P2/2KR3R w - - 0 28",
    "solutionSan": [
@@ -542,23 +508,6 @@
     "check"
    ],
    "source": "Wilhelm Steinitz vs Joseph Henry Blackburne, 1876"
-  },
-  {
-   "id": "hist-zukertort-blackburne-1883-p47",
-   "fen": "2r3k1/pbr1q2p/1p2p1p1/3p1P2/3Pn3/1P1BR3/PB1Q2PP/5RK1 w - - 1 24",
-   "solutionSan": [
-    "Bxe4",
-    "dxe4",
-    "fxg6",
-    "Rc2",
-    "gxh7+"
-   ],
-   "rating": 1320,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Johannes Zukertort vs Joseph Henry Blackburne, 1883"
   },
   {
    "id": "hist-kasparov-anand-1995-g10-p45",
@@ -610,22 +559,6 @@
    "source": "Richard Réti vs Alexander Alekhine, 1925"
   },
   {
-   "id": "hist-kasparov-immortal-1999-p65",
-   "fen": "3r3r/1R3p1p/Q5p1/1p6/1kq5/5PPB/2P4P/1K6 w - - 0 33",
-   "solutionSan": [
-    "c3+",
-    "Kxc3",
-    "Qa1+",
-    "Kd2",
-    "Qb2+"
-   ],
-   "rating": 1240,
-   "themes": [
-    "check"
-   ],
-   "source": "Garry Kasparov vs Veselin Topalov, 1999"
-  },
-  {
    "id": "hist-hou-yifans-counterattack-p48",
    "fen": "5rk1/p2q2p1/1n2p2p/4Pp1Q/3P2P1/7N/P4P1P/2R3K1 b - - 1 24",
    "solutionSan": [
@@ -640,22 +573,6 @@
     "capture"
    ],
    "source": "Ian Nepomniachtchi vs Hou Yifan, 2017"
-  },
-  {
-   "id": "hist-weiyi-bruzon-2015-p67",
-   "fen": "q3r3/3r4/p2p2p1/1p2p1b1/6k1/P2QB3/1PP4P/5RK1 w - - 3 34",
-   "solutionSan": [
-    "Qe2+",
-    "Kh4",
-    "Bf2+",
-    "Kh3",
-    "Be1"
-   ],
-   "rating": 1440,
-   "themes": [
-    "check"
-   ],
-   "source": "Wei Yi vs Lázaro Bruzón Batista, 2015"
   },
   {
    "id": "hist-kasparov-immortal-1999-p75",
@@ -869,20 +786,6 @@
     "check"
    ],
    "source": "Emanuel Lasker vs Johann Hermann Bauer, 1889"
-  },
-  {
-   "id": "hist-one-move-from-glory-p47",
-   "fen": "2r1r1k1/pp3p1p/3B2b1/6N1/3n3p/2P5/PP3KPP/R4R2 w - - 2 24",
-   "solutionSan": [
-    "cxd4",
-    "Rc2+",
-    "Kg1"
-   ],
-   "rating": 1070,
-   "themes": [
-    "capture"
-   ],
-   "source": "Mikhail Chigorin vs Wilhelm Steinitz, 1892"
   },
   {
    "id": "hist-steinitz-bardeleben-1895-p39",
@@ -1251,20 +1154,6 @@
    "source": "Robert Byrne vs Bobby Fischer, 1963"
   },
   {
-   "id": "hist-byrne-fischer-1963-p40",
-   "fen": "r2qr1k1/p4pbp/bp4p1/8/3N4/BPN3P1/P2Q2KP/R2R4 b - - 0 20",
-   "solutionSan": [
-    "Bb7+",
-    "Kf1",
-    "Qd7"
-   ],
-   "rating": 1210,
-   "themes": [
-    "check"
-   ],
-   "source": "Robert Byrne vs Bobby Fischer, 1963"
-  },
-  {
    "id": "hist-petrosian-spassky-1966-p49",
    "fen": "r2q2k1/7p/p2p4/nppP4/2P2rB1/1P2N3/PQ1N3P/6K1 w - - 0 25",
    "solutionSan": [
@@ -1362,21 +1251,6 @@
     "capture"
    ],
    "source": "Vassily Ivanchuk vs Artur Yusupov, 1991"
-  },
-  {
-   "id": "hist-deepblue-kasparov-1996-g1-p69",
-   "fen": "7k/2R2p1p/3N1q2/3Q4/3p4/PP3pPP/5n1K/4r3 w - - 0 35",
-   "solutionSan": [
-    "Nxf7+",
-    "Kg7",
-    "Ng5+"
-   ],
-   "rating": 1210,
-   "themes": [
-    "capture",
-    "check"
-   ],
-   "source": "Deep Blue vs Garry Kasparov, 1996"
   },
   {
    "id": "hist-topalov-shirov-1998-p96",

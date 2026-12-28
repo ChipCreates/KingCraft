@@ -897,13 +897,6 @@
                                 },
                                 {
                                   "role": "player",
-                                  "move": "Bh6",
-                                  "correct": true,
-                                  "feedback": "Solid alternative: the bishop comes to h6 and develops. Almost as strong as Bg7, though Bg7 illustrates the main theme more directly.",
-                                  "children": []
-                                },
-                                {
-                                  "role": "player",
                                   "move": "Be7",
                                   "correct": true,
                                   "feedback": "Solid alternative: the bishop comes to e7 and develops. Almost as strong as Bg7, though Bg7 illustrates the main theme more directly.",
@@ -914,13 +907,6 @@
                                   "move": "Nd4",
                                   "correct": true,
                                   "feedback": "Solid alternative: the knight comes to d4 with central influence. Almost as strong as Bg7, though Bg7 illustrates the main theme more directly.",
-                                  "children": []
-                                },
-                                {
-                                  "role": "player",
-                                  "move": "Qe7",
-                                  "correct": true,
-                                  "feedback": "Solid alternative: the queen comes to e7. Almost as strong as Bg7, though Bg7 illustrates the main theme more directly.",
                                   "children": []
                                 }
                               ]
@@ -1275,13 +1261,6 @@
                           "move": "bxc6",
                           "correct": true,
                           "feedback": "Recapture toward the center, hitting the b5-bishop. The knight lunge is refuted and Black stands better.",
-                          "children": []
-                        },
-                        {
-                          "role": "player",
-                          "move": "Nxc6",
-                          "correct": true,
-                          "feedback": "Recapturing with the knight is also playable, keeping Black’s queenside structure intact while developing.",
                           "children": []
                         }
                       ]
@@ -3984,13 +3963,6 @@
                           "feedback": "Retreat with the break still threatened. The bishop eyes h7 from c2, and f5 comes next.",
                           "move": "Bc2",
                           "role": "player"
-                        },
-                        {
-                          "role": "player",
-                          "move": "Bb1",
-                          "correct": true,
-                          "feedback": "Solid alternative: the bishop comes to b1. Almost as strong as Bc2, though Bc2 illustrates the main theme more directly.",
-                          "children": []
                         }
                       ],
                       "feedback": "Counterattack on d4 and b2 — the standard reply to a flank break.",
@@ -4022,13 +3994,6 @@
                   "move": "Qc2",
                   "correct": true,
                   "feedback": "Placing the queen on c2 eyes the h7-square and prepares to connect rooks.",
-                  "children": []
-                },
-                {
-                  "role": "player",
-                  "move": "Bd2",
-                  "correct": true,
-                  "feedback": "Solid development that clears the back rank for White’s rooks.",
                   "children": []
                 }
               ],
@@ -5330,13 +5295,6 @@
                       ]
                     }
                   ]
-                },
-                {
-                  "role": "player",
-                  "move": "h3",
-                  "correct": true,
-                  "feedback": "Solid alternative: the h3-pawn steps forward. Almost as strong as Be2, though Be2 illustrates the main theme more directly.",
-                  "children": []
                 }
               ]
             }
@@ -5421,13 +5379,6 @@
                       ]
                     }
                   ]
-                },
-                {
-                  "role": "player",
-                  "move": "Na3",
-                  "correct": true,
-                  "feedback": "Solid alternative: the knight comes to a3 and develops. Almost as strong as O-O, though O-O illustrates the main theme more directly.",
-                  "children": []
                 },
                 {
                   "role": "player",
@@ -5584,20 +5535,6 @@
                           "move": "Nf6",
                           "correct": true,
                           "feedback": "Develop and consolidate. Bishop for two pawns, with the attack to come.",
-                          "children": []
-                        },
-                        {
-                          "role": "player",
-                          "move": "Qa5+",
-                          "correct": true,
-                          "feedback": "Solid alternative: the queen comes to a5, giving check. Almost as strong as Nf6, though Nf6 illustrates the main theme more directly.",
-                          "children": []
-                        },
-                        {
-                          "role": "player",
-                          "move": "Qh4",
-                          "correct": true,
-                          "feedback": "Solid alternative: the queen comes to h4. Almost as strong as Nf6, though Nf6 illustrates the main theme more directly.",
                           "children": []
                         },
                         {
@@ -6206,20 +6143,6 @@
                       ]
                     }
                   ]
-                },
-                {
-                  "role": "player",
-                  "move": "Ke5",
-                  "correct": true,
-                  "feedback": "Keeping the king centralized while the two bishops control adjacent diagonals still wins smoothly.",
-                  "children": []
-                },
-                {
-                  "role": "player",
-                  "move": "Kf7",
-                  "correct": true,
-                  "feedback": "Closing in on the back rank restricts Black’s king toward the corner.",
-                  "children": []
                 }
               ]
             }
