@@ -82,6 +82,17 @@ jobs:
         with:
           name: kingcraft-android-apk
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+      - name: Attach Android APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*universal*.apk" | head -n 1)
+          [ -n "$APK" ] || APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          VER=${GITHUB_REF_NAME#v}
+          OUT="KingCraft_${VER}_android-universal-debug.apk"
+          cp "$APK" "$OUT"
+          gh release upload "$GITHUB_REF_NAME" "$OUT" --clobber
   web:
     needs: [quality]
     runs-on: ubuntu-latest
@@ -104,3 +115,12 @@ jobs:
         with:
           name: kingcraft-web-pwa
           path: kingcraft-web-pwa.zip
+      - name: Attach Web/PWA zip to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=${GITHUB_REF_NAME#v}
+          OUT="KingCraft_${VER}_web-pwa.zip"
+          cp kingcraft-web-pwa.zip "$OUT"
+          gh release upload "$GITHUB_REF_NAME" "$OUT" --clobber
