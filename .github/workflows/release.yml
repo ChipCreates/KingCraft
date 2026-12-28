@@ -64,7 +64,7 @@ jobs:
           java-version: 17
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;26.1.10909125"
+          packages: "platform-tools platforms;android-37 build-tools;37.0.0 ndk;26.1.10909125"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android,wasm32-unknown-unknown
@@ -109,7 +109,7 @@ jobs:
               -dname "CN=KingCraft, OU=Release, O=ChipCreates, L=Local, S=Local, C=US"
           fi
 
-          BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/34.0.0"
+          BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/37.0.0"
           ALIGNED_APK="/tmp/app-universal-aligned.apk"
           VER=${GITHUB_REF_NAME#v}
           OUT_APK="KingCraft_${VER:-0.4.0}_android-universal.apk"
@@ -126,6 +126,7 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify "$OUT_APK"
 
           cp "$UNSIGNED_AAB" "$OUT_AAB"
+          zip -d "$OUT_AAB" "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" "META-INF/MANIFEST.MF" >/dev/null 2>&1 || true
           jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
             -keystore "$KEYSTORE_PATH" \
             -storepass "$KS_PASS" \
