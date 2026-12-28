@@ -72,27 +72,65 @@ jobs:
         with:
           tool: wasm-pack
       - run: npm ci
-      - name: Build Android APK (debug-signed until release keystore secrets are set)
+      - name: Build & sign Android release APK (self-signed if keystore secret is unset)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           export NDK_HOME="$ANDROID_SDK_ROOT/ndk/26.1.10909125"
           export ANDROID_NDK_HOME="$NDK_HOME"
           [ -d src-tauri/gen/android ] || npx --yes @tauri-apps/cli@^2 android init
-          npx --yes @tauri-apps/cli@^2 android build --apk --debug
+          npx --yes @tauri-apps/cli@^2 android build --apk
+
+          UNSIGNED_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*universal*release*.apk" | head -n 1)
+          [ -n "$UNSIGNED_APK" ] || UNSIGNED_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*release*.apk" | head -n 1)
+          [ -n "$UNSIGNED_APK" ] || { echo "No release APK found"; exit 1; }
+
+          KEYSTORE_PATH="/tmp/kingcraft-release.keystore"
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+            KS_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            KEY_ALIAS="$ANDROID_KEY_ALIAS"
+            KEY_PASS="$ANDROID_KEY_PASSWORD"
+          else
+            KS_PASS="kingcraft-release"
+            KEY_ALIAS="kingcraft"
+            KEY_PASS="kingcraft-release"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=KingCraft, OU=Release, O=ChipCreates, L=Local, S=Local, C=US"
+          fi
+
+          BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/34.0.0"
+          ALIGNED_APK="/tmp/app-universal-aligned.apk"
+          VER=${GITHUB_REF_NAME#v}
+          OUT_APK="KingCraft_${VER:-0.4.0}_android-universal.apk"
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KS_PASS" \
+            --key-pass "pass:$KEY_PASS" \
+            --out "$OUT_APK" \
+            "$ALIGNED_APK"
+          "$BUILD_TOOLS/apksigner" verify "$OUT_APK"
+          ls -lh "$OUT_APK"
       - uses: actions/upload-artifact@v4
         with:
           name: kingcraft-android-apk
-          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
-      - name: Attach Android APK to GitHub Release
+          path: KingCraft_*_android-universal.apk
+      - name: Attach Android release APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*universal*.apk" | head -n 1)
-          [ -n "$APK" ] || APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
-          VER=${GITHUB_REF_NAME#v}
-          OUT="KingCraft_${VER}_android-universal-debug.apk"
-          cp "$APK" "$OUT"
-          gh release upload "$GITHUB_REF_NAME" "$OUT" --clobber
+          OUT_APK=$(ls KingCraft_*_android-universal.apk | head -n 1)
+          gh release upload "$GITHUB_REF_NAME" "$OUT_APK" --clobber
   web:
     needs: [quality]
     runs-on: ubuntu-latest
