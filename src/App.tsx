@@ -298,35 +298,36 @@ function AppShell() {
           })}
         </nav>
 
-        {/* Mobile Segmented Folder Tabs (Play | Learn | Historic) */}
+        {/* Mobile Segmented Folder Tabs (all 5 primary workspaces) */}
         <nav
           aria-label="Game modes"
-          className="lg:hidden relative z-10 px-2 grid grid-cols-4 gap-1"
+          className="lg:hidden relative z-10 px-2 grid grid-cols-5 gap-1"
         >
           {(
             [
-              { id: 'play', label: 'Play', Icon: Swords },
-              { id: 'tutor', label: 'Learn', Icon: GraduationCap },
-              { id: 'train', label: 'Train', Icon: Target },
-              { id: 'historic', label: 'Historic', Icon: BookOpen },
-              { id: 'train', label: 'Train', Icon: Target },
+              { id: 'play', label: 'Play', title: 'Play', Icon: Swords },
+              { id: 'historic', label: 'Historic', title: 'Historic Games', Icon: BookOpen },
+              { id: 'tutor', label: 'Learn', title: 'Learn', Icon: GraduationCap },
+              { id: 'train', label: 'Train', title: 'Train', Icon: Target },
+              { id: 'lab', label: 'Lab', title: 'Engine Lab', Icon: Terminal },
             ] as const
-          ).map(({ id, label, Icon }) => {
+          ).map(({ id, label, title, Icon }) => {
             const active = activeTab === id;
             return (
               <button
                 key={id}
                 type="button"
+                title={title}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => handleSelectTab(id)}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-t-lg border-t border-x transition-colors whitespace-nowrap cursor-pointer ${
+                className={`flex items-center justify-center gap-1 py-2 px-1 rounded-t-lg border-t border-x transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? 'bg-[#111B2E]/95 border-[#E5B84B]/60 border-b-2 border-b-[#E5B84B] text-[#E5B84B]'
                     : 'bg-[#080D18]/75 border-[#2B3B59]/60 text-[#B4C0D4]'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="text-xs font-semibold">{label}</span>
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="text-[11px] font-semibold">{label}</span>
               </button>
             );
           })}
@@ -450,16 +451,17 @@ function AppShell() {
         </div>
       </footer>
 
-      {/* Mobile Fixed Bottom Navigation Bar (4 Tabs) */}
+      {/* Mobile Fixed Bottom Navigation Bar (5 Tabs) */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 h-14 bg-[#080D18] border-t border-[#2B3B59] grid grid-cols-4 z-30"
+        className="lg:hidden fixed bottom-0 inset-x-0 h-14 bg-[#080D18] border-t border-[#2B3B59] grid grid-cols-5 z-30"
       >
         {(
           [
             { id: 'play', label: 'Play', Icon: Swords },
             { id: 'historic', label: 'Historic', Icon: BookOpen },
             { id: 'tutor', label: 'Learn', Icon: GraduationCap },
+            { id: 'train', label: 'Train', Icon: Target },
             { id: 'settings', label: 'Settings', Icon: Settings },
           ] as const
         ).map(({ id, label, Icon }) => {

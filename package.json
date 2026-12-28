@@ -1,7 +1,7 @@
 {
   "name": "kingcraft",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.3.3",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
@@ -15,7 +15,9 @@
     "check-parity": "tsx scripts/check-parity.ts",
     "check-storage": "tsx scripts/check-storage.ts",
     "check-historic": "tsx scripts/check-historic.ts",
-    "check-tablebase": "tsx scripts/check-tablebase.ts"
+    "check-tablebase": "tsx scripts/check-tablebase.ts",
+    "check-content": "tsx scripts/check-content-stockfish.ts",
+    "check-browser": "tsx scripts/check-browser.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

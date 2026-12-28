@@ -1,6 +1,6 @@
 import { Color } from './core';
-import { LevelId } from './types';
-import { PlanLogEntry } from './types';
+import { LevelId, PlanLogEntry, PlanState } from './types';
+import type { TimeControlId } from './settings';
 import {
   idbClearSavedGames,
   idbDeleteSavedGame,
@@ -55,6 +55,75 @@ export interface SavedGameRecord {
 }
 
 const STORAGE_KEY = 'kingcraft_local_games_v1';
+const ACTIVE_GAME_KEY = 'kingcraft_active_game_v1';
+
+export interface ActiveGameSnapshot {
+  schemaVersion: 1;
+  gameId: string;
+  startFen: string;
+  uciMoves: string[];
+  playerColor: Color;
+  levelId: LevelId;
+  seed: number;
+  timeControlId: TimeControlId;
+  whiteClockMs: number;
+  blackClockMs: number;
+  flipped: boolean;
+  planState: PlanState;
+  planLogByPly?: Record<number, PlanLogEntry>;
+  updatedAt: string;
+}
+
+export function saveActiveGameSnapshot(snapshot: ActiveGameSnapshot): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ACTIVE_GAME_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore quota/private-mode storage errors gracefully
+  }
+}
+
+export function loadActiveGameSnapshot(): ActiveGameSnapshot | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_GAME_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      parsed.schemaVersion !== 1 ||
+      typeof parsed.gameId !== 'string' ||
+      typeof parsed.startFen !== 'string' ||
+      !Array.isArray(parsed.uciMoves) ||
+      !parsed.uciMoves.every((m) => typeof m === 'string') ||
+      (parsed.playerColor !== 'w' && parsed.playerColor !== 'b') ||
+      typeof parsed.levelId !== 'string' ||
+      typeof parsed.seed !== 'number' ||
+      !Number.isFinite(parsed.seed) ||
+      typeof parsed.timeControlId !== 'string' ||
+      typeof parsed.whiteClockMs !== 'number' ||
+      !Number.isFinite(parsed.whiteClockMs) ||
+      typeof parsed.blackClockMs !== 'number' ||
+      !Number.isFinite(parsed.blackClockMs) ||
+      typeof parsed.flipped !== 'boolean'
+    ) {
+      return null;
+    }
+    return parsed as unknown as ActiveGameSnapshot;
+  } catch {
+    return null;
+  }
+}
+
+export function clearActiveGameSnapshot(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(ACTIVE_GAME_KEY);
+  } catch {
+    // Ignore
+  }
+}
 
 /** Synchronous snapshot read for immediate first paint / legacy environments. */
 export function loadSavedGames(): SavedGameRecord[] {

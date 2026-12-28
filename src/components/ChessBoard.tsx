@@ -363,12 +363,6 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
     const rect = gridContainerRef.current?.getBoundingClientRect();
     if (!rect) return;
 
-    try {
-      gridContainerRef.current?.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore
-    }
-
     setDrag({
       from: sq,
       piece,
@@ -393,7 +387,17 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
     const curX = e.clientX - rect.left;
     const curY = e.clientY - rect.top;
     const dist = Math.hypot(curX - drag.startX, curY - drag.startY);
-    const isDragging = drag.dragging || dist > 5;
+    const wasAlreadyDragging = drag.dragging || Boolean(pendingDragRef.current?.dragging);
+    const isDragging = wasAlreadyDragging || dist > 5;
+    if (isDragging && !wasAlreadyDragging) {
+      // Only capture the pointer once a real drag begins; capturing on pointerdown
+      // retargets pointerup to the grid div and suppresses square button click events.
+      try {
+        gridContainerRef.current?.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture errors on synthetic events
+      }
+    }
     const hoverSq = clientPointToSquare(e.clientX, e.clientY);
 
     // Coalesce pointermove bursts (touch can fire >60/s) into one render per frame.
@@ -450,10 +454,26 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
     }
 
     if (!drag || drag.pointerId !== e.pointerId) return;
+    if (dragFrameRef.current !== null) {
+      window.cancelAnimationFrame(dragFrameRef.current);
+      dragFrameRef.current = null;
+    }
+    const pending = pendingDragRef.current;
+    pendingDragRef.current = null;
+    const wasDragging =
+      drag.dragging || Boolean(pending && pending.pointerId === e.pointerId && pending.dragging);
     const active = drag;
     setDrag(null);
 
-    if (cancelled || !active.dragging) return;
+    try {
+      if (gridContainerRef.current?.hasPointerCapture(e.pointerId)) {
+        gridContainerRef.current.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore
+    }
+
+    if (cancelled || !wasDragging) return;
 
     suppressNextClickRef.current = true;
     window.setTimeout(() => {

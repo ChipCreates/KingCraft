@@ -15,7 +15,6 @@ import {
   Upload,
 } from 'lucide-react';
 import { LEVELS, LevelId, STYLES, StyleId } from '../engine/types';
-import { WORKSPACE_FILES } from '../engine/rustFiles';
 import {
   BOARD_THEMES,
   BoardThemeId,
@@ -102,7 +101,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     e.target.value = '';
   };
 
-  const handleDownloadWorkspace = () => {
+  const handleDownloadWorkspace = async () => {
+    const { WORKSPACE_FILES } = await import('../engine/rustFiles');
     const bundle = WORKSPACE_FILES.map(
       (f) =>
         `================================================================================\n` +
@@ -508,11 +508,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <button
               type="button"
-              onClick={handleDownloadWorkspace}
+              onClick={() => {
+                void handleDownloadWorkspace();
+              }}
               className="py-2.5 px-3 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] hover:bg-[#1E2E4D] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-[#E5B84B]" />
-              Export Rust Source ({WORKSPACE_FILES.length})
+              Export Rust Source
             </button>
           </div>
 

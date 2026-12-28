@@ -6,7 +6,6 @@ import { ArchitectureView } from './ArchitectureView';
 const CRATE_GROUPS: { key: WorkspaceFile['crate']; label: string }[] = [
   { key: 'chess-tutor', label: 'crates/chess-tutor' },
   { key: 'chess-store', label: 'crates/chess-store' },
-  { key: 'lessons', label: 'lessons/' },
   { key: 'chess-opponent', label: 'crates/chess-opponent' },
   { key: 'chess-wasm', label: 'crates/chess-wasm' },
   { key: 'chess-engine', label: 'crates/chess-engine' },

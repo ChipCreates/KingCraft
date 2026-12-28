@@ -1,22 +1,10 @@
 #!/usr/bin/env python3
-"""Expand data/puzzles-v1.json by mining historic games + curriculum lessons.
+"""DEPRECATED heuristic-only puzzle miner (kept for historical provenance).
 
-Requires python-chess (pip install python-chess). Run from repo root:
-    python3 scripts/mine-puzzles.py
-
-Method: candidate positions are forcing sequences from the actual game score
-(player move is check/capture/promotion, opponent reply is constrained or a
-recapture, follow-up is forcing again) whose material outcome is not losing,
-plus lesson main lines. Every solution line is replay-validated for legality
-and canonical SAN. Positions are deduped by FEN against the existing pack.
-
-Rating heuristic (documented calibration, not engine-anchored):
-    base 800
-    + 220 per additional player move in the solution
-    + 120 if the first move is a sacrifice (captured value < mover value - 100)
-    + 40 per plausible alternative forcing first move (capped +200)
-    + 150 if mate, +80 if promotion, +60 if endgame (<= 12 pieces)
-    clamped to 700..2300, rounded to nearest 10.
+Do NOT use this script to regenerate data/puzzles-v1.json directly — it only
+validates legality and raw material deltas, not engine soundness or uniqueness.
+Use `npx tsx scripts/mine-puzzles-stockfish.ts` (Stockfish MultiPV=2 verified)
+and verify with `npx tsx scripts/check-content-stockfish.ts`.
 """
 import json
 import re

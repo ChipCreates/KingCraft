@@ -55,7 +55,11 @@ export default defineConfig(() => {
           const swPath = path.join(distDir, 'sw.js');
           if (!fs.existsSync(distDir) || !fs.existsSync(swPath)) return;
 
-          const relFiles = walkFiles(distDir, distDir).sort();
+          const relFiles = walkFiles(distDir, distDir)
+            // Keep developer source-browser chunks out of the eager PWA precache;
+            // they are still cached on demand when a user opens Rust Source or exports it.
+            .filter((rel) => !/^assets\/(rustFiles|RustSourceView)-.*\.js$/.test(rel))
+            .sort();
           const hasher = crypto.createHash('sha256');
           for (const rel of relFiles) {
             hasher.update(rel);

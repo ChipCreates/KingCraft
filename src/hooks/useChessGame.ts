@@ -13,6 +13,7 @@ import {
   moveToSan,
   moveUci,
   oppositeColor,
+  parseFen,
   parseSan,
   parseUciMove,
   PieceKind,
@@ -35,10 +36,13 @@ import {
 import { TIME_CONTROLS, TimeControlId, useAppSettings } from '../engine/settings';
 import { playChessSound } from '../engine/sound';
 import {
+  clearActiveGameSnapshot,
   formatCompanionPlanJson,
   formatGamePgn,
+  loadActiveGameSnapshot,
   loadSavedGames,
   loadSavedGamesAsync,
+  saveActiveGameSnapshot,
   SavedGameRecord,
   saveGameRecordAsync,
   updateSavedGamePlanGuessAsync,
@@ -149,27 +153,103 @@ export function formatChessClock(ms: number, isTimed: boolean): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+interface RestoredActiveGame {
+  gameId: string;
+  startFen: string;
+  initialPosition: Position;
+  history: HistoryPly[];
+  playerColor: Color;
+  levelId: LevelId;
+  seed: number;
+  timeControlId: TimeControlId;
+  whiteClockMs: number;
+  blackClockMs: number;
+  flipped: boolean;
+  planState: PlanState;
+}
+
+function tryRestoreActiveGame(): RestoredActiveGame | null {
+  const snap = loadActiveGameSnapshot();
+  if (!snap) return null;
+  const fenRes = parseFen(snap.startFen);
+  if (!fenRes.ok) {
+    clearActiveGameSnapshot();
+    return null;
+  }
+  let pos = fenRes.position;
+  const rebuilt: HistoryPly[] = [];
+  for (let i = 0; i < snap.uciMoves.length; i++) {
+    const mv = parseUciMove(pos, snap.uciMoves[i]);
+    if (!mv) {
+      clearActiveGameSnapshot();
+      return null;
+    }
+    const san = moveToSan(pos, mv);
+    pos = makeMove(pos, mv);
+    const planLogEntry = snap.planLogByPly?.[i + 1];
+    rebuilt.push({ move: mv, san, positionAfter: pos, planLogEntry });
+  }
+  if (gameStatus(pos).kind !== 'Ongoing') {
+    clearActiveGameSnapshot();
+    return null;
+  }
+  if (rebuilt.length === 0 && snap.startFen === START_FEN) {
+    return null;
+  }
+  const timeControlId: TimeControlId =
+    snap.timeControlId in TIME_CONTROLS ? snap.timeControlId : 'unlimited';
+  const tc = TIME_CONTROLS[timeControlId];
+  const whiteClockMs = tc.initialMs > 0 ? Math.max(0, snap.whiteClockMs) : 0;
+  const blackClockMs = tc.initialMs > 0 ? Math.max(0, snap.blackClockMs) : 0;
+
+  return {
+    gameId: snap.gameId,
+    startFen: snap.startFen,
+    initialPosition: fenRes.position,
+    history: rebuilt,
+    playerColor: snap.playerColor,
+    levelId: getLevelConfig(snap.levelId).id,
+    seed: snap.seed,
+    timeControlId,
+    whiteClockMs,
+    blackClockMs,
+    flipped: snap.flipped,
+    planState: snap.planState ?? emptyPlanState(),
+  };
+}
+
 export function useChessGame(archiveVersion: number) {
   const { settings } = useAppSettings();
   const soundEnabledRef = useRef<boolean>(settings.soundEnabled);
   soundEnabledRef.current = settings.soundEnabled;
 
+  // Synchronously restore any in-progress game once on mount so reload never loses moves.
+  const restoredRef = useRef<RestoredActiveGame | null | undefined>(undefined);
+  if (restoredRef.current === undefined) {
+    restoredRef.current = tryRestoreActiveGame();
+  }
+  const restored = restoredRef.current;
+
   const [phase, setPhase] = useState<GamePhase>('PLAYING');
-  const [playerColor, setPlayerColor] = useState<Color>(() =>
-    resolveColorChoice(settings.defaultColor, settings.gameSeed)
+  const [playerColor, setPlayerColor] = useState<Color>(
+    () => restored?.playerColor ?? resolveColorChoice(settings.defaultColor, settings.gameSeed)
   );
-  const [activeLevelId, setActiveLevelId] = useState<LevelId>(() => settings.defaultLevelId);
-  const [activeSeed, setActiveSeed] = useState<number>(() => settings.gameSeed);
+  const [activeLevelId, setActiveLevelId] = useState<LevelId>(
+    () => restored?.levelId ?? settings.defaultLevelId
+  );
+  const [activeSeed, setActiveSeed] = useState<number>(() => restored?.seed ?? settings.gameSeed);
   const [activeTimeControlId, setActiveTimeControlId] = useState<TimeControlId>(
-    () => settings.timeControlId
+    () => restored?.timeControlId ?? settings.timeControlId
   );
   const [flipped, setFlipped] = useState<boolean>(
-    () => resolveColorChoice(settings.defaultColor, settings.gameSeed) === 'b'
+    () => restored?.flipped ?? resolveColorChoice(settings.defaultColor, settings.gameSeed) === 'b'
   );
 
-  const [startFen, setStartFen] = useState<string>(START_FEN);
-  const [initialPosition, setInitialPosition] = useState<Position>(() => startPosition());
-  const [history, setHistory] = useState<HistoryPly[]>([]);
+  const [startFen, setStartFen] = useState<string>(() => restored?.startFen ?? START_FEN);
+  const [initialPosition, setInitialPosition] = useState<Position>(
+    () => restored?.initialPosition ?? startPosition()
+  );
+  const [history, setHistory] = useState<HistoryPly[]>(() => restored?.history ?? []);
   const [viewPly, setViewPly] = useState<number | null>(null);
   const [variation, setVariation] = useState<VariationBranch | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
@@ -182,9 +262,11 @@ export function useChessGame(archiveVersion: number) {
   const [outcome, setOutcome] = useState<GameOutcome | null>(null);
 
   const [activeGameId, setActiveGameId] = useState<string>(
-    () => `${Date.now()}-${settings.gameSeed}`
+    () => restored?.gameId ?? `${Date.now()}-${settings.gameSeed}`
   );
-  const [planState, setPlanState] = useState<PlanState>(() => emptyPlanState());
+  const [planState, setPlanState] = useState<PlanState>(
+    () => restored?.planState ?? emptyPlanState()
+  );
   const [currentGameGuess, setCurrentGameGuess] = useState<PlanGuessRecord | null>(null);
   const [moveConfidenceTag, setMoveConfidenceTag] = useState<ConfidenceLevel | null>(null);
   const [lastMoveEvalNote, setLastMoveEvalNote] = useState<string | null>(null);
@@ -195,10 +277,10 @@ export function useChessGame(archiveVersion: number) {
   const [showBoardArrows, setShowBoardArrows] = useState<boolean>(true);
   const [showMiniEval, setShowMiniEval] = useState<boolean>(false);
   const [whiteClockMs, setWhiteClockMs] = useState<number>(
-    () => TIME_CONTROLS[settings.timeControlId].initialMs
+    () => restored?.whiteClockMs ?? TIME_CONTROLS[settings.timeControlId].initialMs
   );
   const [blackClockMs, setBlackClockMs] = useState<number>(
-    () => TIME_CONTROLS[settings.timeControlId].initialMs
+    () => restored?.blackClockMs ?? TIME_CONTROLS[settings.timeControlId].initialMs
   );
   const [drawNotice, setDrawNotice] = useState<string | null>(null);
   const [gameReview, setGameReview] = useState<GameReviewReport | null>(null);
@@ -335,23 +417,94 @@ export function useChessGame(archiveVersion: number) {
   );
 
   const liveGameRef = useRef({
+    phase,
     livePosition,
+    startFen,
     history,
     playerColor,
     activeLevelId,
     activeSeed,
     activeGameId,
     activeTimeControl,
+    activeTimeControlId,
+    whiteClockMs,
+    blackClockMs,
+    flipped,
+    planState,
   });
   liveGameRef.current = {
+    phase,
     livePosition,
+    startFen,
     history,
     playerColor,
     activeLevelId,
     activeSeed,
     activeGameId,
     activeTimeControl,
+    activeTimeControlId,
+    whiteClockMs,
+    blackClockMs,
+    flipped,
+    planState,
   };
+
+  // Persist active game synchronously after every move/state change so reload resumes it.
+  const flushActiveGameSnapshot = useCallback(() => {
+    const snap = liveGameRef.current;
+    if (snap.phase !== 'PLAYING' || (snap.history.length === 0 && snap.startFen === START_FEN)) {
+      clearActiveGameSnapshot();
+      return;
+    }
+    const planLogByPly: Record<number, PlanLogEntry> = {};
+    for (let i = 0; i < snap.history.length; i++) {
+      const entry = snap.history[i].planLogEntry;
+      if (entry) planLogByPly[i + 1] = entry;
+    }
+    saveActiveGameSnapshot({
+      schemaVersion: 1,
+      gameId: snap.activeGameId,
+      startFen: snap.startFen,
+      uciMoves: snap.history.map((h) => moveUci(h.move)),
+      playerColor: snap.playerColor,
+      levelId: snap.activeLevelId,
+      seed: snap.activeSeed,
+      timeControlId: snap.activeTimeControlId,
+      whiteClockMs: snap.whiteClockMs,
+      blackClockMs: snap.blackClockMs,
+      flipped: snap.flipped,
+      planState: snap.planState,
+      planLogByPly,
+      updatedAt: new Date().toISOString(),
+    });
+  }, []);
+
+  useEffect(() => {
+    flushActiveGameSnapshot();
+  }, [
+    phase,
+    activeGameId,
+    startFen,
+    history,
+    playerColor,
+    activeLevelId,
+    activeSeed,
+    activeTimeControlId,
+    flipped,
+    planState,
+    flushActiveGameSnapshot,
+  ]);
+
+  // Also flush live clock readings on pagehide / beforeunload without thrashing localStorage.
+  useEffect(() => {
+    const onHide = () => flushActiveGameSnapshot();
+    window.addEventListener('pagehide', onHide);
+    window.addEventListener('beforeunload', onHide);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      window.removeEventListener('beforeunload', onHide);
+    };
+  }, [flushActiveGameSnapshot]);
 
   useEffect(() => {
     if (phase !== 'PLAYING' || !isTimedGame || history.length === 0) return;

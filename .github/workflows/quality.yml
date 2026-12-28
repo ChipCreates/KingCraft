@@ -39,7 +39,14 @@ jobs:
         run: npm run check-storage
       - name: Historic archive integrity (80 games)
         run: npm run check-historic
+      - name: Dev-only Stockfish lesson & puzzle content audit
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq stockfish
+          npm run check-content -- --depth 12
       - name: Build WASM + web
         run: |
           npm run build:wasm
           npm run build
+      - name: Browser smoke test (click/tap-to-move, reload persistence, mobile nav)
+        run: npm run check-browser

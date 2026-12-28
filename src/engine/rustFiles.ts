@@ -7,7 +7,6 @@ import storeConfidenceRs from '../../crates/chess-store/src/confidence.rs?raw';
 import storePlanReviewRs from '../../crates/chess-store/src/plan_review.rs?raw';
 import storeLibRs from '../../crates/chess-store/src/lib.rs?raw';
 import storeCargoToml from '../../crates/chess-store/Cargo.toml?raw';
-import curriculumV2Json from '../../lessons/curriculum-v2.json?raw';
 import evalRs from '../../crates/chess-engine/src/eval.rs?raw';
 import searchRs from '../../crates/chess-engine/src/search.rs?raw';
 import ttRs from '../../crates/chess-engine/src/tt.rs?raw';
@@ -32,7 +31,6 @@ export interface WorkspaceFile {
   crate:
     | 'chess-tutor'
     | 'chess-store'
-    | 'lessons'
     | 'chess-opponent'
     | 'chess-wasm'
     | 'chess-engine'
@@ -130,15 +128,6 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     phase: 'Phase 4',
     summary: 'Depends strictly on chess-core, serde, and serde_json.',
     content: storeCargoToml,
-  },
-  {
-    id: 'curriculum-v2-json',
-    path: 'lessons/curriculum-v2.json',
-    crate: 'lessons',
-    phase: 'Phase E',
-    summary:
-      'Thirty-two original plain-language CC BY-SA 4.0 lessons (8 per stage: Basics, Openings, Middlegame, Endgames) audited against chess-engine.',
-    content: curriculumV2Json,
   },
   {
     id: 'opponent-levels-rs',

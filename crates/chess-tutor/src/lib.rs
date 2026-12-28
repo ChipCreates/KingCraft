@@ -6,7 +6,7 @@
 pub mod lookahead;
 pub mod schema;
 
-use chess_core::Position;
+use chess_core::{DrawReason, GameStatus, Position};
 use chess_engine::{
     probe_tablebase, probe_tablebase_extra, search, SearchLimits, TablebaseResult, TablebaseWdl,
 };
@@ -194,6 +194,7 @@ fn audit_branch_level(
             BranchNode::Player {
                 mv,
                 correct,
+                feedback,
                 children,
                 ..
             } => {
@@ -204,6 +205,27 @@ fn audit_branch_level(
                 match pos.parse_san(mv) {
                     Ok(parsed) => {
                         let next_pos = pos.make_move(parsed);
+                        let fb_lower = feedback.to_lowercase();
+                        if fb_lower.contains("the reply is forced")
+                            && next_pos.legal_moves().len() > 1
+                        {
+                            errors.push(format!(
+                                "False forced-reply claim at {:?}: move '{mv}' leaves {} legal replies",
+                                path,
+                                next_pos.legal_moves().len()
+                            ));
+                        }
+                        if !*correct
+                            && (fb_lower.contains("stalemate!")
+                                || fb_lower.contains("that stalemates"))
+                            && next_pos.status() != GameStatus::Draw(DrawReason::Stalemate)
+                        {
+                            errors.push(format!(
+                                "False stalemate claim at {:?}: move '{mv}' produces {:?}, not Stalemate",
+                                path,
+                                next_pos.status()
+                            ));
+                        }
                         // Exact tablebase move-correctness check: when both pre- and
                         // post-move positions are in the tablebase:
                         // - A `correct: true` move must preserve a win (opponent must be Loss)
@@ -249,9 +271,24 @@ fn audit_branch_level(
                     Err(e) => errors.push(format!("Illegal player move '{mv}' at {:?}: {e}", path)),
                 }
             }
-            BranchNode::Opponent { mv, children, .. } => match pos.parse_san(mv) {
+            BranchNode::Opponent {
+                mv,
+                feedback,
+                children,
+                ..
+            } => match pos.parse_san(mv) {
                 Ok(parsed) => {
                     let next_pos = pos.make_move(parsed);
+                    let fb_lower = feedback.to_lowercase();
+                    if fb_lower.contains("the reply is forced")
+                        && next_pos.legal_moves().len() > 1
+                    {
+                        errors.push(format!(
+                            "False forced-reply claim at {:?}: opponent move '{mv}' leaves {} legal replies",
+                            path,
+                            next_pos.legal_moves().len()
+                        ));
+                    }
                     path.push(mv.clone());
                     audit_branch_level(
                         &next_pos, children, path, margin_cp, seed, max_depth, max_nodes, errors,
@@ -264,8 +301,10 @@ fn audit_branch_level(
         }
     }
 
-    // Check for unlisted legal moves scoring close to the marked `correct: true` move.
+    // Check for unlisted legal moves scoring close to the marked `correct: true` move,
+    // AND verify that every marked `correct: true` move is itself sound (not a blunder).
     if !correct_player_sans.is_empty() {
+        let blunder_margin = 250;
         let res = search(
             pos,
             SearchLimits {
@@ -276,6 +315,60 @@ fn audit_branch_level(
             },
             seed,
         );
+
+        // At full audit depth (>= 5), verify every `correct: true` move that fell outside
+        // the root window by scoring its resulting position directly, catching blunders
+        // (e.g. hanging a piece/queen) without diluting the root node budget.
+        if max_depth >= 5 {
+            if let Some(best_overall) = res.candidates.first() {
+                for correct_san in &correct_player_sans {
+                    if let Some(cand) = res
+                        .candidates
+                        .iter()
+                        .find(|c| strip_san_suffix(&c.san) == correct_san.as_str())
+                    {
+                        let approx_drop = best_overall.score_cp - cand.score_cp;
+                        if approx_drop > margin_cp {
+                            let child_pos = pos.make_move(cand.mv);
+                            let exact_score = match child_pos.status() {
+                                GameStatus::Checkmate { .. } => 30_000,
+                                GameStatus::Draw(_) => 0,
+                                GameStatus::Ongoing => {
+                                    let reply = search(
+                                        &child_pos,
+                                        SearchLimits {
+                                            max_depth: max_depth.saturating_sub(1).max(1),
+                                            max_nodes: (max_nodes / 2).max(20_000),
+                                            tt_entries: 32_768,
+                                            root_window_margin: Some(0),
+                                        },
+                                        seed,
+                                    );
+                                    reply
+                                        .candidates
+                                        .first()
+                                        .map(|r| -r.score_cp)
+                                        .unwrap_or(0)
+                                }
+                            };
+                            let exact_drop = best_overall.score_cp - exact_score;
+                            if exact_drop > blunder_margin && exact_score < 200 {
+                                errors.push(format!(
+                                    "Marked-correct blunder at {:?}: '{}' ({:+} cp) drops {} cp vs best '{}' ({:+} cp)",
+                                    path,
+                                    cand.san,
+                                    exact_score,
+                                    exact_drop,
+                                    best_overall.san,
+                                    best_overall.score_cp
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if let Some(best_correct) = res
             .candidates
             .iter()
@@ -485,5 +578,96 @@ mod tests {
             .map(|ns| (ns >> 1) / 64)
             .collect();
         assert_eq!(winning_targets, vec![sq("d5")]);
+    }
+
+    #[test]
+    fn auditor_catches_false_stalemate_false_forced_and_marked_correct_blunder() {
+        let bad_lesson = Lesson {
+            id: "test-auditor-catches-defects".into(),
+            version: 1,
+            stage: LessonStage::Basics,
+            title: "Audit self-test".into(),
+            idea: "Ensure auditor catches prose and blunder defects.".into(),
+            example_fen: "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1".into(),
+            example_moves: vec!["Qf8#".into()],
+            example_note: String::new(),
+            fen: "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1".into(),
+            play_out_fen: "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1".into(),
+            hints: vec![],
+            source: "test".into(),
+            license: "CC BY-SA 4.0".into(),
+            expected_result: Some(ExpectedResult::Win),
+            root: vec![
+                BranchNode::Player {
+                    mv: "Qf8#".into(),
+                    correct: true,
+                    feedback: "Checkmate!".into(),
+                    children: vec![],
+                },
+                BranchNode::Player {
+                    mv: "Qg5".into(),
+                    correct: false,
+                    feedback: "Stalemate! Black has no moves.".into(),
+                    children: vec![],
+                },
+                BranchNode::Player {
+                    mv: "Qf6+".into(),
+                    correct: true,
+                    feedback: "Good check, with check, so the reply is forced.".into(),
+                    children: vec![],
+                },
+                BranchNode::Player {
+                    mv: "Qf7".into(),
+                    correct: true,
+                    feedback: "Stalemates by mistake.".into(),
+                    children: vec![],
+                },
+            ],
+        };
+        let report = audit_lesson_with_limits(&bad_lesson, 50, 42, 5, 50_000);
+        assert!(!report.legal_ok);
+        assert!(
+            report.errors.iter().any(|e| e.contains("False stalemate claim")),
+            "expected false stalemate error, got {:?}",
+            report.errors
+        );
+        assert!(
+            report.errors.iter().any(|e| e.contains("Marked-correct blunder") || e.contains("Tablebase blunder")),
+            "expected marked-correct blunder error, got {:?}",
+            report.errors
+        );
+    }
+
+    #[test]
+    fn auditor_catches_false_forced_reply_when_multiple_replies_exist() {
+        let bad_forced = Lesson {
+            id: "test-false-forced".into(),
+            version: 1,
+            stage: LessonStage::Openings,
+            title: "False forced check".into(),
+            idea: "Test".into(),
+            example_fen: "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3".into(),
+            example_moves: vec!["Bb5".into()],
+            example_note: String::new(),
+            fen: "rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3".into(),
+            play_out_fen: "rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3".into(),
+            hints: vec![],
+            source: "test".into(),
+            license: "CC BY-SA 4.0".into(),
+            expected_result: None,
+            root: vec![BranchNode::Player {
+                mv: "Bb5+".into(),
+                correct: true,
+                feedback: "Check, so the reply is forced.".into(),
+                children: vec![],
+            }],
+        };
+        let report = audit_lesson_with_limits(&bad_forced, 50, 42, 1, 1_000);
+        assert!(!report.legal_ok);
+        assert!(
+            report.errors.iter().any(|e| e.contains("False forced-reply claim")),
+            "expected false forced-reply error, got {:?}",
+            report.errors
+        );
     }
 }
