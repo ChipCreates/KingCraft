@@ -52,6 +52,8 @@ interface ChessBoardProps {
   highlightMove?: Move | null;
   arrows?: BoardArrow[];
   flipped?: boolean;
+  rotateOppositePieces?: boolean;
+  compactFrame?: boolean;
   onSquareClick?: (sq: number) => void;
   onPieceDrop?: (from: number, to: number) => void;
   interactive?: boolean;
@@ -220,12 +222,15 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
   highlightMove = null,
   arrows = [],
   flipped = false,
+  rotateOppositePieces = false,
+  compactFrame = false,
   onSquareClick,
   onPieceDrop,
   interactive = true,
   maxWidthClass = 'max-w-[540px]',
   markedSquares,
 }) => {
+  const topSideColor = flipped ? 'w' : 'b';
   const { settings } = useAppSettings();
   const theme = BOARD_THEMES[settings.boardTheme];
   const uid = useId().replace(/:/g, '');
@@ -498,7 +503,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
     }
   };
 
-  const hasCoords = settings.showCoordinates;
+  const hasCoords = settings.showCoordinates && !compactFrame;
   const boardRectWidth = gridContainerRef.current?.clientWidth ?? 0;
   const squareSizePx = boardRectWidth > 0 ? boardRectWidth / 8 : 56;
 
@@ -539,20 +544,32 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
 
   return (
     <div
-      className={`w-full ${maxWidthClass} ${theme.frameBg} border-2 ${theme.frameBorder} rounded-xl relative select-none ${
-        hasCoords ? 'pt-2 pr-2 pb-5 pl-5 sm:pt-2.5 sm:pr-2.5 sm:pb-6 sm:pl-6' : 'p-2 sm:p-2.5'
+      className={`w-full ${maxWidthClass} ${theme.frameBg} ${
+        compactFrame ? 'border rounded-md p-0.5' : 'border-2 rounded-xl'
+      } ${theme.frameBorder} relative select-none ${
+        compactFrame
+          ? ''
+          : hasCoords
+            ? 'pt-2 pr-2 pb-5 pl-5 sm:pt-2.5 sm:pr-2.5 sm:pb-6 sm:pl-6'
+            : 'p-2 sm:p-2.5'
       }`}
     >
       {/* External rim rank labels (1-8) */}
       {hasCoords && (
         <div
-          className="absolute left-0.5 sm:left-1 top-2 sm:top-2.5 bottom-5 sm:bottom-6 w-4 flex flex-col justify-around items-center pointer-events-none"
+          className={`absolute flex flex-col justify-around items-center pointer-events-none ${
+            compactFrame
+              ? 'left-0 top-0.5 bottom-3.5 w-3.5'
+              : 'left-0.5 sm:left-1 top-2 sm:top-2.5 bottom-5 sm:bottom-6 w-4'
+          }`}
           aria-hidden="true"
         >
           {ranks.map((r) => (
             <span
               key={r}
-              className={`font-mono text-[10px] sm:text-[11px] font-medium leading-none ${theme.frameCoord}`}
+              className={`font-mono font-medium leading-none ${
+                compactFrame ? 'text-[9px]' : 'text-[10px] sm:text-[11px]'
+              } ${theme.frameCoord}`}
             >
               {r + 1}
             </span>
@@ -563,13 +580,19 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
       {/* External rim file labels (a-h) */}
       {hasCoords && (
         <div
-          className="absolute left-5 sm:left-6 right-2 sm:right-2.5 bottom-0.5 sm:bottom-1 h-4 flex justify-around items-center pointer-events-none"
+          className={`absolute flex justify-around items-center pointer-events-none ${
+            compactFrame
+              ? 'left-3.5 right-0.5 bottom-0 h-3.5'
+              : 'left-5 sm:left-6 right-2 sm:right-2.5 bottom-0.5 sm:bottom-1 h-4'
+          }`}
           aria-hidden="true"
         >
           {files.map((f) => (
             <span
               key={f}
-              className={`font-mono text-[10px] sm:text-[11px] font-medium leading-none ${theme.frameCoord}`}
+              className={`font-mono font-medium leading-none ${
+                compactFrame ? 'text-[9px]' : 'text-[10px] sm:text-[11px]'
+              } ${theme.frameCoord}`}
             >
               {String.fromCharCode(97 + f)}
             </span>
@@ -652,7 +675,9 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
                       style={isLandedGlide ? glideStyle : undefined}
                       className={`w-full h-full flex items-center justify-center pointer-events-none ${
                         isDragOrigin ? 'opacity-25' : ''
-                      } ${isLandedGlide ? 'kc-piece-glide' : ''}`}
+                      } ${isLandedGlide ? 'kc-piece-glide' : ''} ${
+                        rotateOppositePieces && piece.color === topSideColor ? 'rotate-180' : ''
+                      }`}
                     >
                       <StauntonPiece piece={piece} />
                     </div>
@@ -750,7 +775,9 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
                 drag.curY -
                 squareSizePx / 2 -
                 (drag.isTouch ? squareSizePx * 0.55 : 0)
-              ).toFixed(1)}px, 0) scale(${drag.isTouch ? 1.15 : 1.08})`,
+              ).toFixed(1)}px, 0) scale(${drag.isTouch ? 1.15 : 1.08})${
+                rotateOppositePieces && drag.piece.color === topSideColor ? ' rotate(180deg)' : ''
+              }`,
             }}
           >
             <StauntonPiece piece={drag.piece} className="w-[88%] h-[88%] drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />

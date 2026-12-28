@@ -60,6 +60,7 @@ const ACTIVE_GAME_KEY = 'kingcraft_active_game_v1';
 export interface ActiveGameSnapshot {
   schemaVersion: 1;
   gameId: string;
+  gameMode?: 'bot' | 'otb';
   startFen: string;
   uciMoves: string[];
   playerColor: Color;

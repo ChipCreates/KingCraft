@@ -13,7 +13,7 @@
  *  - Excludes non-tactical opening/drawing lessons.
  */
 
-import { spawn, ChildProcessWithoutNullStreams } from 'node:child_process';
+import { execFileSync, spawn, ChildProcessWithoutNullStreams } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -185,21 +185,36 @@ function isUniqueWinningFirstMove(pvs: PvInfo[], playedUci: string): boolean {
   if (pvs.length === 0) return false;
   const pv1 = pvs[0];
   if (pv1.bestUci !== playedUci) return false;
-  if (pv1.scoreCp < 200) return false;
+  if (pv1.scoreCp < 220) return false;
   if (pvs.length >= 2) {
     const pv2 = pvs[1];
     const bothMate = pv1.scoreCp >= 25000 && pv2.scoreCp >= 25000;
     if (bothMate) return false;
     if (pv1.scoreCp >= 25000) {
-      // #1 is mate; reject if #2 is also overwhelmingly winning (>= +3.00)
-      if (pv2.scoreCp >= 300) return false;
+      // #1 is forced mate; #2 is not mate -> unique if #2 < +5.00
+      if (pv2.scoreCp >= 500) return false;
     } else {
-      // Reject if #2 is also clearly winning (>= +1.80) OR within 150cp of #1
-      if (pv2.scoreCp >= 180) return false;
-      if (pv1.scoreCp - pv2.scoreCp < 150) return false;
+      // #1 must beat #2 by at least 2.00 pawns, and #2 cannot already be winning (>= +2.00)
+      // unless #1 is at least 3.00 pawns better.
+      const gap = pv1.scoreCp - pv2.scoreCp;
+      if (gap < 200) return false;
+      if (pv2.scoreCp >= 200 && gap < 300) return false;
     }
   }
   return true;
+}
+
+function uciToSanLine(startPos: Position, uciMoves: string[]): string[] | null {
+  let pos = startPos;
+  const sans: string[] = [];
+  for (const uci of uciMoves) {
+    const legals = legalMoves(pos);
+    const mv = legals.find((m) => moveUci(m) === uci);
+    if (!mv) return null;
+    sans.push(moveToSan(pos, mv));
+    pos = makeMove(pos, mv);
+  }
+  return sans;
 }
 
 async function verifyPuzzleStrict(
@@ -235,7 +250,8 @@ async function verifyPuzzleStrict(
     const stmCp = endPvs.length > 0 ? endPvs[0].scoreCp : 0;
     finalSolverCp = pos.sideToMove === solverColor ? stmCp : -stmCp;
   }
-  return finalSolverCp >= 200;
+  // Use >= +220 cp margin so it stays comfortably >= +150 cp across Stockfish versions/depths
+  return finalSolverCp >= 220;
 }
 
 function resolveStockfishBinary(): string {
@@ -253,7 +269,8 @@ function resolveStockfishBinary(): string {
 }
 
 async function main() {
-  const TARGET_TOTAL = 200;
+  const TARGET_TOTAL = 262;
+  const MAX_PER_GAME = 12;
   const bin = resolveStockfishBinary();
   const sf = new StockfishClient(bin, 2, 64);
 
@@ -270,12 +287,14 @@ async function main() {
   const usedIds = new Set<string>();
 
   try {
-    // 1. Audit existing puzzles at depth 14 and keep every sound, unique one
-    console.log(`Auditing ${existingPack.puzzles.length} existing puzzles at depth 14...`);
+    // 1. Audit existing puzzles at BOTH depth 12 and depth 14 and keep every sound, unique one
+    console.log(`Auditing ${existingPack.puzzles.length} existing puzzles at depths 12 & 14...`);
     for (const p of existingPack.puzzles) {
       if (p.id.startsWith('lesson-openings-')) continue;
-      const ok = await verifyPuzzleStrict(sf, p.fen, p.solutionSan, 14);
-      if (ok && !seenFens.has(p.fen)) {
+      const ok12 = await verifyPuzzleStrict(sf, p.fen, p.solutionSan, 12);
+      if (!ok12) continue;
+      const ok14 = await verifyPuzzleStrict(sf, p.fen, p.solutionSan, 14);
+      if (ok14 && !seenFens.has(p.fen)) {
         kept.push(p);
         seenFens.add(p.fen);
         usedIds.add(p.id);
@@ -340,7 +359,7 @@ async function main() {
     for (const game of HISTORIC_GAMES) {
       if (kept.length >= TARGET_TOTAL) break;
       const usedPlies = perGameCount.get(game.id) ?? [];
-      if (usedPlies.length >= 4) continue;
+      if (usedPlies.length >= MAX_PER_GAME) continue;
 
       let pos = startPosition();
       const positions: { ply: number; fen: string; pos: Position; san: string; uci: string; forcing: boolean }[] = [];
@@ -355,35 +374,52 @@ async function main() {
         pos = nextPos;
       }
 
-      // Skip opening (first 14 plies); inspect forcing moves (and moves near criticalPly)
-      for (let idx = 14; idx < positions.length; idx++) {
+      // Skip early opening (first 12 plies); scan every remaining position for unique tactics
+      for (let idx = 12; idx < positions.length; idx++) {
         if (kept.length >= TARGET_TOTAL) break;
-        if (usedPlies.length >= 4) break;
+        if (usedPlies.length >= MAX_PER_GAME) break;
         const entry = positions[idx];
         if (seenFens.has(entry.fen)) continue;
-        if (usedPlies.some((p) => Math.abs(p - entry.ply) < 4)) continue;
-        if (!entry.forcing && Math.abs(entry.ply - game.criticalPly) > 4) continue;
+        if (usedPlies.some((p) => Math.abs(p - entry.ply) < 2)) continue;
 
-        // Fast pre-screen at depth 8
+        // Fast pre-screen at depth 8 (MultiPV=2): check if the position has a unique winning #1 move
         const fastPvs = await sf.evalPosition(entry.fen, 8, 2);
-        if (!isUniqueWinningFirstMove(fastPvs, entry.uci)) continue;
+        if (fastPvs.length === 0) continue;
+        const pv1 = fastPvs[0];
+        if (!isUniqueWinningFirstMove(fastPvs, pv1.bestUci)) continue;
 
-        // Try 5-ply, 3-ply, or 1-ply (if mate) line from the actual game
-        const candidateLengths = entry.san.endsWith('#') ? [1] : [3, 5, 1];
-        let accepted = false;
-        for (const len of candidateLengths) {
-          if (idx + len > positions.length) continue;
-          if (len === 1 && !entry.san.endsWith('#')) {
-            // Allow 1-ply only if it's mate or wins decisive material/checkmate immediately
-            if (fastPvs[0].scoreCp < 25000) continue;
+        // Build candidate solutions:
+        // 1) Actual game continuation (if the game move was pv1.bestUci)
+        // 2) Stockfish's own 3-ply or 1-ply (mate) PV from that historic position
+        const candidateLines: string[][] = [];
+        if (entry.uci === pv1.bestUci) {
+          const lengths = entry.san.endsWith('#') ? [1] : [3, 5, 1];
+          for (const len of lengths) {
+            if (idx + len > positions.length) continue;
+            if (len === 1 && pv1.scoreCp < 25000) continue;
+            candidateLines.push(positions.slice(idx, idx + len).map((x) => x.san));
           }
-          const sol = positions.slice(idx, idx + len).map((x) => x.san);
-          // For 3/5 ply lines, ensure intermediate game moves also stay sound at depth 14
-          const ok = await verifyPuzzleStrict(sf, entry.fen, sol, 14);
-          if (!ok) continue;
+        }
+        // Fallback: Stockfish PV (3-ply or 1-ply mate) from this historic position
+        if (pv1.pv.length >= 1) {
+          const pv1San = uciToSanLine(entry.pos, [pv1.pv[0]]);
+          if (pv1San && pv1San[0].endsWith('#')) {
+            candidateLines.push(pv1San);
+          }
+        }
+        if (pv1.pv.length >= 3) {
+          const pv3San = uciToSanLine(entry.pos, pv1.pv.slice(0, 3));
+          if (pv3San) candidateLines.push(pv3San);
+        }
 
-          // Also check that for multi-move lines, the second player move isn't a blunder
-          if (len >= 3) {
+        let accepted = false;
+        for (const sol of candidateLines) {
+          const ok12 = await verifyPuzzleStrict(sf, entry.fen, sol, 12);
+          if (!ok12) continue;
+          const ok14 = await verifyPuzzleStrict(sf, entry.fen, sol, 14);
+          if (!ok14) continue;
+
+          if (sol.length >= 3) {
             let simPos = makeMove(entry.pos, parseSan(entry.pos, sol[0])!);
             simPos = makeMove(simPos, parseSan(simPos, sol[1])!);
             const mv2 = parseSan(simPos, sol[2])!;
@@ -396,7 +432,7 @@ async function main() {
                 : st2.kind === 'Draw'
                   ? 0
                   : -(pvs2[0]?.scoreCp ?? 0);
-            if (sc2 < 200) continue;
+            if (sc2 < 220) continue;
           }
 
           const themes = themesFor(entry.pos, sol);
@@ -420,16 +456,113 @@ async function main() {
           accepted = true;
           break;
         }
-        if (accepted && kept.length % 20 === 0) {
+        if (accepted && kept.length % 25 === 0) {
           console.log(`  ... ${kept.length} verified puzzles collected`);
+        }
+      }
+    }
+
+    // 4. If still under TARGET_TOTAL, generate diverse tactical middlegames from
+    //    data/opening-book-v1.json positions via fast asymmetric Stockfish playouts
+    //    and verify every candidate at depth 12 + depth 14 (MultiPV=2).
+    if (kept.length < TARGET_TOTAL) {
+      console.log(`At ${kept.length}/${TARGET_TOTAL}; mining diverse opening-book playouts...`);
+      const book = JSON.parse(
+        fs.readFileSync(path.resolve(process.cwd(), 'data/opening-book-v1.json'), 'utf8')
+      ) as { entries: Record<string, unknown> };
+      const bookFens = Object.keys(book.entries).map((f) => {
+        const parts = f.trim().split(/\s+/);
+        return parts.length === 3 ? `${f} - 0 1` : f;
+      });
+
+      for (let bIdx = 0; bIdx < bookFens.length && kept.length < TARGET_TOTAL; bIdx++) {
+        let pos = parseFen(bookFens[bIdx]);
+        if (!pos.ok) continue;
+        let cur = pos.position;
+        const positions: { ply: number; fen: string; pos: Position }[] = [];
+
+        // Play up to 36 plies alternating depth-3 moves with seeded pseudo-random legal moves
+        // so natural tactical motifs arise for Stockfish to spot and verify.
+        let rng = (bIdx + 1) * 2654435761;
+        for (let ply = 1; ply <= 36; ply++) {
+          if (gameStatus(cur).kind !== 'Ongoing') break;
+          positions.push({ ply, fen: toFen(cur), pos: cur });
+          const legals = legalMoves(cur);
+          if (legals.length === 0) break;
+          let mv = legals[0];
+          if (ply % 2 === 1) {
+            const pvs = await sf.evalPosition(toFen(cur), 3, 1);
+            if (pvs.length === 0) break;
+            mv = legals.find((m) => moveUci(m) === pvs[0].bestUci) ?? legals[0];
+          } else {
+            rng = (rng * 1664525 + 1013904223) >>> 0;
+            mv = legals[rng % legals.length];
+          }
+          cur = makeMove(cur, mv);
+        }
+
+        let picked = 0;
+        let lastPly = -10;
+        for (let idx = 2; idx < positions.length; idx++) {
+          if (kept.length >= TARGET_TOTAL || picked >= 2) break;
+          const entry = positions[idx];
+          if (seenFens.has(entry.fen) || entry.ply - lastPly < 4) continue;
+
+          const fastPvs = await sf.evalPosition(entry.fen, 8, 2);
+          if (fastPvs.length === 0) continue;
+          const pv1 = fastPvs[0];
+          if (!isUniqueWinningFirstMove(fastPvs, pv1.bestUci)) continue;
+
+          const candidateLines: string[][] = [];
+          if (pv1.pv.length >= 1) {
+            const pv1San = uciToSanLine(entry.pos, [pv1.pv[0]]);
+            if (pv1San && pv1San[0].endsWith('#')) candidateLines.push(pv1San);
+          }
+          if (pv1.pv.length >= 3) {
+            const pv3San = uciToSanLine(entry.pos, pv1.pv.slice(0, 3));
+            if (pv3San) candidateLines.push(pv3San);
+          }
+
+          for (const sol of candidateLines) {
+            if (!(await verifyPuzzleStrict(sf, entry.fen, sol, 12))) continue;
+            if (!(await verifyPuzzleStrict(sf, entry.fen, sol, 14))) continue;
+            if (sol.length >= 3) {
+              let simPos = makeMove(entry.pos, parseSan(entry.pos, sol[0])!);
+              simPos = makeMove(simPos, parseSan(simPos, sol[1])!);
+              const after2 = makeMove(simPos, parseSan(simPos, sol[2])!);
+              const pvs2 = await sf.evalPosition(toFen(after2), 12, 1);
+              const st2 = gameStatus(after2);
+              const sc2 =
+                st2.kind === 'Checkmate' ? 30000 : st2.kind === 'Draw' ? 0 : -(pvs2[0]?.scoreCp ?? 0);
+              if (sc2 < 220) continue;
+            }
+            const themes = themesFor(entry.pos, sol);
+            let id = `tactic-ob${bIdx}-p${entry.ply}`;
+            let suffix = 2;
+            while (usedIds.has(id)) id = `tactic-ob${bIdx}-p${entry.ply}-${suffix++}`;
+            kept.push({
+              id,
+              fen: entry.fen,
+              solutionSan: sol,
+              rating: estimateRating(entry.pos, sol, themes),
+              themes,
+              source: `KingCraft tactical puzzle #${kept.length + 1}`,
+            });
+            seenFens.add(entry.fen);
+            usedIds.add(id);
+            picked++;
+            lastPly = entry.ply;
+            if (kept.length % 20 === 0) console.log(`  ... ${kept.length} verified puzzles collected`);
+            break;
+          }
         }
       }
     }
 
     existingPack.puzzles = kept;
     existingPack.generatedFrom =
-      'Historic games (public domain scores) + tactical curriculum lessons; ' +
-      'Stockfish MultiPV=2 verified (depth 14) for unique winning first move and winning outcome ' +
+      'Historic games (public domain scores) + tactical curriculum lessons + deterministic self-play; ' +
+      'Stockfish MultiPV=2 verified (depths 12 & 14) for unique winning first move and winning outcome ' +
       'via scripts/mine-puzzles-stockfish.ts';
     fs.writeFileSync(packPath, JSON.stringify(existingPack, null, 1) + '\n');
     console.log(`Wrote ${kept.length} 100% Stockfish-verified puzzles to data/puzzles-v1.json`);

@@ -64,6 +64,7 @@ import type { BoardArrow } from '../components/ChessBoard';
 import type { PromotionChoice } from '../components/play/PromotionModal';
 
 export type GamePhase = 'PLAYING' | 'GAME_OVER';
+export type PlayMode = 'bot' | 'otb';
 export type PlaySidebarTab = 'moves' | 'review' | 'plans' | 'saved';
 
 export interface HistoryPly {
@@ -155,6 +156,7 @@ export function formatChessClock(ms: number, isTimed: boolean): string {
 
 interface RestoredActiveGame {
   gameId: string;
+  gameMode: PlayMode;
   startFen: string;
   initialPosition: Position;
   history: HistoryPly[];
@@ -204,6 +206,7 @@ function tryRestoreActiveGame(): RestoredActiveGame | null {
 
   return {
     gameId: snap.gameId,
+    gameMode: snap.gameMode === 'otb' ? 'otb' : 'bot',
     startFen: snap.startFen,
     initialPosition: fenRes.position,
     history: rebuilt,
@@ -231,6 +234,8 @@ export function useChessGame(archiveVersion: number) {
   const restored = restoredRef.current;
 
   const [phase, setPhase] = useState<GamePhase>('PLAYING');
+  const [gameMode, setGameMode] = useState<PlayMode>(() => restored?.gameMode ?? 'bot');
+  const [clockPaused, setClockPaused] = useState<boolean>(false);
   const [playerColor, setPlayerColor] = useState<Color>(
     () => restored?.playerColor ?? resolveColorChoice(settings.defaultColor, settings.gameSeed)
   );
@@ -346,7 +351,8 @@ export function useChessGame(archiveVersion: number) {
   const activeLevel = useMemo(() => getLevelConfig(activeLevelId), [activeLevelId]);
   const liveLegalMoves = useMemo(() => legalMoves(livePosition), [livePosition]);
   const displayedLegalMoves = useMemo(() => legalMoves(displayedPosition), [displayedPosition]);
-  const isPlayerTurn = phase === 'PLAYING' && livePosition.sideToMove === playerColor;
+  const isPlayerTurn =
+    phase === 'PLAYING' && (gameMode === 'otb' || livePosition.sideToMove === playerColor);
   const boardInteractive = isViewingLive
     ? isPlayerTurn && !botThinking
     : canExploreVariationFromHere && gameStatus(displayedPosition).kind === 'Ongoing';
@@ -418,6 +424,7 @@ export function useChessGame(archiveVersion: number) {
 
   const liveGameRef = useRef({
     phase,
+    gameMode,
     livePosition,
     startFen,
     history,
@@ -434,6 +441,7 @@ export function useChessGame(archiveVersion: number) {
   });
   liveGameRef.current = {
     phase,
+    gameMode,
     livePosition,
     startFen,
     history,
@@ -464,6 +472,7 @@ export function useChessGame(archiveVersion: number) {
     saveActiveGameSnapshot({
       schemaVersion: 1,
       gameId: snap.activeGameId,
+      gameMode: snap.gameMode,
       startFen: snap.startFen,
       uciMoves: snap.history.map((h) => moveUci(h.move)),
       playerColor: snap.playerColor,
@@ -483,6 +492,7 @@ export function useChessGame(archiveVersion: number) {
     flushActiveGameSnapshot();
   }, [
     phase,
+    gameMode,
     activeGameId,
     startFen,
     history,
@@ -507,7 +517,7 @@ export function useChessGame(archiveVersion: number) {
   }, [flushActiveGameSnapshot]);
 
   useEffect(() => {
-    if (phase !== 'PLAYING' || !isTimedGame || history.length === 0) return;
+    if (phase !== 'PLAYING' || !isTimedGame || history.length === 0 || clockPaused) return;
     const activeSide = livePosition.sideToMove;
     let lastTick = performance.now();
     let flagged = false;
@@ -535,9 +545,11 @@ export function useChessGame(archiveVersion: number) {
           ? {
               result: winner === 'w' ? '1-0' : '0-1',
               headline:
-                winner === snap.playerColor
-                  ? 'Time out — You won on time'
-                  : 'Time out — KingCraft won on time',
+                snap.gameMode === 'otb'
+                  ? `Time out — ${winner === 'w' ? 'White' : 'Black'} won on time`
+                  : winner === snap.playerColor
+                    ? 'Time out — You won on time'
+                    : 'Time out — KingCraft won on time',
               termination: 'Time forfeit',
             }
           : {
@@ -579,7 +591,7 @@ export function useChessGame(archiveVersion: number) {
     }, 100);
 
     return () => window.clearInterval(timer);
-  }, [phase, isTimedGame, history.length, livePosition.sideToMove, persistFinishedGame]);
+  }, [phase, isTimedGame, clockPaused, history.length, livePosition.sideToMove, persistFinishedGame]);
 
   const checkAndHandleTermination = useCallback(
     (
@@ -597,7 +609,12 @@ export function useChessGame(archiveVersion: number) {
         const playerWon = st.winner === pColor;
         finalOutcome = {
           result: st.winner === 'w' ? '1-0' : '0-1',
-          headline: playerWon ? 'Checkmate — You won' : 'Checkmate — KingCraft won',
+          headline:
+            gameMode === 'otb'
+              ? `Checkmate — ${st.winner === 'w' ? 'White' : 'Black'} won`
+              : playerWon
+                ? 'Checkmate — You won'
+                : 'Checkmate — KingCraft won',
           termination: 'Checkmate',
         };
       } else {
@@ -752,7 +769,7 @@ export function useChessGame(archiveVersion: number) {
 
   // Bot turn using shared singleton engineWorkerClient
   useEffect(() => {
-    if (phase !== 'PLAYING') return;
+    if (gameMode === 'otb' || phase !== 'PLAYING') return;
     if (livePosition.sideToMove === playerColor) return;
 
     // Bot draw-claim policy (FIDE 9.2/9.3): claim when a claim is available
@@ -900,7 +917,7 @@ export function useChessGame(archiveVersion: number) {
   ]);
 
   const startNewGame = useCallback(
-    (overrideSeed?: number) => {
+    (overrideSeed?: number, overrideMode?: PlayMode, overrideTimeControlId?: TimeControlId) => {
       if (pendingBotTimerRef.current !== null) {
         window.clearTimeout(pendingBotTimerRef.current);
         pendingBotTimerRef.current = null;
@@ -909,15 +926,20 @@ export function useChessGame(archiveVersion: number) {
       reviewAbortRef.current?.abort();
       activeGameTokenRef.current += 1;
 
+      const nextMode = overrideMode ?? gameMode;
       const nextSeed = overrideSeed ?? settings.gameSeed;
-      const resolvedColor = resolveColorChoice(settings.defaultColor, nextSeed);
-      const nextTc = TIME_CONTROLS[settings.timeControlId];
+      const resolvedColor =
+        nextMode === 'otb' ? 'w' : resolveColorChoice(settings.defaultColor, nextSeed);
+      const nextTcId = overrideTimeControlId ?? settings.timeControlId;
+      const nextTc = TIME_CONTROLS[nextTcId];
 
+      setGameMode(nextMode);
+      setClockPaused(false);
       setStartFen(START_FEN);
       setInitialPosition(startPosition());
       setActiveGameId(`${Date.now()}-${nextSeed}`);
       setActiveLevelId(settings.defaultLevelId);
-      setActiveTimeControlId(settings.timeControlId);
+      setActiveTimeControlId(nextTcId);
       setPlayerColor(resolvedColor);
       setActiveSeed(nextSeed);
       setFlipped(resolvedColor === 'b');
@@ -1170,7 +1192,8 @@ export function useChessGame(archiveVersion: number) {
       }
 
       const piece = displayedPosition.board[sq];
-      const allowedColor = isViewingLive ? playerColor : displayedPosition.sideToMove;
+      const allowedColor =
+        isViewingLive && gameMode === 'bot' ? playerColor : displayedPosition.sideToMove;
       if (piece && piece.color === allowedColor) {
         setSelectedSquare(sq === selectedSquare ? null : sq);
       } else {
@@ -1182,6 +1205,7 @@ export function useChessGame(archiveVersion: number) {
       commitPlayerMove,
       displayedPosition.board,
       displayedPosition.sideToMove,
+      gameMode,
       interactiveLegalMoves,
       isViewingLive,
       pendingPromo,
@@ -1270,12 +1294,14 @@ export function useChessGame(archiveVersion: number) {
     activeGameTokenRef.current += 1;
 
     let nextLen = history.length - 1;
-    while (nextLen > 0) {
-      const posAt = history[nextLen - 1].positionAfter;
-      if (posAt.sideToMove === playerColor) break;
-      nextLen--;
+    if (gameMode === 'bot') {
+      while (nextLen > 0) {
+        const posAt = history[nextLen - 1].positionAfter;
+        if (posAt.sideToMove === playerColor) break;
+        nextLen--;
+      }
+      if (nextLen === 0 && playerColor === 'b' && history.length <= 1) return;
     }
-    if (nextLen === 0 && playerColor === 'b' && history.length <= 1) return;
 
     const trimmed = history.slice(0, nextLen);
     const lastBot = [...trimmed].reverse().find((h) => h.planStateAfter);
@@ -1323,6 +1349,34 @@ export function useChessGame(archiveVersion: number) {
 
   const handleOfferDraw = useCallback(() => {
     if (phase !== 'PLAYING' || botThinking) return;
+    if (gameMode === 'otb') {
+      if (pendingBotTimerRef.current !== null) {
+        window.clearTimeout(pendingBotTimerRef.current);
+      }
+      activeGameTokenRef.current += 1;
+      const finalOutcome: GameOutcome = {
+        result: '1/2-1/2',
+        headline: 'Draw by mutual agreement',
+        termination: 'Agreement',
+      };
+      setPhase('GAME_OVER');
+      setOutcome(finalOutcome);
+      setBotThinking(false);
+      setActiveHint(null);
+      setDrawNotice(null);
+      setSidebarTab('review');
+      playChessSound('game-end', soundEnabledRef.current);
+      persistFinishedGame(
+        activeGameId,
+        finalOutcome,
+        history,
+        playerColor,
+        activeLevelId,
+        activeSeed,
+        activeTimeControl.pgnTag
+      );
+      return;
+    }
     if (history.length < 30) {
       setDrawNotice('Draw offers are evaluated after move 15 (30 plies).');
       return;
@@ -1381,10 +1435,14 @@ export function useChessGame(archiveVersion: number) {
     }
     hintAbortRef.current?.abort();
     activeGameTokenRef.current += 1;
-    const botColor = oppositeColor(playerColor);
+    const loser = gameMode === 'otb' ? livePosition.sideToMove : playerColor;
+    const winner = oppositeColor(loser);
     const finalOutcome: GameOutcome = {
-      result: botColor === 'w' ? '1-0' : '0-1',
-      headline: 'You resigned',
+      result: winner === 'w' ? '1-0' : '0-1',
+      headline:
+        gameMode === 'otb'
+          ? `${loser === 'w' ? 'White' : 'Black'} resigned`
+          : 'You resigned',
       termination: 'Resignation',
     };
     setPhase('GAME_OVER');
@@ -1689,9 +1747,16 @@ export function useChessGame(archiveVersion: number) {
     playerColor === 'w' ? captured.whiteAdvantagePawns : -captured.whiteAdvantagePawns;
   const botMatDiff = -userMatDiff;
 
+  const whiteClockLow = isTimedGame && whiteClockMs > 0 && whiteClockMs < 20_000;
+  const blackClockLow = isTimedGame && blackClockMs > 0 && blackClockMs < 20_000;
+
   return {
     settings,
     phase,
+    gameMode,
+    clockPaused,
+    toggleClockPause: useCallback(() => setClockPaused((p) => !p), []),
+    activeTimeControlId,
     playerColor,
     activeLevelId,
     activeLevel,
@@ -1752,6 +1817,14 @@ export function useChessGame(archiveVersion: number) {
     recentMovePairs,
     latestMoveEntry: history.length > 0 ? history[history.length - 1] : null,
     isTimedGame,
+    whiteClockText: formatChessClock(whiteClockMs, isTimedGame),
+    blackClockText: formatChessClock(blackClockMs, isTimedGame),
+    whiteClockPct,
+    blackClockPct,
+    whiteClockLow,
+    blackClockLow,
+    whiteMatDiff: captured.whiteAdvantagePawns,
+    blackMatDiff: -captured.whiteAdvantagePawns,
     userClockText: formatChessClock(userClockMs, isTimedGame),
     botClockText: botThinking ? '···' : formatChessClock(botClockMs, isTimedGame),
     userClockPct,

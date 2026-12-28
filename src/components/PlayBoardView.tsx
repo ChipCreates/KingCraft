@@ -1,6 +1,21 @@
-import React, { useState } from 'react';
-import { GitBranch, Lightbulb, List, SlidersHorizontal, Undo2 } from 'lucide-react';
-import { oppositeColor } from '../engine/core';
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowUpDown,
+  Clock,
+  GitBranch,
+  Lightbulb,
+  List,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  SlidersHorizontal,
+  Swords,
+  Undo2,
+  Users,
+} from 'lucide-react';
+import { Color, oppositeColor } from '../engine/core';
+import { TIME_CONTROLS, TimeControlId } from '../engine/settings';
 import { useChessGame } from '../hooks/useChessGame';
 import { ChessBoard } from './ChessBoard';
 import { MoveHistorySidebar } from './MoveHistorySidebar';
@@ -12,6 +27,78 @@ import { MiniEvalBar } from './play/MiniEvalBar';
 import { MobilePlayersClockStrip, PlayerClockCard } from './play/PlayerClockCard';
 import { PromotionModal } from './play/PromotionModal';
 import { SavedGamesList } from './play/SavedGamesList';
+import { TabletopClock } from './play/TabletopClock';
+
+interface MarginClockBarProps {
+  label: string;
+  sideColor: Color;
+  clockText: string;
+  isActive: boolean;
+  isLow: boolean;
+  matDiff: number;
+  rotated?: boolean;
+  isTimed: boolean;
+  paused?: boolean;
+  onTogglePause?: () => void;
+}
+
+const MarginClockBar: React.FC<MarginClockBarProps> = ({
+  label,
+  sideColor,
+  clockText,
+  isActive,
+  isLow,
+  matDiff,
+  rotated = false,
+  isTimed,
+  paused = false,
+  onTogglePause,
+}) => (
+  <div
+    className={`w-full max-w-[560px] flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border transition-colors ${
+      rotated ? 'rotate-180' : ''
+    } ${
+      isActive
+        ? 'bg-[#17243D] border-[#E5B84B] text-[#F2F5FA]'
+        : 'bg-[#111B2E] border-[#2B3B59] text-[#B4C0D4]'
+    }`}
+  >
+    <div className="flex items-center gap-2 min-w-0">
+      <span
+        className={`w-3.5 h-3.5 rounded-full border shrink-0 ${
+          sideColor === 'w' ? 'bg-[#F2F5FA] border-[#647696]' : 'bg-[#080D18] border-[#647696]'
+        }`}
+        aria-hidden="true"
+      />
+      <span className="text-xs sm:text-sm font-semibold truncate">{label}</span>
+      {matDiff > 0 && (
+        <span className="text-xs font-mono font-semibold text-[#E5B84B] tabular-nums">
+          +{matDiff}
+        </span>
+      )}
+    </div>
+
+    <div className="flex items-center gap-2 shrink-0">
+      {isTimed && onTogglePause && (
+        <button
+          type="button"
+          onClick={onTogglePause}
+          aria-label={paused ? 'Resume clock' : 'Pause clock'}
+          className="p-1.5 rounded-lg bg-[#080D18] border border-[#2B3B59] text-[#B4C0D4] hover:text-[#F2F5FA] cursor-pointer"
+        >
+          {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+        </button>
+      )}
+      <span
+        className={`font-mono text-lg sm:text-xl font-bold tabular-nums leading-none ${
+          isLow ? 'text-[#FFB4AB]' : isActive ? 'text-[#F2F5FA]' : 'text-[#B4C0D4]'
+        }`}
+      >
+        {clockText}
+      </span>
+    </div>
+  </div>
+);
 
 interface PlayBoardViewProps {
   mobileHistoryOpen: boolean;
@@ -30,6 +117,22 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
   const [loadModalOpen, setLoadModalOpen] = useState(false);
   const [moveText, setMoveText] = useState('');
   const [moveError, setMoveError] = useState('');
+  const [clockToolOpen, setClockToolOpen] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+
+  useEffect(() => {
+    if (!focusMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFocusMode(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [focusMode]);
+
+  const isOtb = game.gameMode === 'otb';
+  const topColor: Color = game.flipped ? 'w' : 'b';
+  const bottomColor: Color = game.flipped ? 'b' : 'w';
+  const sideToMove = game.livePosition.sideToMove;
 
   const sidebarTabsNode = (
     <div className="grid grid-cols-4 gap-1 p-1 bg-[#080D18] border border-[#2B3B59] rounded-md">
@@ -98,8 +201,170 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
     game.phase === 'PLAYING' && game.livePosition.sideToMove !== game.playerColor;
   const canRequestHint = game.isPlayerTurn && !game.botThinking && !game.hintLoading;
 
+  const sideClockProps = (side: Color) => {
+    const isWhite = side === 'w';
+    const isPlaying = game.phase === 'PLAYING';
+    const isActive = isPlaying && sideToMove === side;
+    if (isOtb) {
+      return {
+        label: isWhite ? 'White (Player 1)' : 'Black (Player 2)',
+        sideColor: side,
+        clockText: isWhite ? game.whiteClockText : game.blackClockText,
+        isActive,
+        isLow: isWhite ? game.whiteClockLow : game.blackClockLow,
+        matDiff: isWhite ? game.whiteMatDiff : game.blackMatDiff,
+      };
+    }
+    const isUser = side === game.playerColor;
+    return {
+      label: isUser
+        ? `You (${side === 'w' ? 'White' : 'Black'})`
+        : `Computer (${game.activeLevel.name})`,
+      sideColor: side,
+      clockText: isUser ? game.userClockText : game.botClockText,
+      isActive: isUser ? isUserTurnActive : isBotTurnActive,
+      isLow: isUser ? game.userClockLow : false,
+      matDiff: isUser ? game.userMatDiff : game.botMatDiff,
+    };
+  };
+
+  if (clockToolOpen) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 max-w-[540px] mx-auto">
+          <div className="inline-flex items-center p-1 bg-[#111B2E] border border-[#2B3B59] rounded-xl gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setClockToolOpen(false);
+                if (game.gameMode !== 'bot') game.startNewGame(undefined, 'bot');
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#B4C0D4] hover:text-[#F2F5FA] cursor-pointer"
+            >
+              <Swords className="w-3.5 h-3.5" />
+              vs Computer
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setClockToolOpen(false);
+                if (game.gameMode !== 'otb') game.startNewGame(undefined, 'otb');
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#B4C0D4] hover:text-[#F2F5FA] cursor-pointer"
+            >
+              <Users className="w-3.5 h-3.5" />
+              2-Player OTB
+            </button>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#E5B84B] text-[#1E1404] cursor-pointer"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              Chess Clock
+            </button>
+          </div>
+        </div>
+        <TabletopClock />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col lg:flex-row gap-4 xl:gap-5 items-start">
+      {focusMode && (
+        <div
+          role="dialog"
+          aria-label="Focus mode"
+          className="fixed inset-0 z-50 bg-[#080D18] flex flex-col items-center justify-between gap-2 p-2 sm:p-4 overflow-hidden"
+        >
+          {/* Top player clock (rotated 180° in 2-Player OTB mode for across-the-table view) */}
+          <MarginClockBar
+            {...sideClockProps(topColor)}
+            rotated={isOtb}
+            isTimed={game.isTimedGame}
+            paused={game.clockPaused}
+            onTogglePause={game.toggleClockPause}
+          />
+
+          {/* Maximum-size Board */}
+          <div
+            className="relative flex items-center justify-center shrink-0"
+            style={{
+              width: 'min(97vw, calc(100dvh - 156px))',
+              height: 'min(97vw, calc(100dvh - 156px))',
+            }}
+          >
+            <ChessBoard
+              position={game.displayedPosition}
+              legalMoves={game.interactiveLegalMoves}
+              selectedSquare={game.selectedSquare}
+              lastMove={game.displayedLastMove}
+              highlightMove={game.isViewingLive ? game.activeHint?.mv ?? null : null}
+              arrows={game.boardArrows}
+              flipped={game.flipped}
+              rotateOppositePieces={isOtb}
+              compactFrame={true}
+              onSquareClick={game.handleSquareClick}
+              onPieceDrop={game.handlePieceDrop}
+              interactive={game.boardInteractive}
+              maxWidthClass="max-w-none"
+            />
+            {game.pendingPromo && (
+              <PromotionModal
+                color={game.displayedPosition.sideToMove}
+                onSelect={game.handleChoosePromotion}
+                onCancel={() => game.setPendingPromo(null)}
+              />
+            )}
+          </div>
+
+          {/* Bottom player clock + compact Focus controls */}
+          <div className="w-full max-w-[560px] flex flex-col gap-1.5 items-center">
+            <MarginClockBar
+              {...sideClockProps(bottomColor)}
+              rotated={false}
+              isTimed={game.isTimedGame}
+              paused={game.clockPaused}
+              onTogglePause={game.toggleClockPause}
+            />
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setFocusMode(false)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E5B84B] text-[#1E1404] font-semibold cursor-pointer"
+              >
+                <Minimize2 className="w-3.5 h-3.5" />
+                Exit Focus
+              </button>
+              <button
+                type="button"
+                onClick={() => game.setFlipped((f) => !f)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] font-semibold cursor-pointer"
+              >
+                <ArrowUpDown className="w-3.5 h-3.5" />
+                Flip
+              </button>
+              <button
+                type="button"
+                disabled={game.history.length === 0}
+                onClick={game.handleTakeBack}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] disabled:opacity-40 font-semibold cursor-pointer"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+                Undo
+              </button>
+              <button
+                type="button"
+                onClick={() => game.startNewGame()}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#17243D] border border-[#2B3B59] text-[#F2F5FA] font-semibold cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                New
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Desktop Left Sidebar: Clocks & Game Controls */}
       <aside
         aria-label="Clocks and game controls"
@@ -149,8 +414,64 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
         />
       </aside>
 
-      {/* Center Column: Dominant Walnut-Framed Board + Mobile Strip & Rail */}
+      {/* Center Column: Dominant Walnut-Framed Board + Mode Bar + Mobile Strip & Rail */}
       <div className="flex-1 min-w-0 w-full flex flex-col items-center gap-3">
+        {/* Play Mode Switcher + Focus Mode Toggle */}
+        <div className="w-full max-w-[560px] flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center p-1 bg-[#111B2E] border border-[#2B3B59] rounded-xl gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                if (game.gameMode !== 'bot') game.startNewGame(undefined, 'bot');
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                !isOtb
+                  ? 'bg-[#E5B84B] text-[#1E1404]'
+                  : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+              }`}
+            >
+              <Swords className="w-3.5 h-3.5" />
+              vs Computer
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (game.gameMode !== 'otb') {
+                  const tc: TimeControlId =
+                    game.activeTimeControlId === 'unlimited' ? 'rapid-10-5' : game.activeTimeControlId;
+                  game.startNewGame(undefined, 'otb', tc);
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                isOtb
+                  ? 'bg-[#E5B84B] text-[#1E1404]'
+                  : 'text-[#B4C0D4] hover:text-[#F2F5FA]'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              2-Player OTB
+            </button>
+            <button
+              type="button"
+              onClick={() => setClockToolOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-[#B4C0D4] hover:text-[#F2F5FA] cursor-pointer transition-colors"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              Clock
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setFocusMode(true)}
+            aria-label="Enter Focus Mode"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#17243D] border border-[#2B3B59] text-xs font-semibold text-[#F2F5FA] hover:border-[#E5B84B] cursor-pointer transition-colors"
+          >
+            <Maximize2 className="w-3.5 h-3.5 text-[#E5B84B]" />
+            Focus
+          </button>
+        </div>
+
         {game.outcome && (
           <div className="w-full max-w-[600px] bg-[#111B2E] border border-[#E5B84B] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -220,17 +541,27 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
           </div>
         )}
 
-        <MobilePlayersClockStrip
-          playerColor={game.playerColor}
-          activeSeed={game.activeSeed}
-          userMatDiff={game.userMatDiff}
-          userClockText={game.userClockText}
-          botClockText={game.botClockText}
-          userClockLow={game.userClockLow}
-          isUserTurnActive={isUserTurnActive}
-          isBotTurnActive={isBotTurnActive}
-          botEstimatedElo={game.activeLevel.estimatedElo}
-        />
+        {isOtb ? (
+          <MarginClockBar
+            {...sideClockProps(topColor)}
+            rotated={true}
+            isTimed={game.isTimedGame}
+            paused={game.clockPaused}
+            onTogglePause={game.toggleClockPause}
+          />
+        ) : (
+          <MobilePlayersClockStrip
+            playerColor={game.playerColor}
+            activeSeed={game.activeSeed}
+            userMatDiff={game.userMatDiff}
+            userClockText={game.userClockText}
+            botClockText={game.botClockText}
+            userClockLow={game.userClockLow}
+            isUserTurnActive={isUserTurnActive}
+            isBotTurnActive={isBotTurnActive}
+            botEstimatedElo={game.activeLevel.estimatedElo}
+          />
+        )}
 
         {game.canExploreVariationFromHere && game.showMiniEval && (
           <MiniEvalBar whiteCp={game.displayedEvalWhiteCp} />
@@ -247,6 +578,7 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
               highlightMove={game.isViewingLive ? game.activeHint?.mv ?? null : null}
               arrows={game.boardArrows}
               flipped={game.flipped}
+              rotateOppositePieces={isOtb}
               onSquareClick={game.handleSquareClick}
               onPieceDrop={game.handlePieceDrop}
               interactive={game.boardInteractive}
@@ -273,6 +605,16 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
             onFlipBoard={() => game.setFlipped((f) => !f)}
           />
         </div>
+
+        {isOtb && (
+          <MarginClockBar
+            {...sideClockProps(bottomColor)}
+            rotated={false}
+            isTimed={game.isTimedGame}
+            paused={game.clockPaused}
+            onTogglePause={game.toggleClockPause}
+          />
+        )}
 
         <form
           className="w-full max-w-[560px] flex gap-2"

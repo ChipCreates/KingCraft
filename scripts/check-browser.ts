@@ -331,6 +331,61 @@ async function main() {
     }
     console.log(`✓ Mid-game reload persistence verified (Ply ${plyAfterReload} restored cleanly)`);
 
+    // 4. Focus Mode: open Focus dialog, confirm board renders inside dialog, then exit
+    await cdp.eval(`document.querySelector('button[aria-label="Enter Focus Mode"]')?.click()`);
+    await waitFor(
+      () => cdp!.eval<boolean>(`Boolean(document.querySelector('div[role="dialog"][aria-label="Focus mode"]'))`),
+      (ok) => ok === true,
+      3000,
+      'Focus mode dialog open'
+    );
+    await cdp.eval(`document.querySelector('div[role="dialog"][aria-label="Focus mode"] button')?.click()`);
+    console.log('✓ Focus Mode opens and exits cleanly');
+
+    // 5. 2-Player OTB mode: switch to 2-Player OTB, verify Black pieces are rotated 180deg,
+    //    and both White (e2-e4) and Black (e7-e5) can move locally.
+    await cdp.eval(`([...document.querySelectorAll('button')].find(b => b.textContent?.includes('2-Player OTB')))?.click()`);
+    await waitFor(
+      () => cdp!.eval<boolean>(`Boolean(document.querySelector('div[role="grid"][aria-label="Chessboard"] button[aria-label^="e7,"] .rotate-180'))`),
+      (ok) => ok === true,
+      3000,
+      'Black pieces rotated 180deg in 2-Player OTB mode'
+    );
+    const whiteRotated = await cdp.eval<boolean>(
+      `Boolean(document.querySelector('div[role="grid"][aria-label="Chessboard"] button[aria-label^="e2,"] .rotate-180'))`
+    );
+    if (whiteRotated) {
+      throw new Error('White pieces should NOT be rotated in default 2P OTB view');
+    }
+    const e2Otb = await getSquareCenter('e2');
+    await tapPoint(e2Otb.x, e2Otb.y);
+    const e4Otb = await getSquareCenter('e4');
+    await tapPoint(e4Otb.x, e4Otb.y);
+    await waitFor(getPlyCount, (n) => n === 1, 3000, 'OTB ply 1 after White e4');
+    const e7Otb = await getSquareCenter('e7');
+    await tapPoint(e7Otb.x, e7Otb.y);
+    const e5Otb = await getSquareCenter('e5');
+    await tapPoint(e5Otb.x, e5Otb.y);
+    await waitFor(getPlyCount, (n) => n === 2, 3000, 'OTB ply 2 after Black e5');
+    console.log('✓ 2-Player OTB mode works (opposite pieces rotated 180°, local White+Black moves)');
+
+    // 6. Standalone Chess Clock tool: switch to Clock, tap White clock button -> Black starts
+    await cdp.eval(`([...document.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Clock'))?.click()`);
+    await waitFor(
+      () => cdp!.eval<boolean>(`Boolean(document.querySelector('button[aria-label^="White clock button"]'))`),
+      (ok) => ok === true,
+      3000,
+      'Tabletop Chess Clock buttons visible'
+    );
+    await cdp.eval(`document.querySelector('button[aria-label^="White clock button"]')?.click()`);
+    const blackClockText = await cdp.eval<string>(
+      `document.querySelector('button[aria-label^="Black clock button"]')?.textContent || ''`
+    );
+    if (!blackClockText.includes('Tap when move is complete')) {
+      throw new Error(`Expected Black clock to become active, got: ${blackClockText}`);
+    }
+    console.log('✓ Standalone Chess Clock buttons switch turns cleanly');
+
     console.log('\nPASS: All browser smoke checks passed.');
   } finally {
     cdp?.close();
