@@ -1,0 +1,55 @@
+Categories:
+  - Games
+License: MIT
+AuthorName: ChipCreates
+WebSite: https://chipcreates.github.io/KingCraft/
+SourceCode: https://github.com/ChipCreates/KingCraft
+IssueTracker: https://github.com/ChipCreates/KingCraft/issues
+Changelog: https://github.com/ChipCreates/KingCraft/releases
+
+AutoName: KingCraft
+Summary: Sovereign offline chess & tutor — 64 lessons, 253 puzzles, 2P OTB, no ads.
+Description: |-
+  KingCraft is a sovereign, offline-first chess game and tutor powered by a
+  clean-room Rust engine compiled to native/WebAssembly. Zero ads, zero
+  accounts, zero tracking.
+
+  Features:
+  * vs Computer: 7 calibrated tiers (Novice ~600 to Master ~1850) with optional
+    confessed strategic plans.
+  * 2-Player OTB: Face-to-face play on one device with top/bottom clocks and
+    opposite-side pieces rotated 180 degrees.
+  * Focus Mode: Maximum-size board with minimal border and clocks.
+  * Standalone Chess Clock: Tactile press-to-switch buttons, 1+0 to 30+0 presets.
+  * 64 interactive lessons, 253 Stockfish-verified puzzles, 80 historic games,
+    spaced-repetition mistake trainer, and FIDE-exact rules.
+
+RepoType: git
+Repo: https://github.com/ChipCreates/KingCraft.git
+
+Builds:
+  - versionName: 0.4.0
+    versionCode: 400
+    commit: v0.4.0
+    subdir: src-tauri
+    sudo:
+      - apt-get update
+      - apt-get install -y nodejs npm
+    init: |
+      rustup target add wasm32-unknown-unknown aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+      cargo install wasm-pack
+      cd ..
+      npm ci
+      npm run build:wasm
+      npm run build
+    gradle:
+      - universal
+    prebuild: |
+      sed -i '/signingConfig/d' gen/android/app/build.gradle.kts
+    output: gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
+    ndk: 26.1.10909125
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.4.0
+CurrentVersionCode: 400
