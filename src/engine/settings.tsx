@@ -71,6 +71,8 @@ export const TIME_CONTROLS: Record<TimeControlId, TimeControlConfig> = {
   },
 };
 
+export const DEFAULT_STUN_SERVER = 'stun:stun.l.google.com:19302';
+
 export interface AppSettings {
   soundEnabled: boolean;
   boardTheme: BoardThemeId;
@@ -85,6 +87,10 @@ export interface AppSettings {
   timeControlId: TimeControlId;
   gameSeed: number;
   showLiveConfidencePrompt: boolean;
+  remoteStunUrl: string;
+  remoteTurnUrl: string;
+  remoteTurnUsername: string;
+  remoteTurnCredential: string;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -101,6 +107,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   timeControlId: 'rapid-15-10',
   gameSeed: 2026,
   showLiveConfidencePrompt: true,
+  remoteStunUrl: DEFAULT_STUN_SERVER,
+  remoteTurnUrl: '',
+  remoteTurnUsername: '',
+  remoteTurnCredential: '',
 };
 
 export const BOARD_THEMES: Record<
@@ -239,6 +249,22 @@ export function loadAppSettings(): AppSettings {
         typeof parsed.showLiveConfidencePrompt === 'boolean'
           ? parsed.showLiveConfidencePrompt
           : DEFAULT_SETTINGS.showLiveConfidencePrompt,
+      remoteStunUrl:
+        typeof parsed.remoteStunUrl === 'string'
+          ? parsed.remoteStunUrl
+          : DEFAULT_SETTINGS.remoteStunUrl,
+      remoteTurnUrl:
+        typeof parsed.remoteTurnUrl === 'string'
+          ? parsed.remoteTurnUrl
+          : DEFAULT_SETTINGS.remoteTurnUrl,
+      remoteTurnUsername:
+        typeof parsed.remoteTurnUsername === 'string'
+          ? parsed.remoteTurnUsername
+          : DEFAULT_SETTINGS.remoteTurnUsername,
+      remoteTurnCredential:
+        typeof parsed.remoteTurnCredential === 'string'
+          ? parsed.remoteTurnCredential
+          : DEFAULT_SETTINGS.remoteTurnCredential,
     };
   } catch {
     return DEFAULT_SETTINGS;

@@ -358,7 +358,7 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
       }
     }
 
-    if (!interactive || e.button !== 0) return;
+    if (!interactive || (e.pointerType === 'mouse' && e.button !== 0)) return;
 
     const piece = position.board[sq];
     if (!piece) return;
@@ -392,8 +392,9 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
     const curX = e.clientX - rect.left;
     const curY = e.clientY - rect.top;
     const dist = Math.hypot(curX - drag.startX, curY - drag.startY);
+    const dragThreshold = drag.isTouch ? 12 : 8;
     const wasAlreadyDragging = drag.dragging || Boolean(pendingDragRef.current?.dragging);
-    const isDragging = wasAlreadyDragging || dist > 5;
+    const isDragging = wasAlreadyDragging || dist > dragThreshold;
     if (isDragging && !wasAlreadyDragging) {
       // Only capture the pointer once a real drag begins; capturing on pointerdown
       // retargets pointerup to the grid div and suppresses square button click events.
@@ -483,10 +484,18 @@ const ChessBoardInner: React.FC<ChessBoardProps> = ({
     suppressNextClickRef.current = true;
     window.setTimeout(() => {
       suppressNextClickRef.current = false;
-    }, 50);
+    }, 80);
 
     const targetSq = clientPointToSquare(e.clientX, e.clientY);
-    if (targetSq === null || targetSq === active.from) return;
+    if (targetSq === null) return;
+
+    // If the user lifted on the same square they started pressing (e.g. a touch tap
+    // with slight jitter past the drag threshold), treat it as a tap/click selection
+    // instead of swallowing it.
+    if (targetSq === active.from) {
+      onSquareClick?.(active.from);
+      return;
+    }
 
     const isLegalTarget = legalMoves.some((m) => m.from === active.from && m.to === targetSq);
     if (!isLegalTarget) return;

@@ -19,6 +19,7 @@ import {
   BOARD_THEMES,
   BoardThemeId,
   ColorPreference,
+  DEFAULT_STUN_SERVER,
   TIME_CONTROLS,
   TimeControlId,
   useAppSettings,
@@ -31,6 +32,7 @@ import {
   loadSavedGames,
   loadSavedGamesAsync,
 } from '../engine/storage';
+import { isValidIceServerUrl } from '../engine/remoteRtc';
 import { loadTutorProfile } from '../engine/tutorStore';
 
 export type SettingsNavTarget = 'play' | 'historic' | 'tutor' | 'lab' | 'settings';
@@ -449,7 +451,112 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
 
-        {/* 3. Offline Data & Engine Workspace */}
+        {/* 3. Remote Play & Network Settings */}
+        <div className="md:col-span-2 bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#2B3B59]">
+            <div>
+              <h2 className="text-base font-semibold text-[#F2F5FA]">
+                Remote Play &amp; Network
+              </h2>
+              <p className="text-xs text-[#B4C0D4] mt-0.5 leading-relaxed">
+                Play-by-link sends zero network requests. Live WebRTC play uses STUN only to
+                discover your network address — the STUN server learns each player&apos;s IP
+                address, never the moves.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                updateSettings({
+                  remoteStunUrl: DEFAULT_STUN_SERVER,
+                  remoteTurnUrl: '',
+                  remoteTurnUsername: '',
+                  remoteTurnCredential: '',
+                })
+              }
+              className="text-xs font-semibold text-[#B4C0D4] hover:text-[#F2F5FA] cursor-pointer"
+            >
+              Reset network
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-[#B4C0D4]">
+                STUN Server (default public)
+              </span>
+              <input
+                type="text"
+                value={settings.remoteStunUrl}
+                onChange={(e) => updateSettings({ remoteStunUrl: e.target.value })}
+                placeholder={DEFAULT_STUN_SERVER}
+                className="w-full px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] focus:outline-none focus:border-[#E5B84B]"
+              />
+              <span className="text-[11px] text-[#B4C0D4] block">
+                {settings.remoteStunUrl.trim() && !isValidIceServerUrl(settings.remoteStunUrl) ? (
+                  <span className="text-[#FFB4AB]">
+                    Invalid scheme. Use <code>stun:</code> or <code>stuns:</code>.
+                  </span>
+                ) : (
+                  'Replace or clear this if you want to avoid the default public STUN server.'
+                )}
+              </span>
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-[#B4C0D4]">
+                TURN Relay URL (optional, none by default)
+              </span>
+              <input
+                type="text"
+                value={settings.remoteTurnUrl}
+                onChange={(e) => updateSettings({ remoteTurnUrl: e.target.value })}
+                placeholder="turn:relay.example.com:3478"
+                className="w-full px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] focus:outline-none focus:border-[#E5B84B]"
+              />
+              <span className="text-[11px] text-[#B4C0D4] block">
+                {settings.remoteTurnUrl.trim() && !isValidIceServerUrl(settings.remoteTurnUrl) ? (
+                  <span className="text-[#FFB4AB]">
+                    Invalid scheme. Use <code>turn:</code> or <code>turns:</code>.
+                  </span>
+                ) : (
+                  'Only needed if a strict firewall blocks direct peer-to-peer connections.'
+                )}
+              </span>
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-[#B4C0D4]">
+                TURN Username (optional)
+              </span>
+              <input
+                type="text"
+                value={settings.remoteTurnUsername}
+                onChange={(e) => updateSettings({ remoteTurnUsername: e.target.value })}
+                placeholder="Optional"
+                className="w-full px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] focus:outline-none focus:border-[#E5B84B]"
+              />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-[#B4C0D4]">
+                TURN Credential (optional)
+              </span>
+              <input
+                type="password"
+                value={settings.remoteTurnCredential}
+                onChange={(e) => updateSettings({ remoteTurnCredential: e.target.value })}
+                placeholder="Optional"
+                className="w-full px-3 py-2 text-xs font-mono bg-[#080D18] border border-[#2B3B59] rounded-lg text-[#F2F5FA] focus:outline-none focus:border-[#E5B84B]"
+              />
+              <span className="text-[11px] text-[#B4C0D4] block">
+                Stored locally in browser storage on this device. Avoid entering on shared devices.
+              </span>
+            </label>
+          </div>
+        </div>
+
+        {/* 4. Offline Data & Engine Workspace */}
         <div className="md:col-span-2 bg-[#111B2E] border border-[#2B3B59] rounded-xl p-5 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-start gap-3">

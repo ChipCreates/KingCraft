@@ -65,6 +65,56 @@ Two ideas make KingCraft different:
    the Lucena position, each ending in positions you play, not videos
    you watch.
 
+### Playing with a friend (Remote Play)
+
+Switch to **Remote** in the Play mode bar to play someone in another
+location — no accounts, no owner-run server, and KingCraft stays a
+static site. Hints, evaluation, and engine analysis are automatically
+turned off during remote games, and draws or takebacks require both
+players to agree.
+
+#### Option 1: Play by link (works on any connection)
+
+1. Tap **Remote**, choose White or Black, and tap **New Play-by-Link
+   Game**.
+2. Make your move. KingCraft saves the game on your device and opens
+   the share sheet (with **Copy** as a fallback). Send that link by
+   text or any messenger.
+3. Your friend opens the link, plays their reply, and sends the new
+   link back. Every move is replayed through the rules engine — illegal
+   moves, old links, and conflicting histories are caught automatically.
+4. Games have no clock in this mode and survive reloading or closing
+   the browser.
+
+#### Option 2: Live play (direct browser-to-browser WebRTC)
+
+1. The host picks a color (and optional clock, where the **host's clock
+   is the reference**) and taps **Host Live Game**.
+2. Once ICE gathering finishes, send the invite link (`#kcrtc=offer.…`)
+   to your friend.
+3. Your friend opens the invite, reviews the STUN/TURN server notice,
+   taps **Join Live Game**, and sends back the reply link
+   (`#kcrtc=answer.…`).
+4. When the host opens the reply link in the same browser, it is passed
+   to the waiting tab automatically via `BroadcastChannel`. If it opens
+   in a different browser or installed app, paste it into the **Paste
+   reply** box and tap **Connect**.
+5. If a connection drops, tap **Reconnect live** to exchange new links
+   from your saved history, or **Continue by link** to finish the same
+   game over messenger.
+
+#### Privacy & network settings
+
+- All move and signaling data stays after the `#` in the link, so it is
+  never sent to the web host.
+- **Play by link** makes zero network requests.
+- **Live play** uses a public STUN server by default
+  (`stun:stun.l.google.com:19302`) solely to discover connection
+  addresses — it learns each player's IP address, never the moves. You
+  can replace or clear STUN, or enter your own optional TURN relay, in
+  **Settings → Remote Play & Network**. Some strict firewalls require a
+  TURN relay for direct connections.
+
 ## What's inside
 
 | | |
@@ -149,6 +199,8 @@ npm run check-rules              # TS rules checks
 npm run check-parity             # Rust vs TS differential rules parity
 npm run check-storage            # SQLite failure recovery & atomic backup import
 npm run check-historic           # Replay & verify all 80 historic games
+npm run check-remote             # Play-by-link, WebRTC signaling & security checks
+npm run check-browser            # Headless Chrome smoke checks (incl. remote links)
 ```
 
 The lesson auditor searches every lesson position at depth 5 and fails

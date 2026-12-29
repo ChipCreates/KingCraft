@@ -4,6 +4,7 @@ import {
   Clock,
   GitBranch,
   Lightbulb,
+  Link2,
   List,
   Maximize2,
   Minimize2,
@@ -15,11 +16,18 @@ import {
   Users,
 } from 'lucide-react';
 import { Color, oppositeColor } from '../engine/core';
+import {
+  loadActiveRemoteGameId,
+  loadSavedRemoteGames,
+  REMOTE_LINK_PREFIX,
+  REMOTE_RTC_PREFIX,
+} from '../engine/remotePlay';
 import { TIME_CONTROLS, TimeControlId } from '../engine/settings';
 import { useChessGame } from '../hooks/useChessGame';
 import { ChessBoard } from './ChessBoard';
 import { MoveHistorySidebar } from './MoveHistorySidebar';
 import { PlanReviewPanel } from './PlanReviewPanel';
+import { RemotePlayView } from './RemotePlayView';
 import { GameControlsCard, MobileActionRail } from './play/GameControlsCard';
 import { GameReviewPanel } from './play/GameReviewPanel';
 import { LoadPositionModal } from './play/LoadPositionModal';
@@ -118,7 +126,30 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
   const [moveText, setMoveText] = useState('');
   const [moveError, setMoveError] = useState('');
   const [clockToolOpen, setClockToolOpen] = useState(false);
+  const [remoteOpen, setRemoteOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const h = window.location.hash;
+    return h.startsWith(REMOTE_LINK_PREFIX) || h.startsWith(REMOTE_RTC_PREFIX);
+  });
+  const [incomingRemoteHash, setIncomingRemoteHash] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const h = window.location.hash;
+    return h.startsWith(REMOTE_LINK_PREFIX) || h.startsWith(REMOTE_RTC_PREFIX) ? h : null;
+  });
   const [focusMode, setFocusMode] = useState(false);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const h = window.location.hash;
+      if (h.startsWith(REMOTE_LINK_PREFIX) || h.startsWith(REMOTE_RTC_PREFIX)) {
+        setClockToolOpen(false);
+        setRemoteOpen(true);
+        setIncomingRemoteHash(h);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   useEffect(() => {
     if (!focusMode) return;
@@ -228,6 +259,25 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
     };
   };
 
+  if (remoteOpen) {
+    return (
+      <RemotePlayView
+        incomingHash={incomingRemoteHash}
+        onIncomingHashConsumed={() => setIncomingRemoteHash(null)}
+        onOpenSettings={onOpenSettings}
+        onBackToLocal={(mode) => {
+          setRemoteOpen(false);
+          if (mode === 'clock') {
+            setClockToolOpen(true);
+          } else {
+            setClockToolOpen(false);
+            if (game.gameMode !== mode) game.startNewGame(undefined, mode);
+          }
+        }}
+      />
+    );
+  }
+
   if (clockToolOpen) {
     return (
       <div className="space-y-4">
@@ -254,6 +304,17 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
             >
               <Users className="w-3.5 h-3.5" />
               2-Player OTB
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setClockToolOpen(false);
+                setRemoteOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#B4C0D4] hover:text-[#F2F5FA] cursor-pointer"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              Remote
             </button>
             <button
               type="button"
@@ -457,6 +518,14 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => setRemoteOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-[#B4C0D4] hover:text-[#F2F5FA] cursor-pointer transition-colors"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              Remote
+            </button>
+            <button
+              type="button"
               onClick={() => setClockToolOpen(true)}
               className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-[#B4C0D4] hover:text-[#F2F5FA] cursor-pointer transition-colors"
             >
@@ -475,6 +544,25 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
             Focus
           </button>
         </div>
+
+        {(() => {
+          const activeId = loadActiveRemoteGameId();
+          const saved = activeId ? loadSavedRemoteGames()[activeId] : null;
+          if (!saved || saved.resign || saved.drawAgreed) return null;
+          return (
+            <button
+              type="button"
+              onClick={() => setRemoteOpen(true)}
+              className="w-full max-w-[560px] px-3.5 py-2 rounded-xl bg-[#111B2E] border border-[#8BC38A]/60 text-xs text-[#D7F0D6] flex items-center justify-between gap-2 hover:bg-[#17243D] cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 font-semibold">
+                <Link2 className="w-3.5 h-3.5 text-[#8BC38A]" />
+                Resume remote game #{saved.gameId.slice(0, 6)} ({saved.uciMoves.length} plies)
+              </span>
+              <span className="text-[#E5B84B] font-semibold">Open →</span>
+            </button>
+          );
+        })()}
 
         {game.outcome && (
           <div className="w-full max-w-[600px] bg-[#111B2E] border border-[#E5B84B] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">

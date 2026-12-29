@@ -386,6 +386,28 @@ async function main() {
     }
     console.log('✓ Standalone Chess Clock buttons switch turns cleanly');
 
+    // 7. Remote Play Phase 1: open a #kc= link directly and verify Remote view loads with no Hint/Eval
+    const remotePayload = Buffer.from(
+      JSON.stringify({ v: 1, id: 'smoke01', c: 'w', m: ['e2e4', 'e7e5'] })
+    ).toString('base64url');
+    await cdp.send('Page.navigate', { url: `${url}#kc=${remotePayload}` });
+    await waitFor(
+      () =>
+        cdp!.eval<boolean>(
+          `document.body.innerText.includes('Hints, evaluation, and engine analysis are disabled during remote games.')`
+        ),
+      (ok) => ok === true,
+      5000,
+      'Remote play view loaded from #kc= hash'
+    );
+    const remoteHasNoHint = await cdp.eval<boolean>(
+      `![...document.querySelectorAll('button')].some(b => b.textContent?.trim() === 'Hint')`
+    );
+    if (!remoteHasNoHint) {
+      throw new Error('Remote play view must not display a Hint button');
+    }
+    console.log('✓ Remote play #kc= link opens cleanly with hints/eval disabled');
+
     console.log('\nPASS: All browser smoke checks passed.');
   } finally {
     cdp?.close();

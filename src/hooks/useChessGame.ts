@@ -505,14 +505,19 @@ export function useChessGame(archiveVersion: number) {
     flushActiveGameSnapshot,
   ]);
 
-  // Also flush live clock readings on pagehide / beforeunload without thrashing localStorage.
+  // Also flush live clock readings on pagehide / beforeunload / visibilitychange (iOS Safari).
   useEffect(() => {
     const onHide = () => flushActiveGameSnapshot();
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushActiveGameSnapshot();
+    };
     window.addEventListener('pagehide', onHide);
     window.addEventListener('beforeunload', onHide);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('pagehide', onHide);
       window.removeEventListener('beforeunload', onHide);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [flushActiveGameSnapshot]);
 
@@ -1129,6 +1134,32 @@ export function useChessGame(archiveVersion: number) {
       setActiveHint(null);
       setDrawNotice(null);
 
+      // Save synchronously so an immediate reload/close after a move never drops it.
+      if (gameStatus(nextPos).kind === 'Ongoing') {
+        const planLogByPly: Record<number, PlanLogEntry> = {};
+        for (let i = 0; i < nextHist.length; i++) {
+          const entry = nextHist[i].planLogEntry;
+          if (entry) planLogByPly[i + 1] = entry;
+        }
+        saveActiveGameSnapshot({
+          schemaVersion: 1,
+          gameId: activeGameId,
+          gameMode,
+          startFen,
+          uciMoves: nextHist.map((h) => moveUci(h.move)),
+          playerColor,
+          levelId: activeLevelId,
+          seed: activeSeed,
+          timeControlId: activeTimeControlId,
+          whiteClockMs: liveGameRef.current.whiteClockMs,
+          blackClockMs: liveGameRef.current.blackClockMs,
+          flipped,
+          planState,
+          planLogByPly,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+
       const ended = checkAndHandleTermination(
         nextPos,
         nextHist,
@@ -1146,13 +1177,17 @@ export function useChessGame(archiveVersion: number) {
       activeLevelId,
       activeSeed,
       activeTimeControl.incrementMs,
+      activeTimeControlId,
       checkAndHandleTermination,
       commitVariationMove,
+      flipped,
+      gameMode,
       history,
       isTimedGame,
       isViewingLive,
       livePosition,
       moveConfidenceTag,
+      planState,
       playMoveSound,
       playerColor,
       startFen,
