@@ -16,10 +16,13 @@ import {
 } from 'lucide-react';
 import { LEVELS, LevelId, STYLES, StyleId } from '../engine/types';
 import {
+  BOARD_3D_MATERIALS,
   BOARD_THEMES,
   BoardThemeId,
   ColorPreference,
   DEFAULT_STUN_SERVER,
+  PIECE_3D_MATERIALS,
+  PIECE_3D_STYLES,
   TIME_CONTROLS,
   TimeControlId,
   useAppSettings,
@@ -231,7 +234,106 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold text-[#B4C0D4]">Board Theme</span>
+            <span className="text-xs font-semibold text-[#B4C0D4]">Board View</span>
+            <div className="grid grid-cols-2 gap-2">
+              {(['2d', '3d'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => updateSettings({ boardView: mode })}
+                  className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                    settings.boardView === mode
+                      ? 'bg-[#E5B84B] text-[#1E1404] border-[#9C6D16]'
+                      : 'bg-[#17243D] text-[#F2F5FA] border-[#2B3B59] hover:bg-[#1E2E4D]'
+                  }`}
+                >
+                  {mode === '2d' ? 'Classic 2D' : 'Photoreal 3D (Blender)'}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs font-semibold text-[#B4C0D4] pt-1">3D Board Material</span>
+            <div className="grid grid-cols-5 gap-1.5">
+              {BOARD_3D_MATERIALS.map((m) => {
+                const active = settings.board3dMaterial === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => updateSettings({ board3dMaterial: m.id })}
+                    className={`flex flex-col items-center gap-1 p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#17243D] border-[#E5B84B]'
+                        : 'bg-[#080D18] border-[#2B3B59] hover:bg-[#17243D]'
+                    }`}
+                  >
+                    <div
+                      className="w-7 h-7 rounded-sm overflow-hidden grid grid-cols-2 grid-rows-2 border"
+                      style={{ borderColor: m.frameSwatch }}
+                    >
+                      <span style={{ background: m.lightSwatch }} />
+                      <span style={{ background: m.darkSwatch }} />
+                      <span style={{ background: m.darkSwatch }} />
+                      <span style={{ background: m.lightSwatch }} />
+                    </div>
+                    <span className={`text-[10px] font-semibold truncate w-full text-center ${active ? 'text-[#E5B84B]' : 'text-[#B4C0D4]'}`}>
+                      {m.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <span className="text-xs font-semibold text-[#B4C0D4] pt-1">3D Piece Style</span>
+            <div className="grid grid-cols-3 gap-2">
+              {PIECE_3D_STYLES.map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => updateSettings({ board3dPieceSet: st.id })}
+                  className={`py-2 px-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                    settings.board3dPieceSet === st.id
+                      ? 'bg-[#E5B84B] text-[#1E1404] border-[#9C6D16]'
+                      : 'bg-[#17243D] text-[#F2F5FA] border-[#2B3B59] hover:bg-[#1E2E4D]'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            <span className="text-xs font-semibold text-[#B4C0D4] pt-1">3D Piece Material</span>
+            <div className="grid grid-cols-5 gap-1.5">
+              {PIECE_3D_MATERIALS.map((pm) => {
+                const active = settings.piece3dMaterial === pm.id;
+                return (
+                  <button
+                    key={pm.id}
+                    type="button"
+                    onClick={() => updateSettings({ piece3dMaterial: pm.id })}
+                    className={`flex flex-col items-center gap-1 p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#17243D] border-[#E5B84B]'
+                        : 'bg-[#080D18] border-[#2B3B59] hover:bg-[#17243D]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-0.5">
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-white/20"
+                        style={{ background: pm.lightSwatch }}
+                      />
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-white/20"
+                        style={{ background: pm.darkSwatch }}
+                      />
+                    </div>
+                    <span className={`text-[10px] font-semibold truncate w-full text-center ${active ? 'text-[#E5B84B]' : 'text-[#B4C0D4]'}`}>
+                      {pm.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-xs font-semibold text-[#B4C0D4] pt-1">2D Board Theme</span>
             <div className="grid grid-cols-3 gap-2">
               {(Object.keys(BOARD_THEMES) as BoardThemeId[]).map((themeId) => {
                 const t = BOARD_THEMES[themeId];

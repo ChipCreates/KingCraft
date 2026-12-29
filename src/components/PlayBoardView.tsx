@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import {
   ArrowUpDown,
+  Box,
   Clock,
   GitBranch,
   Lightbulb,
@@ -22,9 +23,13 @@ import {
   REMOTE_LINK_PREFIX,
   REMOTE_RTC_PREFIX,
 } from '../engine/remotePlay';
-import { TIME_CONTROLS, TimeControlId } from '../engine/settings';
+import { TIME_CONTROLS, TimeControlId, useAppSettings } from '../engine/settings';
 import { useChessGame } from '../hooks/useChessGame';
 import { ChessBoard } from './ChessBoard';
+
+const ChessBoard3D = lazy(() =>
+  import('./ChessBoard3D').then((m) => ({ default: m.ChessBoard3D }))
+);
 import { MoveHistorySidebar } from './MoveHistorySidebar';
 import { PlanReviewPanel } from './PlanReviewPanel';
 import { RemotePlayView } from './RemotePlayView';
@@ -122,6 +127,8 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
   archiveVersion,
 }) => {
   const game = useChessGame(archiveVersion);
+  const { updateSettings } = useAppSettings();
+  const is3D = game.settings.boardView === '3d';
   const [loadModalOpen, setLoadModalOpen] = useState(false);
   const [moveText, setMoveText] = useState('');
   const [moveError, setMoveError] = useState('');
@@ -359,21 +366,42 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
               height: 'min(97vw, calc(100dvh - 156px))',
             }}
           >
-            <ChessBoard
-              position={game.displayedPosition}
-              legalMoves={game.interactiveLegalMoves}
-              selectedSquare={game.selectedSquare}
-              lastMove={game.displayedLastMove}
-              highlightMove={game.isViewingLive ? game.activeHint?.mv ?? null : null}
-              arrows={game.boardArrows}
-              flipped={game.flipped}
-              rotateOppositePieces={isOtb}
-              compactFrame={true}
-              onSquareClick={game.handleSquareClick}
-              onPieceDrop={game.handlePieceDrop}
-              interactive={game.boardInteractive}
-              maxWidthClass="max-w-none"
-            />
+            {is3D ? (
+              <Suspense
+                fallback={
+                  <div className="w-full h-full rounded-xl bg-[#111B2E] border border-[#2B3B59] flex items-center justify-center text-xs font-semibold text-[#E5B84B]">
+                    Loading 3D board...
+                  </div>
+                }
+              >
+                <ChessBoard3D
+                  position={game.displayedPosition}
+                  legalMoves={game.interactiveLegalMoves}
+                  selectedSquare={game.selectedSquare}
+                  lastMove={game.displayedLastMove}
+                  flipped={game.flipped}
+                  onSquareClick={game.handleSquareClick}
+                  interactive={game.boardInteractive}
+                  maxWidthClass="max-w-none"
+                />
+              </Suspense>
+            ) : (
+              <ChessBoard
+                position={game.displayedPosition}
+                legalMoves={game.interactiveLegalMoves}
+                selectedSquare={game.selectedSquare}
+                lastMove={game.displayedLastMove}
+                highlightMove={game.isViewingLive ? game.activeHint?.mv ?? null : null}
+                arrows={game.boardArrows}
+                flipped={game.flipped}
+                rotateOppositePieces={isOtb}
+                compactFrame={true}
+                onSquareClick={game.handleSquareClick}
+                onPieceDrop={game.handlePieceDrop}
+                interactive={game.boardInteractive}
+                maxWidthClass="max-w-none"
+              />
+            )}
             {game.pendingPromo && (
               <PromotionModal
                 color={game.displayedPosition.sideToMove}
@@ -534,15 +562,30 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setFocusMode(true)}
-            aria-label="Enter Focus Mode"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#17243D] border border-[#2B3B59] text-xs font-semibold text-[#F2F5FA] hover:border-[#E5B84B] cursor-pointer transition-colors"
-          >
-            <Maximize2 className="w-3.5 h-3.5 text-[#E5B84B]" />
-            Focus
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => updateSettings({ boardView: is3D ? '2d' : '3d' })}
+              aria-pressed={is3D}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                is3D
+                  ? 'bg-[#E5B84B] text-[#1E1404] border-[#9C6D16]'
+                  : 'bg-[#17243D] border-[#2B3B59] text-[#F2F5FA] hover:border-[#E5B84B]'
+              }`}
+            >
+              <Box className="w-3.5 h-3.5" />
+              {is3D ? '3D' : '2D'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFocusMode(true)}
+              aria-label="Enter Focus Mode"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#17243D] border border-[#2B3B59] text-xs font-semibold text-[#F2F5FA] hover:border-[#E5B84B] cursor-pointer transition-colors"
+            >
+              <Maximize2 className="w-3.5 h-3.5 text-[#E5B84B]" />
+              Focus
+            </button>
+          </div>
         </div>
 
         {(() => {
@@ -662,20 +705,41 @@ export const PlayBoardView: React.FC<PlayBoardViewProps> = ({
         {/* Board Row: Mobile Board + Vertical Action Rail / Desktop Centered Board */}
         <div className="w-full max-w-[600px] grid grid-cols-[1fr_62px] lg:grid-cols-1 gap-2 items-stretch">
           <div className="relative flex justify-center">
-            <ChessBoard
-              position={game.displayedPosition}
-              legalMoves={game.interactiveLegalMoves}
-              selectedSquare={game.selectedSquare}
-              lastMove={game.displayedLastMove}
-              highlightMove={game.isViewingLive ? game.activeHint?.mv ?? null : null}
-              arrows={game.boardArrows}
-              flipped={game.flipped}
-              rotateOppositePieces={isOtb}
-              onSquareClick={game.handleSquareClick}
-              onPieceDrop={game.handlePieceDrop}
-              interactive={game.boardInteractive}
-              maxWidthClass="max-w-[560px]"
-            />
+            {is3D ? (
+              <Suspense
+                fallback={
+                  <div className="w-full max-w-[560px] aspect-square rounded-xl bg-[#111B2E] border border-[#2B3B59] flex items-center justify-center text-xs font-semibold text-[#E5B84B]">
+                    Loading 3D board...
+                  </div>
+                }
+              >
+                <ChessBoard3D
+                  position={game.displayedPosition}
+                  legalMoves={game.interactiveLegalMoves}
+                  selectedSquare={game.selectedSquare}
+                  lastMove={game.displayedLastMove}
+                  flipped={game.flipped}
+                  onSquareClick={game.handleSquareClick}
+                  interactive={game.boardInteractive}
+                  maxWidthClass="max-w-[560px]"
+                />
+              </Suspense>
+            ) : (
+              <ChessBoard
+                position={game.displayedPosition}
+                legalMoves={game.interactiveLegalMoves}
+                selectedSquare={game.selectedSquare}
+                lastMove={game.displayedLastMove}
+                highlightMove={game.isViewingLive ? game.activeHint?.mv ?? null : null}
+                arrows={game.boardArrows}
+                flipped={game.flipped}
+                rotateOppositePieces={isOtb}
+                onSquareClick={game.handleSquareClick}
+                onPieceDrop={game.handlePieceDrop}
+                interactive={game.boardInteractive}
+                maxWidthClass="max-w-[560px]"
+              />
+            )}
 
             {game.pendingPromo && (
               <PromotionModal

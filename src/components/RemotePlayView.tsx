@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpDown,
   Check,
@@ -51,6 +51,10 @@ import { formatChessClock } from '../hooks/useChessGame';
 import { BannerMessage, useRemoteRtcSession } from '../hooks/useRemoteRtcSession';
 import { ChessBoard } from './ChessBoard';
 import { PromotionChoice, PromotionModal } from './play/PromotionModal';
+
+const ChessBoard3D = lazy(() =>
+  import('./ChessBoard3D').then((m) => ({ default: m.ChessBoard3D }))
+);
 
 interface RemotePlayViewProps {
   onBackToLocal: (mode: 'bot' | 'otb' | 'clock') => void;
@@ -1020,17 +1024,38 @@ export const RemotePlayView: React.FC<RemotePlayViewProps> = ({
                 )}
 
               <div className="relative w-full flex justify-center">
-                <ChessBoard
-                  position={currentPos}
-                  legalMoves={currentLegalMoves}
-                  selectedSquare={selectedSquare}
-                  lastMove={lastMove}
-                  flipped={flipped}
-                  onSquareClick={handleSquareClick}
-                  onPieceDrop={handlePieceDrop}
-                  interactive={isLocalTurn}
-                  maxWidthClass="max-w-[560px]"
-                />
+                {settings.boardView === '3d' ? (
+                  <Suspense
+                    fallback={
+                      <div className="w-full max-w-[560px] aspect-square rounded-xl bg-[#111B2E] border border-[#2B3B59] flex items-center justify-center text-xs font-semibold text-[#E5B84B]">
+                        Loading 3D board...
+                      </div>
+                    }
+                  >
+                    <ChessBoard3D
+                      position={currentPos}
+                      legalMoves={currentLegalMoves}
+                      selectedSquare={selectedSquare}
+                      lastMove={lastMove}
+                      flipped={flipped}
+                      onSquareClick={handleSquareClick}
+                      interactive={isLocalTurn}
+                      maxWidthClass="max-w-[560px]"
+                    />
+                  </Suspense>
+                ) : (
+                  <ChessBoard
+                    position={currentPos}
+                    legalMoves={currentLegalMoves}
+                    selectedSquare={selectedSquare}
+                    lastMove={lastMove}
+                    flipped={flipped}
+                    onSquareClick={handleSquareClick}
+                    onPieceDrop={handlePieceDrop}
+                    interactive={isLocalTurn}
+                    maxWidthClass="max-w-[560px]"
+                  />
+                )}
                 {pendingPromo && (
                   <PromotionModal
                     color={currentPos.sideToMove}

@@ -1,9 +1,13 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCcw, ArrowUpDown } from 'lucide-react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Pause, Play, RotateCcw, ArrowUpDown, Box } from 'lucide-react';
 import { Color } from '../../engine/core';
 import { playChessSound } from '../../engine/sound';
 import { useAppSettings } from '../../engine/settings';
 import { formatChessClock } from '../../hooks/useChessGame';
+
+const ChessClock3D = lazy(() =>
+  import('./ChessClock3D').then((m) => ({ default: m.ChessClock3D }))
+);
 
 interface ClockPreset {
   id: string;
@@ -32,6 +36,7 @@ export const TabletopClock: React.FC = () => {
   const [whiteMoves, setWhiteMoves] = useState<number>(0);
   const [blackMoves, setBlackMoves] = useState<number>(0);
   const [topColor, setTopColor] = useState<Color>('b');
+  const [clockView, setClockView] = useState<'2d' | '3d'>(() => settings.boardView);
 
   const soundRef = useRef(settings.soundEnabled);
   soundRef.current = settings.soundEnabled;
@@ -168,7 +173,7 @@ export const TabletopClock: React.FC = () => {
 
   return (
     <div className="w-full max-w-[540px] mx-auto flex flex-col gap-3">
-      {/* Time-control presets */}
+      {/* Time-control presets + 2D/3D Clock toggle */}
       <div className="flex flex-wrap items-center justify-center gap-1.5 bg-[#111B2E] border border-[#2B3B59] rounded-xl p-2">
         {CLOCK_PRESETS.map((p) => (
           <button
@@ -184,10 +189,46 @@ export const TabletopClock: React.FC = () => {
             {p.label}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => setClockView((v) => (v === '2d' ? '3d' : '2d'))}
+          aria-pressed={clockView === '3d'}
+          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors border ${
+            clockView === '3d'
+              ? 'bg-[#E5B84B] text-[#1E1404] border-[#9C6D16]'
+              : 'bg-[#17243D] text-[#F2F5FA] border-[#2B3B59] hover:border-[#E5B84B]'
+          }`}
+        >
+          <Box className="w-3.5 h-3.5" />
+          {clockView === '3d' ? '3D Clock' : '3D'}
+        </button>
       </div>
 
-      {/* Top player's clock (rotated 180° for across-the-table view) */}
-      {renderClockButton(topColor, true)}
+      {clockView === '3d' ? (
+        <Suspense
+          fallback={
+            <div className="w-full h-[300px] rounded-2xl bg-[#111B2E] border border-[#2B3B59] flex items-center justify-center text-xs font-semibold text-[#E5B84B]">
+              Loading 3D chess clock...
+            </div>
+          }
+        >
+          <ChessClock3D
+            whiteMs={whiteMs}
+            blackMs={blackMs}
+            activeSide={activeSide}
+            paused={paused}
+            flaggedSide={flaggedSide}
+            whiteMoves={whiteMoves}
+            blackMoves={blackMoves}
+            onPressSide={handlePressSide}
+          />
+        </Suspense>
+      ) : (
+        <>
+          {/* Top player's clock (rotated 180° for across-the-table view) */}
+          {renderClockButton(topColor, true)}
+        </>
+      )}
 
       {/* Center physical-clock control strip */}
       <div className="flex items-center justify-center gap-2">
@@ -218,8 +259,8 @@ export const TabletopClock: React.FC = () => {
         </button>
       </div>
 
-      {/* Bottom player's clock */}
-      {renderClockButton(bottomColor, false)}
+      {/* Bottom player's clock (2D mode only; 3D mode shows both side-by-side) */}
+      {clockView === '2d' && renderClockButton(bottomColor, false)}
     </div>
   );
 };

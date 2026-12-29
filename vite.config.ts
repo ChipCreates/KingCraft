@@ -58,7 +58,11 @@ export default defineConfig(() => {
           const relFiles = walkFiles(distDir, distDir)
             // Keep developer source-browser chunks out of the eager PWA precache;
             // they are still cached on demand when a user opens Rust Source or exports it.
-            .filter((rel) => !/^assets\/(rustFiles|RustSourceView)-.*\.js$/.test(rel))
+            .filter(
+              (rel) =>
+                !/^assets\/(rustFiles|RustSourceView)-.*\.js$/.test(rel) &&
+                !/^models\/.*\.glb$/.test(rel)
+            )
             .sort();
           const hasher = crypto.createHash('sha256');
           for (const rel of relFiles) {

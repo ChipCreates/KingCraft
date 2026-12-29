@@ -2,7 +2,7 @@
 
 [package]
 name = "kingcraft"
-version = "0.5.0"
+version = "0.6.0"
 description = "KingCraft — Sovereign Offline Chess & Tutor"
 edition = "2021"
 

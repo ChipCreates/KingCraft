@@ -2,7 +2,44 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { LevelId, StyleId } from './types';
 
 export type BoardThemeId = 'tournament' | 'walnut' | 'slate' | 'contrast';
+export type BoardViewMode = '2d' | '3d';
+export type Board3dMaterial = 'wood' | 'marble' | 'emerald' | 'oak' | 'obsidian';
+export type Piece3dMaterial = 'classic' | 'marble' | 'brass' | 'glass' | 'ivory';
+export type Board3dPieceSet = 'staunton' | 'lowpoly' | 'artisan';
 export type ColorPreference = 'w' | 'b' | 'random';
+
+export const BOARD_3D_MATERIALS: {
+  id: Board3dMaterial;
+  label: string;
+  lightSwatch: string;
+  darkSwatch: string;
+  frameSwatch: string;
+}[] = [
+  { id: 'wood', label: 'Walnut', lightSwatch: '#d6b687', darkSwatch: '#4a2b17', frameSwatch: '#381d0e' },
+  { id: 'marble', label: 'Marble', lightSwatch: '#e6e4df', darkSwatch: '#2a2b2e', frameSwatch: '#1f2022' },
+  { id: 'emerald', label: 'Emerald', lightSwatch: '#e6e4d5', darkSwatch: '#1f4d36', frameSwatch: '#152e22' },
+  { id: 'oak', label: 'Oak', lightSwatch: '#e2cba5', darkSwatch: '#8b5a34', frameSwatch: '#5e3a20' },
+  { id: 'obsidian', label: 'Obsidian', lightSwatch: '#6a7280', darkSwatch: '#141821', frameSwatch: '#0c1018' },
+];
+
+export const PIECE_3D_MATERIALS: {
+  id: Piece3dMaterial;
+  label: string;
+  lightSwatch: string;
+  darkSwatch: string;
+}[] = [
+  { id: 'classic', label: 'Boxwood', lightSwatch: '#e4cfab', darkSwatch: '#241c17' },
+  { id: 'marble', label: 'Marble', lightSwatch: '#e8e6e1', darkSwatch: '#1e1f22' },
+  { id: 'brass', label: 'Brass', lightSwatch: '#d4af57', darkSwatch: '#333942' },
+  { id: 'glass', label: 'Glass', lightSwatch: '#cfe3f5', darkSwatch: '#2b394a' },
+  { id: 'ivory', label: 'Ivory', lightSwatch: '#f2ead7', darkSwatch: '#5c261d' },
+];
+
+export const PIECE_3D_STYLES: { id: Board3dPieceSet; label: string }[] = [
+  { id: 'staunton', label: 'Staunton' },
+  { id: 'artisan', label: 'Artisan' },
+  { id: 'lowpoly', label: 'Low-Poly' },
+];
 export type TimeControlId =
   | 'unlimited'
   | 'bullet-3-2'
@@ -76,6 +113,10 @@ export const DEFAULT_STUN_SERVER = 'stun:stun.l.google.com:19302';
 export interface AppSettings {
   soundEnabled: boolean;
   boardTheme: BoardThemeId;
+  boardView: BoardViewMode;
+  board3dMaterial: Board3dMaterial;
+  board3dPieceSet: Board3dPieceSet;
+  piece3dMaterial: Piece3dMaterial;
   showCoordinates: boolean;
   showLegalMoves: boolean;
   pieceAnimations: boolean;
@@ -96,6 +137,10 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   boardTheme: 'tournament',
+  boardView: '2d',
+  board3dMaterial: 'wood',
+  board3dPieceSet: 'staunton',
+  piece3dMaterial: 'classic',
   showCoordinates: true,
   showLegalMoves: true,
   pieceAnimations: true,
@@ -203,6 +248,32 @@ export function loadAppSettings(): AppSettings {
         parsed.boardTheme === 'contrast'
           ? parsed.boardTheme
           : DEFAULT_SETTINGS.boardTheme,
+      boardView:
+        parsed.boardView === '3d' || parsed.boardView === '2d'
+          ? parsed.boardView
+          : DEFAULT_SETTINGS.boardView,
+      board3dMaterial:
+        parsed.board3dMaterial === 'wood' ||
+        parsed.board3dMaterial === 'marble' ||
+        parsed.board3dMaterial === 'emerald' ||
+        parsed.board3dMaterial === 'oak' ||
+        parsed.board3dMaterial === 'obsidian'
+          ? parsed.board3dMaterial
+          : DEFAULT_SETTINGS.board3dMaterial,
+      piece3dMaterial:
+        parsed.piece3dMaterial === 'classic' ||
+        parsed.piece3dMaterial === 'marble' ||
+        parsed.piece3dMaterial === 'brass' ||
+        parsed.piece3dMaterial === 'glass' ||
+        parsed.piece3dMaterial === 'ivory'
+          ? parsed.piece3dMaterial
+          : DEFAULT_SETTINGS.piece3dMaterial,
+      board3dPieceSet:
+        parsed.board3dPieceSet === 'staunton' ||
+        parsed.board3dPieceSet === 'lowpoly' ||
+        parsed.board3dPieceSet === 'artisan'
+          ? parsed.board3dPieceSet
+          : DEFAULT_SETTINGS.board3dPieceSet,
       showCoordinates:
         typeof parsed.showCoordinates === 'boolean'
           ? parsed.showCoordinates
