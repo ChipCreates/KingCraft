@@ -64,7 +64,7 @@ jobs:
           java-version: 17
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-37 build-tools;37.0.0 ndk;26.1.10909125"
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;26.1.10909125"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android,wasm32-unknown-unknown
@@ -109,11 +109,11 @@ jobs:
               -dname "CN=KingCraft, OU=Release, O=ChipCreates, L=Local, S=Local, C=US"
           fi
 
-          BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/37.0.0"
+          BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/36.0.0"
           ALIGNED_APK="/tmp/app-universal-aligned.apk"
           VER=${GITHUB_REF_NAME#v}
-          OUT_APK="KingCraft_${VER:-0.4.0}_android-universal.apk"
-          OUT_AAB="KingCraft_${VER:-0.4.0}_android.aab"
+          OUT_APK="KingCraft_${VER:-0.5.0}_android-universal.apk"
+          OUT_AAB="KingCraft_${VER:-0.5.0}_android.aab"
 
           "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
           "$BUILD_TOOLS/apksigner" sign \
@@ -150,6 +150,7 @@ jobs:
         run: |
           OUT_APK=$(ls KingCraft_*_android-universal.apk | head -n 1)
           OUT_AAB=$(ls KingCraft_*_android.aab | head -n 1)
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --title "KingCraft $GITHUB_REF_NAME" --notes "Sovereign offline chess. No ads, no accounts, no tracking. Web/PWA: https://chipcreates.github.io/KingCraft/"
           gh release upload "$GITHUB_REF_NAME" "$OUT_APK" "$OUT_AAB" --clobber
   web:
     needs: [quality]
@@ -181,4 +182,5 @@ jobs:
           VER=${GITHUB_REF_NAME#v}
           OUT="KingCraft_${VER}_web-pwa.zip"
           cp kingcraft-web-pwa.zip "$OUT"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --title "KingCraft $GITHUB_REF_NAME" --notes "Sovereign offline chess. No ads, no accounts, no tracking. Web/PWA: https://chipcreates.github.io/KingCraft/"
           gh release upload "$GITHUB_REF_NAME" "$OUT" --clobber
