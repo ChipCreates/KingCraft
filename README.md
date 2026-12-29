@@ -121,7 +121,7 @@ players to agree.
 |---|---|
 | **Play** | 7 tiers × 5 personalities, real clocks, opening book, variation branching, FEN/PGN import, PGN export, wooden move audio |
 | **Learn** | 64 lessons (Basics / Openings / Middlegame / Endgames), confidence calibration, Look-Ahead Levels 1–2, traps from both sides |
-| **Train** | 126 rated puzzles mined from master games, mistake trainer with 1/3/7/21-day SRS, opening explorer + repertoire, progress dashboard |
+| **Train** | 252 rated puzzles mined from master games, mistake trainer with 1/3/7/21-day SRS, opening explorer + repertoire, progress dashboard |
 | **Historic** | 80 masterpieces (1750–2023, from Légal's Mate to the modern era): replay, guess-the-move at the critical moment, or spar from any position |
 | **Analysis** | Multi-PV lines, eval graph, exact KQ/KR/KP/KBN/KBB tablebase, FEN loading |
 | **Engine Lab** | Live eval breakdown, perft, self-play gauntlets, lesson auditor — in the browser or via `chess-cli` |
