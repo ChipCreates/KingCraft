@@ -227,6 +227,6 @@ brought to it. This one was built with your seat in mind.*
 
 *Your move, David.*
 
-*KingCraft is part of [Grey Harbor](https://greyharbor.net/) — free
+*KingCraft is part of [Grey Harbor](https://greyharbor.net/games/KingCraft/) — free
 browser games with no ads, accounts, subscriptions, or tracking.
 Come in from the cold. The toll booths are closed.*
